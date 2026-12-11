@@ -23,7 +23,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { Doubt } from '@/types';
 import { ClockCircleOutlined, QuestionCircleOutlined, EyeOutlined, MessageOutlined, PlusOutlined } from '@ant-design/icons';
-import { Alert, Button, Empty, Input, message, Modal, Tag } from 'antd';
+import { Alert, Button, Checkbox, Empty, Input, message, Modal, Tag } from 'antd';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -83,6 +83,7 @@ const DoubtCommunity = () => {
   const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
   const [askModal, setAskModal] = useState(false);
   const [newDoubt, setNewDoubt] = useState({ title: '', description: '', subject: '', semester: '', labels: [] as string[] });
+  const [filterSuggestionsBySubject, setFilterSuggestionsBySubject] = useState(true);
   // CC-24: ids of files already uploaded; the form never carries bytes.
   const [doubtFiles, setDoubtFiles] = useState<string[]>([]);
   const [doubtUploaderKey, setDoubtUploaderKey] = useState(0);
@@ -163,12 +164,10 @@ const DoubtCommunity = () => {
 
     const timer = window.setTimeout(async () => {
       try {
-        const semesterValue = Number(newDoubt.semester);
         const suggestions = await getSimilarDoubtSuggestions(
           {
             query,
-            subject: newDoubt.subject || undefined,
-            semester: Number.isInteger(semesterValue) && semesterValue > 0 ? semesterValue : undefined,
+            subject: filterSuggestionsBySubject ? newDoubt.subject || undefined : undefined,
             limit: 5,
           },
           controller.signal,
@@ -193,7 +192,7 @@ const DoubtCommunity = () => {
       // superseded request finish spends quota on an answer nobody reads.
       controller.abort();
     };
-  }, [askModal, newDoubt.title, newDoubt.description, newDoubt.subject, newDoubt.semester]);
+  }, [askModal, newDoubt.title, newDoubt.description, newDoubt.subject, filterSuggestionsBySubject]);
 
   const fetchPostingSettings = async () => {
     try {
@@ -321,6 +320,7 @@ const DoubtCommunity = () => {
       });
       message.success('Your doubt has been posted!');
       setNewDoubt({ title: '', description: '', subject: '', semester: '', labels: [] });
+      setFilterSuggestionsBySubject(true);
       setDoubtFiles([]);
       setDoubtUploaderKey((k) => k + 1);
       setTranscription(null);
@@ -696,23 +696,11 @@ const DoubtCommunity = () => {
           width="min(94vw, 760px)"
           styles={{ body: { overflow: 'hidden' } }}
         >
-          <div className="ask-doubt-scroll-area max-h-[70vh] overflow-y-auto pr-1 sm:pr-2 space-y-4 sm:space-y-5">
+          <div className="ask-doubt-scroll-area max-h-[calc(100vh-190px)] overflow-y-auto overscroll-contain pb-3 pr-1 sm:pr-2 space-y-4 sm:space-y-5">
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Title *</label>
               <Input placeholder="What's your question? (min 10 chars)" value={newDoubt.title} onChange={(e) => updateField('title', e.target.value)} status={formErrors.title ? 'error' : undefined} maxLength={200} />
               {formErrors.title && <p className="text-xs text-destructive mt-1">{formErrors.title}</p>}
-            </div>
-            <div>
-              <label className="text-sm font-medium text-foreground mb-1 block">Description *</label>
-              {/* CC-23: produces HTML; the SERVER sanitises it on write. */}
-              <RichTextEditor
-                value={newDoubt.description}
-                onChange={(html) => setNewDoubt((p) => ({ ...p, description: html }))}
-                placeholder="Provide more details — use the toolbar for lists, code, maths and images"
-                disabled={submitting}
-                imageEntity="DOUBT"
-              />
-              {formErrors.description && <p className="text-xs text-destructive mt-1">{formErrors.description}</p>}
             </div>
             {similarDoubts.length > 0 && (
               <div className="rounded-lg border border-dashed border-blue-300/70 bg-accent/40 p-3 sm:p-4 mt-8">
@@ -753,6 +741,18 @@ const DoubtCommunity = () => {
                 </div>
               </div>
             )}
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1 block">Description *</label>
+              {/* CC-23: produces HTML; the SERVER sanitises it on write. */}
+              <RichTextEditor
+                value={newDoubt.description}
+                onChange={(html) => setNewDoubt((p) => ({ ...p, description: html }))}
+                placeholder="Provide more details — use the toolbar for lists, code, maths and images"
+                disabled={submitting}
+                imageEntity="DOUBT"
+              />
+              {formErrors.description && <p className="text-xs text-destructive mt-1">{formErrors.description}</p>}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium text-foreground mb-1 block">Subject *</label>
@@ -785,6 +785,14 @@ const DoubtCommunity = () => {
                 {formErrors.semester && <p className="text-xs text-destructive mt-1">{formErrors.semester}</p>}
               </div>
             </div>
+            {newDoubt.subject && (
+              <Checkbox
+                checked={filterSuggestionsBySubject}
+                onChange={(event) => setFilterSuggestionsBySubject(event.target.checked)}
+              >
+                Limit similar-doubt suggestions to {newDoubt.subject}
+              </Checkbox>
+            )}
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Labels (comma-separated)</label>
               <TagInput

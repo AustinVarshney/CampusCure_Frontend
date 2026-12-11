@@ -13,7 +13,11 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { resolveLanguage, splitCodeBlocks } from "@/lib/codeBlocks";
 import { highlightCode } from "@/lib/highlighter";
-import { containsMath, renderMathIn } from "@/lib/math";
+import {
+  containsMath,
+  normalizeEscapedMathSpans,
+  renderMathIn,
+} from "@/lib/math";
 import { hydrateInlineImages } from "@/lib/inlineImages";
 
 const CodeBlock = ({
@@ -113,6 +117,7 @@ const CodeBlock = ({
  */
 const RichBody = ({ html, className }: { html: string; className?: string }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const renderableHtml = useMemo(() => normalizeEscapedMathSpans(html), [html]);
 
   useEffect(() => {
     if (!ref.current) return;
@@ -120,14 +125,14 @@ const RichBody = ({ html, className }: { html: string; className?: string }) => 
     // Inline images are stored as attachment ids; each gets a signed URL now.
     hydrateInlineImages(ref.current);
 
-    if (containsMath(html)) void renderMathIn(ref.current);
-  }, [html]);
+    if (containsMath(renderableHtml)) void renderMathIn(ref.current);
+  }, [renderableHtml]);
 
   return (
     <div
       ref={ref}
       className={cn("cc23-prose text-foreground", className)}
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={{ __html: renderableHtml }}
     />
   );
 };

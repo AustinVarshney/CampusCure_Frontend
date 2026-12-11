@@ -16,6 +16,61 @@ export const MATH_SELECTOR = ".math-inline, .math-block";
 export const containsMath = (html: string): boolean =>
   /class="math-(inline|block)"/.test(html);
 
+const escapeHtmlText = (text: string): string =>
+  text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+const decodeMathEntities = (text: string): string => {
+  let decoded = text;
+  const entities: Record<string, string> = {
+    "&amp;": "&",
+    "&lt;": "<",
+    "&gt;": ">",
+    "&quot;": '"',
+    "&#39;": "'",
+    "&nbsp;": " ",
+  };
+
+  for (let pass = 0; pass < 2; pass += 1) {
+    decoded = decoded.replace(
+      /&(?:amp|lt|gt|quot|#39|nbsp);/gi,
+      (entity) => entities[entity.toLowerCase()] ?? entity,
+    );
+  }
+
+  return decoded;
+};
+
+/** Restore math spans that older editor versions serialized as escaped text. */
+export const normalizeEscapedMathSpans = (html: string): string => {
+  const leftAngle = String.raw`(?:&amp;)?(?:&lt;|lt;|<)`;
+  const rightAngle = String.raw`(?:&amp;)?(?:&gt;|gt;|>)`;
+  const escapedSpan = new RegExp(
+    `(${leftAngle})span class="math-inline"(${rightAngle})([\\s\\S]*?)(${leftAngle})/span(${rightAngle})`,
+    "gi",
+  );
+
+  return html.replace(
+    escapedSpan,
+    (match, openLeft, openRight, source, closeLeft, closeRight) => {
+      if (
+        openLeft === "<" &&
+        openRight === ">" &&
+        closeLeft === "<" &&
+        closeRight === ">"
+      ) {
+        return match;
+      }
+
+      return `<span class="math-inline">${escapeHtmlText(
+        decodeMathEntities(source),
+      )}</span>`;
+    },
+  );
+};
+
 let katexPromise: Promise<typeof import("katex")> | null = null;
 
 const loadKatex = () => (katexPromise ??= import("katex"));

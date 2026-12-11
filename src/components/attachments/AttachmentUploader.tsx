@@ -179,6 +179,9 @@ export const AttachmentUploader = ({
         }}
       />
 
+      <p className="text-xs text-muted-foreground">
+        JPG, PNG, WebP, HEIC or PDF. Up to 5 MB each.
+      </p>
       <Button
         icon={<Paperclip className="h-4 w-4" />}
         onClick={() => inputRef.current?.click()}
@@ -187,11 +190,6 @@ export const AttachmentUploader = ({
         {atCapacity ? `Maximum ${max} files` : "Add photo or PDF"}
       </Button>
 
-      <p className="text-xs text-muted-foreground">
-        JPG, PNG, WebP, HEIC or PDF. Up to 5 MB each. A photo usually explains
-        the problem faster than a description. Location and camera data are
-        removed from photos before they are uploaded.
-      </p>
 
       {files.length > 0 && (
         <ul className="space-y-2">

@@ -465,7 +465,7 @@ const FacultyDoubtDetail = () => {
                             <span>{formatDate(answer.createdAt)}</span>
                             {answer.editHistory && answer.editHistory.length > 0 && (
                               <Tooltip title={`Edited ${answer.editHistory.length} time(s)`}>
-                                <HistoryOutlined className="text-orange-500" />
+                                <span className="text-muted-foreground">edited</span>
                               </Tooltip>
                             )}
                             {answer.isVerified && (
