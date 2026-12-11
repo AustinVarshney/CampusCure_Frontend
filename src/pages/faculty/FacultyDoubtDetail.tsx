@@ -645,9 +645,9 @@ const FacultyDoubtDetail = () => {
         <Card className="rounded-2xl">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-lg font-semibold">Your Answer</h3>
-            {/* Offered only when there is no draft and no answer yet, so it
-                cannot regenerate over a draft already under review. */}
-            {!draft && canPostAnswer && (doubt.answers?.length ?? 0) === 0 && (
+            {/* Keep generation in the faculty detail view; an existing answer
+                should not prevent a faculty member from requesting a draft. */}
+            {!draft && canPostAnswer && (
               <Button
                 size="small"
                 icon={<RobotOutlined />}
