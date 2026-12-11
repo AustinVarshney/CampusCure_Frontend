@@ -221,10 +221,17 @@ export const moderateAnswer = async (
 
 // ========== ANSWERS ==========
 
-export const postAnswer = async (doubtId: string, content: string) => {
+export const postAnswer = async (
+  doubtId: string,
+  content: string,
+  attachmentIds?: string[],
+  contentFormat?: "TEXT" | "HTML",
+) => {
   try {
     const response = await api.post(`/faculty/doubts/${doubtId}/answers`, {
       content,
+      attachmentIds,
+      contentFormat,
     });
     return response.data;
   } catch (e: unknown) {

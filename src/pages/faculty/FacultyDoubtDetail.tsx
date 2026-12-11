@@ -43,6 +43,11 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PostBody } from '@/components/content/PostBody';
 import { TagChipList } from '@/components/tags/TagChip';
+import { AttachmentList } from '@/components/attachments/AttachmentList';
+import { AttachmentUploader } from '@/components/attachments/AttachmentUploader';
+import { RichTextEditor, RICH_TEXT_FORMAT } from '@/components/content/RichTextEditor';
+import { plainTextLength } from '@/lib/codeBlocks';
+import { withoutInlineImages } from '@/lib/inlineImages';
 
 const { TextArea } = Input;
 
@@ -56,6 +61,8 @@ const FacultyDoubtDetail = () => {
   const [doubt, setDoubt] = useState<Doubt | null>(null);
   const [loading, setLoading] = useState(false);
   const [answerText, setAnswerText] = useState('');
+  const [answerFiles, setAnswerFiles] = useState<string[]>([]);
+  const [answerUploaderKey, setAnswerUploaderKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [editingAnswerId, setEditingAnswerId] = useState<string | null>(null);
   const [editedAnswerText, setEditedAnswerText] = useState('');
@@ -167,11 +174,11 @@ const FacultyDoubtDetail = () => {
   };
 
   const handlePostAnswer = async () => {
-    if (!answerText.trim()) {
+    if (plainTextLength(answerText) === 0) {
       message.warning('Please enter an answer');
       return;
     }
-    if (answerText.length < 10) {
+    if (plainTextLength(answerText) < 10) {
       message.warning('Answer must be at least 10 characters long');
       return;
     }
@@ -179,9 +186,11 @@ const FacultyDoubtDetail = () => {
 
     try {
       setSubmitting(true);
-      await postAnswer(id, answerText);
+      await postAnswer(id, answerText.trim(), answerFiles, RICH_TEXT_FORMAT);
       message.success('Answer posted successfully!');
       setAnswerText('');
+      setAnswerFiles([]);
+      setAnswerUploaderKey((key) => key + 1);
       fetchDoubt(); // Refresh to show new answer
     } catch (error) {
       message.error(error instanceof Error ? error.message : 'Failed to post answer');
@@ -191,7 +200,7 @@ const FacultyDoubtDetail = () => {
   };
 
   const handleEditAnswer = async (answerId: string) => {
-    if (!editedAnswerText.trim() || editedAnswerText.length < 10) {
+    if (plainTextLength(editedAnswerText) < 10) {
       message.warning('Answer must be at least 10 characters long');
       return;
     }
@@ -403,12 +412,21 @@ const FacultyDoubtDetail = () => {
                   <Card className={`rounded-xl ${answer.isAccepted ? 'border-green-500 border-2' : ''}`}>
                     {isEditing ? (
                       <div className="space-y-4 flex flex-col gap-2.5">
-                        <TextArea
-                          value={editedAnswerText}
-                          onChange={(e) => setEditedAnswerText(e.target.value)}
-                          rows={6}
-                          placeholder="Edit your answer"
-                        />
+                        {answer.contentFormat === 'HTML' ? (
+                          <RichTextEditor
+                            value={editedAnswerText}
+                            onChange={setEditedAnswerText}
+                            placeholder="Edit your answer"
+                            imageEntity="ANSWER"
+                          />
+                        ) : (
+                          <TextArea
+                            value={editedAnswerText}
+                            onChange={(e) => setEditedAnswerText(e.target.value)}
+                            rows={6}
+                            placeholder="Edit your answer"
+                          />
+                        )}
                         <div className="flex gap-2">
                           <Button type="primary" onClick={() => handleEditAnswer(answer.id)}>Save Changes</Button>
                           <Button onClick={() => {
@@ -422,7 +440,12 @@ const FacultyDoubtDetail = () => {
                     ) : (
                       <div className="flex-1">
                         <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-start">
-                          <PostBody content={answer.content} format={answer.contentFormat} />
+                          <div className="min-w-0 flex-1">
+                            <PostBody content={answer.content} format={answer.contentFormat} />
+                            <AttachmentList
+                              attachments={withoutInlineImages(answer.attachments, answer.content)}
+                            />
+                          </div>
                           <div className="flex flex-wrap items-center justify-start gap-2 sm:flex-col sm:items-end sm:justify-start shrink-0">
                             {/* <span className="text-lg font-semibold">{answer.upvotes}</span> */}
                             {answer.isAccepted && (
@@ -645,18 +668,27 @@ const FacultyDoubtDetail = () => {
               className="rounded-xl"
             />
           )}
-          <TextArea
-            rows={6}
+          <RichTextEditor
             value={answerText}
-            onChange={(e) => setAnswerText(e.target.value)}
+            onChange={setAnswerText}
             placeholder="Write your answer here (minimum 10 characters)..."
-            maxLength={2000}
-            showCount
-            disabled={!canPostAnswer}
-            className='mt-4'
+            disabled={!canPostAnswer || submitting}
+            imageEntity="ANSWER"
           />
           <div className="mt-3">
-            <Button onClick={handlePostAnswer} loading={submitting} disabled={answerText.length < 10 || !canPostAnswer}>
+            <AttachmentUploader
+              key={answerUploaderKey}
+              entityType="ANSWER"
+              onChange={setAnswerFiles}
+              disabled={!canPostAnswer || submitting}
+            />
+          </div>
+          <div className="mt-3">
+            <Button
+              onClick={handlePostAnswer}
+              loading={submitting}
+              disabled={plainTextLength(answerText) < 10 || !canPostAnswer}
+            >
               Post Answer
             </Button>
           </div>
