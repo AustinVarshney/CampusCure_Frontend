@@ -33,7 +33,9 @@ import { RichTextEditor, RICH_TEXT_FORMAT } from '@/components/content/RichTextE
 import { TagChipList } from '@/components/tags/TagChip';
 import { TagInput } from '@/components/tags/TagInput';
 import { BookmarkButton } from '@/components/bookmarks/BookmarkButton';
+import PaginationControls from '@/components/app/PaginationControls';
 import { AttachmentUploader } from '@/components/attachments/AttachmentUploader';
+import { useClientPagination } from '@/hooks/useClientPagination';
 
 
 const doubtSchema = z.object({
@@ -272,6 +274,11 @@ const DoubtCommunity = () => {
     const matchMyDoubt = activeTab !== 'my-doubts' || d.postedBy.id === user?.id;
     return matchSearch && matchSubject && matchMyDoubt;
   });
+  const doubtPagination = useClientPagination(
+    filtered,
+    `${activeTab}:${search}:${subjectFilter ?? ''}:${searchParams.toString()}`,
+  );
+  const topicPagination = useClientPagination(commonTopics, commonWindow);
 
   const handleAsk = async () => {
     const result = doubtSchema.safeParse({ ...newDoubt, semester: Number(newDoubt.semester) || 0 });
@@ -553,34 +560,41 @@ const DoubtCommunity = () => {
             ) : commonTopics.length === 0 ? (
               <Empty description="No SubjectWise doubts found for this window" />
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {commonTopics.map((topic, index) => (
-                  <motion.button
-                    key={topic.key}
-                    type="button"
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.04 }}
-                    onClick={() => jumpToFilteredDoubts(topic)}
-                    className="text-left rounded-2xl border bg-card p-4 hover:border-blue-500/40 hover:shadow-md transition-all cursor-pointer"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <h3 className="text-sm font-bold text-foreground truncate">{topic.label}</h3>
-                      <span className="rounded-full bg-cyan-100 text-primary dark:bg-cyan-900/40 dark:text-primary px-2.5 py-0.5 text-xs font-semibold">
-                        {topic.count} doubts
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">Engagement score: {topic.engagementScore}</p>
-                    <div className="mt-3 space-y-1">
-                      {topic.topDoubts.map((doubt) => (
-                        <p key={doubt.id} className="text-xs text-foreground/90 truncate">
-                          • {doubt.title}
-                        </p>
-                      ))}
-                    </div>
-                  </motion.button>
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {topicPagination.items.map((topic, index) => (
+                    <motion.button
+                      key={topic.key}
+                      type="button"
+                      initial={{ opacity: 0, y: 16 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.04 }}
+                      onClick={() => jumpToFilteredDoubts(topic)}
+                      className="text-left rounded-2xl border bg-card p-4 hover:border-blue-500/40 hover:shadow-md transition-all cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <h3 className="text-sm font-bold text-foreground truncate">{topic.label}</h3>
+                        <span className="rounded-full bg-cyan-100 text-primary dark:bg-cyan-900/40 dark:text-primary px-2.5 py-0.5 text-xs font-semibold">
+                          {topic.count} doubts
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">Engagement score: {topic.engagementScore}</p>
+                      <div className="mt-3 space-y-1">
+                        {topic.topDoubts.map((doubt) => (
+                          <p key={doubt.id} className="text-xs text-foreground/90 truncate">
+                            • {doubt.title}
+                          </p>
+                        ))}
+                      </div>
+                    </motion.button>
+                  ))}
+                </div>
+                <PaginationControls
+                  currentPage={topicPagination.currentPage}
+                  total={topicPagination.total}
+                  onChange={topicPagination.setPage}
+                />
+              </>
             )}
           </div>
         )}
@@ -614,7 +628,7 @@ const DoubtCommunity = () => {
             {filtered.length === 0 && (
               <Empty description={activeTab === 'my-doubts' ? 'You have not posted any doubts yet' : 'No doubts found'} />
             )}
-            {filtered.map((doubt, i) => (
+            {doubtPagination.items.map((doubt, i) => (
               <motion.div key={doubt.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }} whileHover={{ scale: 1.01, boxShadow: '0 4px 20px rgba(22,119,255,0.08)' }} className="bg-card rounded-2xl border p-5 cursor-pointer transition" onClick={() => navigate(`/student/doubts/${doubt.id}`)}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1">
@@ -656,6 +670,13 @@ const DoubtCommunity = () => {
                 </div>
               </motion.div>
             ))}
+            {filtered.length > 0 && (
+              <PaginationControls
+                currentPage={doubtPagination.currentPage}
+                total={doubtPagination.total}
+                onChange={doubtPagination.setPage}
+              />
+            )}
           </div>
         ))}
 

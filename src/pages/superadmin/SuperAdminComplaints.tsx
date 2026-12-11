@@ -23,6 +23,8 @@ import {
 import { Input, Modal, message } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import PaginationControls from '@/components/app/PaginationControls';
+import { useClientPagination } from '@/hooks/useClientPagination';
 
 
 const SuperAdminComplaints = () => {
@@ -115,6 +117,7 @@ const SuperAdminComplaints = () => {
     
     return matchSearch;
   });
+  const pagination = useClientPagination(filtered, search);
 
   const reassignmentFacultyOptions = faculty
     .filter((f) => f.approvalStatus === 'APPROVED')
@@ -183,7 +186,7 @@ const SuperAdminComplaints = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3">
-            {filtered.map((c, i) => {
+            {pagination.items.map((c, i) => {
               const st = (COMPLAINT_STATUS[c.status] ?? COMPLAINT_STATUS.RESOLVED);
               return (
                 <motion.div
@@ -222,6 +225,13 @@ const SuperAdminComplaints = () => {
               );
             })}
           </div>
+        )}
+        {!loading && filtered.length > 0 && (
+          <PaginationControls
+            currentPage={pagination.currentPage}
+            total={pagination.total}
+            onChange={pagination.setPage}
+          />
         )}
 
         {/* Slide-in Detail Panel */}

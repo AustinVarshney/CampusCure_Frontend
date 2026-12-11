@@ -126,7 +126,7 @@ export const StatGrid = ({
 }) => (
   <div
     className={cn(
-      "grid gap-4",
+      "grid items-stretch gap-4",
       cols === 2 && "grid-cols-2",
       cols === 3 && "grid-cols-2 lg:grid-cols-3",
       cols === 4 && "grid-cols-2 lg:grid-cols-4",
@@ -187,7 +187,7 @@ export const StatCard = ({
   );
 
   const className = cn(
-    "dashboard-card text-left",
+    "dashboard-card h-full text-left",
     interactive && "cursor-pointer transition-colors hover:border-brand-500/40",
     active && "cc-ring-brand",
   );
@@ -203,7 +203,7 @@ export const StatCard = ({
           type="button"
           onClick={onClick}
           aria-pressed={active}
-          className={cn(className, "w-full")}
+          className={cn(className, "block w-full")}
         >
           {body}
         </button>

@@ -15,9 +15,12 @@ import { Empty, Input, Segmented, Select, Tag, message } from 'antd';
 import { TeamOutlined } from '@ant-design/icons';
 import PageTransition from '@/components/animated/PageTransition';
 import { PageHeader, PageShell } from '@/components/app/PageShell';
+import PaginationControls from '@/components/app/PaginationControls';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getStaffDirectory, type StaffDirectoryEntry } from '@/api/staff';
 import { CATEGORY_LABEL, COMPLAINT_CATEGORIES } from '@/lib/complaintCategories';
+import { filterStaffDirectory } from '@/lib/staffDirectoryFilters';
+import { useClientPagination } from '@/hooks/useClientPagination';
 
 type TeachingFilter = 'all' | 'teaching' | 'support';
 
@@ -35,7 +38,6 @@ const StaffDirectory = () => {
       setLoading(true);
       try {
         const rows = await getStaffDirectory({
-          ...(category ? { category } : {}),
           ...(teaching === 'all' ? {} : { teaching: teaching === 'teaching' }),
         });
         // Guards against an earlier, slower request landing after a later one
@@ -52,21 +54,19 @@ const StaffDirectory = () => {
     return () => {
       cancelled = true;
     };
-  }, [category, teaching]);
+  }, [teaching]);
 
   // Name search is local: the list is one institution's opted-in staff, so it
   // is small, and filtering here keeps typing instant instead of one request
   // per keystroke.
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return staff;
-    return staff.filter(
-      (person) =>
-        person.name.toLowerCase().includes(q) ||
-        (person.staffRole ?? '').toLowerCase().includes(q) ||
-        person.department.toLowerCase().includes(q),
-    );
-  }, [staff, query]);
+  const visible = useMemo(
+    () => filterStaffDirectory(staff, query, category),
+    [staff, query, category],
+  );
+  const pagination = useClientPagination(
+    visible,
+    `${teaching}:${category ?? ''}:${query}`,
+  );
 
   return (
     <PageTransition>
@@ -125,7 +125,7 @@ const StaffDirectory = () => {
           />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((person) => (
+            {pagination.items.map((person) => (
               <div
                 key={person.id}
                 className="rounded-xl border border-border bg-card p-4 space-y-2"
@@ -177,6 +177,13 @@ const StaffDirectory = () => {
               </div>
             ))}
           </div>
+        )}
+        {!loading && (
+          <PaginationControls
+            currentPage={pagination.currentPage}
+            total={pagination.total}
+            onChange={pagination.setPage}
+          />
         )}
       </PageShell>
     </PageTransition>

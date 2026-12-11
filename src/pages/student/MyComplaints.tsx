@@ -19,6 +19,8 @@ import { useEffect, useState } from 'react';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { useTranslation } from 'react-i18next';
 import { useLabels } from '@/i18n';
+import { useClientPagination } from '@/hooks/useClientPagination';
+import PaginationControls from '@/components/app/PaginationControls';
 
 
 
@@ -42,6 +44,7 @@ const MyComplaints = () => {
     const matchSearch = !search || c.title.toLowerCase().includes(search.toLowerCase());
     return matchStatus && matchSearch;
   });
+  const pagination = useClientPagination(filtered, `${search}:${statusFilter ?? ''}`);
 
   useEffect(() => {
     const fetchComplaints = async () => {
@@ -267,7 +270,7 @@ const MyComplaints = () => {
           />
         ) : (
           <div className="space-y-2.5">
-            {filtered.map((c, i) => {
+            {pagination.items.map((c, i) => {
               const meta = COMPLAINT_STATUS[c.status] ?? COMPLAINT_STATUS.RESOLVED;
               const pri = c.priority ? priorityMeta(c.priority) : null;
               return (
@@ -302,6 +305,13 @@ const MyComplaints = () => {
               );
             })}
           </div>
+        )}
+        {!loading && filtered.length > 0 && (
+          <PaginationControls
+            currentPage={pagination.currentPage}
+            total={pagination.total}
+            onChange={pagination.setPage}
+          />
         )}
 
         {/* Slide-in detail panel */}
