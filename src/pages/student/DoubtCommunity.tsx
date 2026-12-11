@@ -12,10 +12,17 @@ import PageTransition from '@/components/animated/PageTransition';
 import { DOUBT_STATUS } from "@/lib/statusStyles";
 import { Badge, PageHeader, PageShell } from "@/components/app/PageShell";
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select as RadixSelect,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useAuth } from '@/context/AuthContext';
 import { Doubt } from '@/types';
 import { ClockCircleOutlined, QuestionCircleOutlined, EyeOutlined, MessageOutlined, PlusOutlined } from '@ant-design/icons';
-import { Alert, Button, Empty, Input, message, Modal, Select, Tag } from 'antd';
+import { Alert, Button, Empty, Input, message, Modal, Tag } from 'antd';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -392,7 +399,25 @@ const DoubtCommunity = () => {
         {activeTab !== 'subjectwise-doubts' && (
           <div className="flex gap-3 flex-wrap mt-4">
             <Input.Search placeholder="Search doubts..." value={search} className="w-full sm:max-w-xs placeholder-gray-800! placeholder:font-medium" onChange={(e) => setSearch(e.target.value)} allowClear />
-            <Select placeholder="Filter by subject" value={subjectFilter || undefined} className="w-full sm:min-w-35 sm:w-auto [&_.ant-select-selection-placeholder]:text-foreground! [&_.ant-select-selection-placeholder]:opacity-100 [&_.ant-select-selection-placeholder]:font-medium" allowClear onChange={(v) => setSubjectFilter(v || null)} options={doubtSubjects.map((s) => ({ label: s, value: s }))} loading={subjectsLoading} />
+            <RadixSelect
+              value={subjectFilter ?? '__all__'}
+              onValueChange={(value) =>
+                setSubjectFilter(value === '__all__' ? null : value)
+              }
+              disabled={subjectsLoading}
+            >
+              <SelectTrigger className="w-full sm:min-w-35 sm:w-auto">
+                <SelectValue placeholder="Filter by subject" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">All subjects</SelectItem>
+                {doubtSubjects.map((subject) => (
+                  <SelectItem key={subject} value={subject}>
+                    {subject}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </RadixSelect>
           </div>
         )}
 
@@ -644,12 +669,32 @@ const DoubtCommunity = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium text-foreground mb-1 block">Subject *</label>
-                <Select placeholder="Select Subject" className="w-full" value={newDoubt.subject || undefined} onChange={(v) => updateField('subject', v)} options={doubtSubjects.map((s) => ({ label: s, value: s }))} status={formErrors.subject ? 'error' : undefined} loading={subjectsLoading} />
+                <RadixSelect value={newDoubt.subject || undefined} onValueChange={(value) => updateField('subject', value)} disabled={subjectsLoading}>
+                  <SelectTrigger className={`w-full ${formErrors.subject ? 'border-destructive' : ''}`}>
+                    <SelectValue placeholder={subjectsLoading ? 'Loading subjects...' : 'Select Subject'} />
+                  </SelectTrigger>
+                  <SelectContent className="z-[1100]">
+                    {doubtSubjects.map((subject) => (
+                      <SelectItem key={subject} value={subject}>{subject}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </RadixSelect>
                 {formErrors.subject && <p className="text-xs text-destructive mt-1">{formErrors.subject}</p>}
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1 block">Semester *</label>
-                <Select placeholder="Semester" className="w-full" value={newDoubt.semester || undefined} onChange={(v) => updateField('semester', v)} options={[1,2,3,4,5,6,7,8].map((s) => ({ label: `Sem ${s}`, value: String(s) }))} status={formErrors.semester ? 'error' : undefined} />
+                <RadixSelect value={newDoubt.semester || undefined} onValueChange={(value) => updateField('semester', value)}>
+                  <SelectTrigger className={`w-full ${formErrors.semester ? 'border-destructive' : ''}`}>
+                    <SelectValue placeholder="Semester" />
+                  </SelectTrigger>
+                  <SelectContent className="z-[1100]">
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map((semester) => (
+                      <SelectItem key={semester} value={String(semester)}>
+                        Semester {semester}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </RadixSelect>
                 {formErrors.semester && <p className="text-xs text-destructive mt-1">{formErrors.semester}</p>}
               </div>
             </div>

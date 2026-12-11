@@ -1,10 +1,17 @@
 import { getSimilarComplaints, getStudentPostingSettings, parseComplaintText, raiseComplaint, type DuplicateComplaintSuggestion } from '@/api/student';
 import { AttachmentUploader } from '@/components/attachments/AttachmentUploader';
 import PageTransition from '@/components/animated/PageTransition';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useAuth } from '@/context/AuthContext';
 import blockClassroomData from '@/data/block_classroom.json';
 import { ClockCircleOutlined, SendOutlined } from '@ant-design/icons';
-import { Alert, Button, Input, message, Select, Spin } from 'antd';
+import { Alert, Button, Input, message, Spin } from 'antd';
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
@@ -367,14 +374,23 @@ const RaiseComplaint = () => {
                   Block <span className="text-red-500">*</span>
                 </label>
                 <Select
-                  size="large"
-                  placeholder="Select Block"
-                  className="w-full rounded-xl"
                   value={form.block || undefined}
-                  onChange={(value) => handleBlockChange(value)}
-                  options={blockOptions}
-                  status={errors.block ? 'error' : undefined}
-                />
+                  onValueChange={handleBlockChange}
+                >
+                  <SelectTrigger
+                    className={`h-12 w-full rounded-xl ${errors.block ? 'border-destructive' : ''}`}
+                    aria-invalid={Boolean(errors.block)}
+                  >
+                    <SelectValue placeholder="Select Block" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {blockOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 {errors.block && <p className="text-red-500 text-xs mt-1">{errors.block}</p>}
               </div>
 
@@ -383,15 +399,26 @@ const RaiseComplaint = () => {
                   Classroom Number <span className="text-red-500">*</span>
                 </label>
                 <Select
-                  size="large"
-                  placeholder={form.block ? "Select Classroom" : "Select a block first"}
-                  className="w-full rounded-xl"
                   value={form.classroomNumber || undefined}
-                  onChange={(value) => handleClassroomChange(value)}
-                  options={classroomOptions}
+                  onValueChange={handleClassroomChange}
                   disabled={!form.block}
-                  status={errors.classroomNumber ? 'error' : undefined}
-                />
+                >
+                  <SelectTrigger
+                    className={`h-12 w-full rounded-xl ${errors.classroomNumber ? 'border-destructive' : ''}`}
+                    aria-invalid={Boolean(errors.classroomNumber)}
+                  >
+                    <SelectValue
+                      placeholder={form.block ? "Select Classroom" : "Select a block first"}
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {classroomOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 {errors.classroomNumber && <p className="text-red-500 text-xs mt-1">{errors.classroomNumber}</p>}
               </div>
             </div>
@@ -406,15 +433,26 @@ const RaiseComplaint = () => {
                   Category <span className="text-red-500">*</span>
                 </label>
                 <Select
-                  size="large"
-                  placeholder="Select Category"
-                  className="w-full"
                   value={form.category || undefined}
-                  onChange={(v) => update('category', v)}
-                  options={categoryOptions}
-                  status={errors.category ? 'error' : undefined}
-                  loading={categoriesLoading}
-                />
+                  onValueChange={(value) => update('category', value)}
+                  disabled={categoriesLoading}
+                >
+                  <SelectTrigger
+                    className={`h-12 w-full ${errors.category ? 'border-destructive' : ''}`}
+                    aria-invalid={Boolean(errors.category)}
+                  >
+                    <SelectValue
+                      placeholder={categoriesLoading ? 'Loading categories...' : 'Select Category'}
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categoryOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 {errors.category && <p className="text-red-500 text-xs mt-1">{errors.category}</p>}
               </div>
               <div>
@@ -422,14 +460,23 @@ const RaiseComplaint = () => {
                   Priority <span className="text-red-500">*</span>
                 </label>
                 <Select
-                  size="large"
-                  placeholder="Select Priority"
-                  className="w-full"
                   value={form.priority || undefined}
-                  onChange={(v) => update('priority', v)}
-                  options={PRIORITY_OPTIONS}
-                  status={errors.priority ? 'error' : undefined}
-                />
+                  onValueChange={(value) => update('priority', value)}
+                >
+                  <SelectTrigger
+                    className={`h-12 w-full ${errors.priority ? 'border-destructive' : ''}`}
+                    aria-invalid={Boolean(errors.priority)}
+                  >
+                    <SelectValue placeholder="Select Priority" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PRIORITY_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 {errors.priority && <p className="text-red-500 text-xs mt-1">{errors.priority}</p>}
               </div>
             </div>

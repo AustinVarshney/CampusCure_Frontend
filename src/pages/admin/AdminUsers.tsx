@@ -2,6 +2,13 @@ import { getAllUsers, toggleUserActiveStatus, updateUserApprovalStatus } from '@
 import PageTransition from '@/components/animated/PageTransition';
 import { PageHeader, PageShell } from "@/components/app/PageShell";
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { User } from '@/types';
 import {
     CloseOutlined,
@@ -9,7 +16,7 @@ import {
     TeamOutlined,
     UserOutlined,
 } from '@ant-design/icons';
-import { Modal, Select, Switch, message } from 'antd';
+import { Modal, Switch, message } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 
@@ -325,6 +332,7 @@ const AdminUsers = () => {
 
         {/* Change Approval Status Modal */}
         <Modal
+          centered
           title="Change Approval Status"
           open={approvalModalOpen}
           onCancel={() => { setApprovalModalOpen(false); setNewApprovalStatus(''); }}
@@ -342,14 +350,17 @@ const AdminUsers = () => {
                 <label className="block text-sm font-medium mb-2">New Approval Status</label>
                 <Select
                   value={newApprovalStatus}
-                  onChange={setNewApprovalStatus}
-                  className="w-full"
-                  options={[
-                    { value: 'PENDING', label: 'Pending' },
-                    { value: 'APPROVED', label: 'Approved' },
-                    { value: 'REJECTED', label: 'Rejected' },
-                  ]}
-                />
+                  onValueChange={setNewApprovalStatus}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select an approval status" />
+                  </SelectTrigger>
+                  <SelectContent className="z-[1100]">
+                    <SelectItem value="PENDING">Pending</SelectItem>
+                    <SelectItem value="APPROVED">Approved</SelectItem>
+                    <SelectItem value="REJECTED">Rejected</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           )}

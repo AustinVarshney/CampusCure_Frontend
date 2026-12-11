@@ -6,8 +6,15 @@ import { Doubt } from '@/types';
 import { getDoubts } from '@/api/faculty';
 import { getStudentPostingSettings } from '@/api/student';
 import { useAuth } from '@/context/AuthContext';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { CheckCircleOutlined, QuestionCircleOutlined, EyeOutlined, MessageOutlined } from '@ant-design/icons';
-import { Button, Empty, Input, Select, Tag, message } from 'antd';
+import { Button, Empty, Input, Tag, message } from 'antd';
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -106,25 +113,41 @@ const FacultyDoubts = () => {
             onChange={(e) => setSearch(e.target.value)} 
             allowClear 
           />
-          <Select 
-            placeholder="Filter by subject" 
-            className="w-full sm:min-w-35 sm:w-auto [&_.ant-select-selection-placeholder]:text-foreground! [&_.ant-select-selection-placeholder]:opacity-100 [&_.ant-select-selection-placeholder]:font-medium" 
-            allowClear 
-            onChange={(v) => setSubjectFilter(v || null)} 
-            options={doubtSubjects.map((s) => ({ label: s, value: s }))}
-            loading={subjectsLoading}
-          />
-          <Select 
-            placeholder="Filter by status" 
-            className="w-full sm:min-w-35 sm:w-auto [&_.ant-select-selection-placeholder]:text-foreground! [&_.ant-select-selection-placeholder]:opacity-100 [&_.ant-select-selection-placeholder]:font-medium" 
-            allowClear 
-            onChange={(v) => setStatusFilter(v || null)} 
-            options={[
-              { label: 'Open', value: 'OPEN' },
-              { label: 'Answered', value: 'ANSWERED' },
-              { label: 'Resolved', value: 'RESOLVED' },
-            ]} 
-          />
+          <Select
+            value={subjectFilter ?? '__all__'}
+            onValueChange={(value) =>
+              setSubjectFilter(value === '__all__' ? null : value)
+            }
+            disabled={subjectsLoading}
+          >
+            <SelectTrigger className="w-full sm:min-w-35 sm:w-auto">
+              <SelectValue placeholder="Filter by subject" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">All subjects</SelectItem>
+              {doubtSubjects.map((subject) => (
+                <SelectItem key={subject} value={subject}>
+                  {subject}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={statusFilter ?? '__all__'}
+            onValueChange={(value) =>
+              setStatusFilter(value === '__all__' ? null : value)
+            }
+          >
+            <SelectTrigger className="w-full sm:min-w-35 sm:w-auto">
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">All statuses</SelectItem>
+              <SelectItem value="OPEN">Open</SelectItem>
+              <SelectItem value="ANSWERED">Answered</SelectItem>
+              <SelectItem value="RESOLVED">Resolved</SelectItem>
+            </SelectContent>
+          </Select>
           <Button
             icon={<CheckCircleOutlined />}
             type={myAnsweredOnly ? 'primary' : 'default'}

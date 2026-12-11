@@ -4,11 +4,18 @@ import { PageHeader, PageShell } from "@/components/app/PageShell";
 import { COMPLAINT_STATUS, badgeClass, dotClass } from "@/lib/statusStyles";
 import ResolutionNoteBlock from '@/components/complaints/ResolutionNoteBlock';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select as RadixSelect,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useAuth } from '@/context/AuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Complaint, ComplaintStatus } from '@/types';
 import { ClockCircleOutlined, CloseOutlined, UnorderedListOutlined } from '@ant-design/icons';
-import { Alert, Select, message } from 'antd';
+import { Alert, message } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 
@@ -202,15 +209,32 @@ const FacultyComplaints = () => {
                           )}
                         </div>
                         <div onClick={(e) => e.stopPropagation()}>
-                          <Select
-                            size="small"
-                            disabled={!isApproved || updatingId === complaint.id || complaint.status === 'RESOLVED' || !isCurrentlyAssignedToMe}
-                            loading={updatingId === complaint.id}
+                          <RadixSelect
                             value={complaint.status}
-                            className="w-full"
-                            onChange={(v) => updateStatus(complaint.id, v as 'IN_PROGRESS' | 'PENDING_CONFIRMATION')}
-                            options={(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as const).map((s) => ({ label: COMPLAINT_STATUS[s].label, value: s }))}
-                          />
+                            onValueChange={(value) =>
+                              updateStatus(
+                                complaint.id,
+                                value as 'IN_PROGRESS' | 'PENDING_CONFIRMATION',
+                              )
+                            }
+                            disabled={!isApproved || updatingId === complaint.id || complaint.status === 'RESOLVED' || !isCurrentlyAssignedToMe}
+                          >
+                            <SelectTrigger className="h-8 w-full rounded-md px-2 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="z-[1100]">
+                              {!(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as string[]).includes(complaint.status) && (
+                                <SelectItem value={complaint.status} disabled>
+                                  {COMPLAINT_STATUS[complaint.status].label}
+                                </SelectItem>
+                              )}
+                              {(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as const).map((status) => (
+                                <SelectItem key={status} value={status}>
+                                  {COMPLAINT_STATUS[status].label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </RadixSelect>
                         </div>
                       </div>
                     </motion.div>
@@ -246,15 +270,32 @@ const FacultyComplaints = () => {
                     </div>
 
                     <div onClick={(e) => e.stopPropagation()}>
-                      <Select
-                        size="small"
-                        disabled={!isApproved || updatingId === complaint.id || complaint.status === 'RESOLVED' || !isCurrentlyAssignedToMe}
-                        loading={updatingId === complaint.id}
+                      <RadixSelect
                         value={complaint.status}
-                        className="w-full"
-                        onChange={(v) => updateStatus(complaint.id, v as 'IN_PROGRESS' | 'PENDING_CONFIRMATION')}
-                        options={(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as const).map((s) => ({ label: COMPLAINT_STATUS[s].label, value: s }))}
-                      />
+                        onValueChange={(value) =>
+                          updateStatus(
+                            complaint.id,
+                            value as 'IN_PROGRESS' | 'PENDING_CONFIRMATION',
+                          )
+                        }
+                        disabled={!isApproved || updatingId === complaint.id || complaint.status === 'RESOLVED' || !isCurrentlyAssignedToMe}
+                      >
+                        <SelectTrigger className="h-8 w-full rounded-md px-2 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="z-[1100]">
+                          {!(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as string[]).includes(complaint.status) && (
+                            <SelectItem value={complaint.status} disabled>
+                              {COMPLAINT_STATUS[complaint.status].label}
+                            </SelectItem>
+                          )}
+                          {(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as const).map((status) => (
+                            <SelectItem key={status} value={status}>
+                              {COMPLAINT_STATUS[status].label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </RadixSelect>
                     </div>
                   </motion.div>
                 );
@@ -340,23 +381,42 @@ const FacultyComplaints = () => {
 
                   <div className="pt-2">
                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Update Status</p>
-                    <Select
-                      size="middle"
+                    <RadixSelect
+                      value={selectedComplaint.status}
+                      onValueChange={(value) => {
+                        void updateStatus(
+                          selectedComplaint.id,
+                          value as 'IN_PROGRESS' | 'PENDING_CONFIRMATION',
+                        );
+                        setSelectedComplaint((prev) =>
+                          prev
+                            ? { ...prev, status: value as ComplaintStatus }
+                            : prev,
+                        );
+                      }}
                       disabled={
                         !isApproved ||
                         updatingId === selectedComplaint.id ||
                         selectedComplaint.status === 'RESOLVED' ||
                         selectedComplaint.assignedTo?.id !== user?.id
                       }
-                      loading={updatingId === selectedComplaint.id}
-                      value={selectedComplaint.status}
-                      className="w-full"
-                      onChange={(v) => {
-                        void updateStatus(selectedComplaint.id, v as 'IN_PROGRESS' | 'PENDING_CONFIRMATION');
-                        setSelectedComplaint((prev) => (prev ? { ...prev, status: v as ComplaintStatus } : prev));
-                      }}
-                      options={(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as const).map((s) => ({ label: COMPLAINT_STATUS[s].label, value: s }))}
-                    />
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="z-[1100]">
+                        {!(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as string[]).includes(selectedComplaint.status) && (
+                          <SelectItem value={selectedComplaint.status} disabled>
+                            {COMPLAINT_STATUS[selectedComplaint.status].label}
+                          </SelectItem>
+                        )}
+                        {(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as const).map((status) => (
+                          <SelectItem key={status} value={status}>
+                            {COMPLAINT_STATUS[status].label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </RadixSelect>
                   </div>
                 </div>
               </motion.div>

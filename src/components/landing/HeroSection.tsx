@@ -219,24 +219,6 @@ const HeroSection = () => {
                 </ul>
               </div>
             </div>
-
-            {/* Floating accent card, overlapping the panel's corner. */}
-            <motion.div
-              initial={{ opacity: 0, y: 16, scale: 0.94 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.55, delay: 0.9, ease: EASE }}
-              className="absolute -bottom-6 -left-4 hidden items-center gap-2.5 rounded-2xl border border-border bg-card px-4 py-3 shadow-[var(--shadow-lg)] sm:flex"
-            >
-              <span className="cc-icon-tile cc-icon-tile--sm cc-icon-tile--emerald">
-                <CheckCircleFilled />
-              </span>
-              <div>
-                <div className="font-display text-sm font-bold">98%</div>
-                <div className="text-[11px] text-muted-foreground">
-                  resolution rate
-                </div>
-              </div>
-            </motion.div>
           </motion.div>
         </motion.div>
       </div>

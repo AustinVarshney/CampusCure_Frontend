@@ -5,6 +5,13 @@ import PageTransition from '@/components/animated/PageTransition';
 import { Badge } from "@/components/app/PageShell";
 import { APPROVAL_STATUS, ROLE_LABEL } from "@/lib/statusStyles";
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useAuth } from '@/context/AuthContext';
 import { AdminLevel, departments } from '@/types';
 
@@ -15,7 +22,7 @@ import {
   SaveOutlined,
   UserOutlined
 } from '@ant-design/icons';
-import { Avatar, Button, Divider, Input, message, Select, Tag } from 'antd';
+import { Avatar, Button, Divider, Input, message, Tag } from 'antd';
 import { motion } from 'framer-motion';
 import { Phone } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -376,7 +383,18 @@ const ProfilePage = () => {
             <div>
               <label className="text-xs font-medium text-muted-foreground mb-1 block">Department</label>
               {editing ? (
-                <Select size="large" className="w-full" value={form.department || undefined} onChange={(v) => update('department', v)} options={departments.map((d) => ({ label: d, value: d }))} />
+                <Select value={form.department || undefined} onValueChange={(value) => update('department', value)}>
+                  <SelectTrigger className="h-12 w-full rounded-xl">
+                    <SelectValue placeholder="Select department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from(new Set(departments)).map((department) => (
+                      <SelectItem key={department} value={department}>
+                        {department}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               ) : (
                 <p className="text-sm text-foreground font-medium">{renderValue(form.department, '—', 'w-36')}</p>
               )}
@@ -394,7 +412,18 @@ const ProfilePage = () => {
                 <div>
                   <label className="text-xs font-medium text-muted-foreground mb-1 block">Semester</label>
                   {editing ? (
-                    <Select size="large" className="w-full" value={form.semester || undefined} onChange={(v) => update('semester', v)} options={[1,2,3,4,5,6,7,8].map((s) => ({ label: `Semester ${s}`, value: String(s) }))} />
+                    <Select value={form.semester || undefined} onValueChange={(value) => update('semester', value)}>
+                      <SelectTrigger className="h-12 w-full rounded-xl">
+                        <SelectValue placeholder="Select semester" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {[1, 2, 3, 4, 5, 6, 7, 8].map((semester) => (
+                          <SelectItem key={semester} value={String(semester)}>
+                            Semester {semester}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   ) : (
                     <p className="text-sm text-foreground font-medium">{showFieldSkeleton ? <Skeleton className="h-4 w-28" /> : `Semester ${form.semester || '—'}`}</p>
                   )}

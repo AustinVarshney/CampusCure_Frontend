@@ -11,6 +11,13 @@ import { PageHeader, PageShell } from "@/components/app/PageShell";
 import { COMPLAINT_STATUS, badgeClass, dotClass } from "@/lib/statusStyles";
 import ResolutionNoteBlock from "@/components/complaints/ResolutionNoteBlock";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Complaint, ComplaintStatus, User } from "@/types";
 import {
   CloseOutlined,
@@ -18,7 +25,7 @@ import {
   SearchOutlined,
   UserSwitchOutlined,
 } from "@ant-design/icons";
-import { Input, Modal, Select, message } from "antd";
+import { Input, Modal, message } from "antd";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 
@@ -547,15 +554,20 @@ const AdminComplaints = () => {
             Assign a faculty member to: <strong>{assignModal?.title}</strong>
           </p>
           <Select
-            placeholder="Select Faculty"
-            className="w-full"
-            value={assignedFaculty}
-            onChange={setAssignedFaculty}
-            options={faculty.map((f) => ({
-              label: `${f.name} (${f.email})`,
-              value: f.id,
-            }))}
-          />
+            value={assignedFaculty ?? undefined}
+            onValueChange={setAssignedFaculty}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Select Faculty" />
+            </SelectTrigger>
+            <SelectContent className="z-[1100]">
+              {faculty.map((f) => (
+                <SelectItem key={f.id} value={f.id}>
+                  {f.name} ({f.email})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Modal>
 
         {/* Status Modal */}
@@ -579,14 +591,20 @@ const AdminComplaints = () => {
                 New Status <span className="text-red-500">*</span>
               </label>
               <Select
-                className="w-full"
-                value={newStatus}
-                onChange={setNewStatus}
-                options={ALL_STATUSES.map((s) => ({
-                  label: s.replace("_", " "),
-                  value: s,
-                }))}
-              />
+                value={newStatus ?? undefined}
+                onValueChange={(value) => setNewStatus(value as ComplaintStatus)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select a status" />
+                </SelectTrigger>
+                <SelectContent className="z-[1100]">
+                  {ALL_STATUSES.map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {status.replace("_", " ")}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             {newStatus === "RESOLVED" && (
               <div>

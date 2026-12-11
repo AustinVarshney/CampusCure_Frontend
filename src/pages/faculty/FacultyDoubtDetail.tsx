@@ -15,6 +15,13 @@ import PageTransition from '@/components/animated/PageTransition';
 import { Badge } from "@/components/app/PageShell";
 import { DOUBT_STATUS } from "@/lib/statusStyles";
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select as RadixSelect,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useAuth } from '@/context/AuthContext';
 import { Doubt } from '@/types';
 import {
@@ -30,7 +37,7 @@ import {
   RobotOutlined,
   SafetyOutlined
 } from '@ant-design/icons';
-import { Alert, Avatar, Button, Card, Empty, Input, message, Modal, Select, Tag, Tooltip } from 'antd';
+import { Alert, Avatar, Button, Card, Empty, Input, message, Modal, Tag, Tooltip } from 'antd';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -670,20 +677,23 @@ const FacultyDoubtDetail = () => {
           <div className="space-y-4">
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Decision</label>
-              <Select
-                className="w-full"
+              <RadixSelect
                 value={answerModerationForm.approvalStatus}
-                options={[
-                  { label: 'Approve', value: 'APPROVED' },
-                  { label: 'Reject', value: 'REJECTED' },
-                ]}
-                onChange={(value) =>
+                onValueChange={(value) =>
                   setAnswerModerationForm((prev) => ({
                     ...prev,
                     approvalStatus: value as 'APPROVED' | 'REJECTED',
                   }))
                 }
-              />
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="z-[1100]">
+                  <SelectItem value="APPROVED">Approve</SelectItem>
+                  <SelectItem value="REJECTED">Reject</SelectItem>
+                </SelectContent>
+              </RadixSelect>
             </div>
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Moderation Note</label>

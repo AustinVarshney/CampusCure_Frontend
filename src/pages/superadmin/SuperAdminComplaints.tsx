@@ -4,6 +4,13 @@ import { PageHeader, PageShell } from "@/components/app/PageShell";
 import { COMPLAINT_STATUS, badgeClass, dotClass } from "@/lib/statusStyles";
 import ResolutionNoteBlock from '@/components/complaints/ResolutionNoteBlock';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { Complaint, User } from '@/types';
 import {
     AlertOutlined,
@@ -13,7 +20,7 @@ import {
     SearchOutlined,
     UserSwitchOutlined,
 } from '@ant-design/icons';
-import { Input, Modal, Select, message } from 'antd';
+import { Input, Modal, message } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 
@@ -371,12 +378,20 @@ const SuperAdminComplaints = () => {
             <div>
               <label className="block text-sm font-medium mb-2">Select Faculty Member <span className="text-red-500">*</span></label>
               <Select
-                placeholder="Select Faculty"
-                className="w-full"
-                value={assignedFaculty}
-                onChange={(value) => setAssignedFaculty(value)}
-                options={reassignmentFacultyOptions}
-              />
+                value={assignedFaculty ?? undefined}
+                onValueChange={setAssignedFaculty}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select Faculty" />
+                </SelectTrigger>
+                <SelectContent className="z-[1100]">
+                  {reassignmentFacultyOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               {reassignModal?.assignedTo?.id && reassignmentFacultyOptions.length === 0 ? (
                 <p className="mt-2 text-xs text-muted-foreground">
                   No other approved faculty available for reassignment.

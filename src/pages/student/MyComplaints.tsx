@@ -4,10 +4,16 @@ import PageTransition from '@/components/animated/PageTransition';
 import ResolutionNoteBlock from '@/components/complaints/ResolutionNoteBlock';
 import { Badge, Dot, EmptyState, ListRow, PageHeader, PageShell, StatCard, StatGrid } from '@/components/app/PageShell';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select as RadixSelect,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { COMPLAINT_STATUS, priorityMeta } from '@/lib/statusStyles';
 import { Complaint, ComplaintStatus } from '@/types';
 import { CloseOutlined, FileTextOutlined, SearchOutlined } from '@ant-design/icons';
-import { Select } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
@@ -214,16 +220,24 @@ const MyComplaints = () => {
               className="h-10 w-full rounded-xl border border-border bg-card pl-9 pr-4 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-500/16 sm:w-64"
             />
           </div>
-          <Select
-            placeholder="All statuses"
-            value={statusFilter}
-            className="w-full sm:min-w-37.5 sm:w-auto"
-            allowClear
-            onChange={(v) => setStatusFilter(v || null)}
-            options={(['RAISED', 'ASSIGNED', 'IN_PROGRESS', 'PENDING_CONFIRMATION', 'RESOLVED'] as ComplaintStatus[]).map((s) => ({
-              label: COMPLAINT_STATUS[s].label, value: s,
-            }))}
-          />
+          <RadixSelect
+            value={statusFilter ?? '__all__'}
+            onValueChange={(value) =>
+              setStatusFilter(value === '__all__' ? null : value)
+            }
+          >
+            <SelectTrigger className="w-full sm:min-w-37.5 sm:w-auto">
+              <SelectValue placeholder="All statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">All statuses</SelectItem>
+              {(['RAISED', 'ASSIGNED', 'IN_PROGRESS', 'PENDING_CONFIRMATION', 'RESOLVED'] as ComplaintStatus[]).map((status) => (
+                <SelectItem key={status} value={status}>
+                  {COMPLAINT_STATUS[status].label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </RadixSelect>
         </div>
 
         {/* Card list */}

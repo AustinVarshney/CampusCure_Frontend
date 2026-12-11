@@ -14,6 +14,18 @@ import { useAuth } from "@/context/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ROLE_LABEL } from "@/lib/statusStyles";
 import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { UserRole } from "@/types";
 import {
   BellOutlined,
@@ -33,7 +45,7 @@ import {
   UpOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Avatar, Badge, Button, Drawer, Dropdown, Layout, Tooltip } from "antd";
+import { Avatar, Badge, Button, Drawer, Layout, Tooltip } from "antd";
 import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
@@ -243,6 +255,7 @@ const AppLayout = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showAllNotifications, setShowAllNotifications] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -267,6 +280,7 @@ const AppLayout = () => {
   };
 
   const handleNotificationClick = async (notificationId: string) => {
+    setNotificationsOpen(false);
     try {
       const notification = notifications.find((n) => n.id === notificationId);
 
@@ -364,151 +378,11 @@ const AppLayout = () => {
           ? "/admin/profile"
           : null;
 
-  const profileMenu = {
-    items: [
-      ...(profilePath
-        ? [
-            {
-              key: "view-profile",
-              icon: <UserOutlined />,
-              label: "My Profile",
-            },
-          ]
-        : []),
-      { type: "divider" as const },
-      {
-        key: "logout",
-        icon: <LogoutOutlined />,
-        label: "Logout",
-        danger: true,
-      },
-    ],
-    onClick: ({ key }: { key: string }) => {
-      if (key === "logout") logout();
-      if (key === "view-profile" && profilePath) navigate(profilePath);
-    },
-  };
-
   const visibleNotifications = showAllNotifications
     ? notifications
     : notifications.slice(0, INITIAL_NOTIFICATION_LIMIT);
 
   const shouldShowSeeMore = unreadCount > INITIAL_NOTIFICATION_LIMIT;
-
-  const notifMenu = {
-    items:
-      visibleNotifications.length > 0
-        ? visibleNotifications.map((notif) => ({
-            key: notif.id,
-            label: (
-              <div
-                className={cn(
-                  "w-full cursor-pointer rounded-xl px-3 py-2.5 transition-colors",
-                  notif.read ? "bg-transparent" : "bg-accent/70",
-                  "hover:bg-accent",
-                )}
-                onClick={() => handleNotificationClick(notif.id)}
-              >
-                <div className="mb-1 flex items-start justify-between gap-3">
-                  <span className="text-sm font-semibold leading-snug text-foreground">
-                    {notif.title}
-                  </span>
-                  {!notif.read && (
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
-                  )}
-                </div>
-                <p className="mb-1 text-xs leading-relaxed text-muted-foreground">
-                  {notif.message}
-                </p>
-                <span className="text-[11px] text-muted-foreground/80">
-                  {new Date(notif.createdAt).toLocaleString()}
-                </span>
-              </div>
-            ),
-          }))
-        : [
-            {
-              key: "no-notifications",
-              label: (
-                <div className="px-3 py-10 text-center">
-                  <BellOutlined className="text-2xl text-muted-foreground/50" />
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    No notifications yet
-                  </p>
-                </div>
-              ),
-            },
-          ],
-    style: {
-      padding: 0,
-      margin: 0,
-      border: "none",
-      boxShadow: "none",
-      maxHeight: "none",
-      overflow: "visible",
-      background: "transparent",
-    },
-  };
-
-  const notificationPopup = (originNode: React.ReactNode) => (
-    <div
-      className="flex flex-col overflow-hidden rounded-2xl border border-border bg-popover shadow-[var(--shadow-xl)]"
-      style={
-        showAllNotifications
-          ? {
-              width: 384,
-              maxWidth: "calc(100vw - 24px)",
-              height: NOTIFICATION_PANEL_HEIGHT,
-            }
-          : { width: 384, maxWidth: "calc(100vw - 24px)" }
-      }
-      onClick={(event) => event.stopPropagation()}
-    >
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <span className="font-display text-sm font-bold">Notifications</span>
-        {unreadCount > 0 && (
-          <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[11px] font-bold text-primary">
-            {unreadCount} new
-          </span>
-        )}
-      </div>
-
-      <div className={cn("p-1.5", showAllNotifications && "flex-1 overflow-y-auto")}>
-        {originNode}
-      </div>
-
-      {visibleNotifications.length > 0 && (
-        <div className="border-t border-border px-3 py-2.5">
-          <div
-            className={cn(
-              "grid gap-2",
-              shouldShowSeeMore ? "grid-cols-2" : "grid-cols-1",
-            )}
-          >
-            {shouldShowSeeMore && (
-              <Button
-                size="small"
-                className="h-9"
-                icon={showAllNotifications ? <UpOutlined /> : <DownOutlined />}
-                onClick={handleToggleNotifications}
-              >
-                {showAllNotifications ? "Show less" : "See more"}
-              </Button>
-            )}
-            <Button
-              size="small"
-              type="primary"
-              className="h-9"
-              icon={<CheckCircleOutlined />}
-              onClick={handleMarkAllRead}
-            >
-              Mark all as read
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
 
   /**
    * Sidebar body, shared by the desktop rail and the mobile drawer.
@@ -701,12 +575,10 @@ const AppLayout = () => {
           <div className="flex shrink-0 items-center gap-1.5">
             <ThemeToggle />
 
-            <Dropdown
-              menu={notifMenu}
-              trigger={["click"]}
-              placement="bottomRight"
-              popupRender={notificationPopup}
+            <Popover
+              open={notificationsOpen}
               onOpenChange={(open) => {
+                setNotificationsOpen(open);
                 if (open) {
                   setShowAllNotifications(false);
                   void loadNotifications(INITIAL_NOTIFICATION_LIMIT);
@@ -714,36 +586,166 @@ const AppLayout = () => {
                 }
               }}
             >
-              <Badge count={unreadCount} size="small" offset={[-2, 4]}>
+              <PopoverTrigger asChild>
                 <Button
                   type="text"
                   aria-label="Notifications"
-                  icon={<BellOutlined style={{ fontSize: 18 }} />}
+                  icon={
+                    <Badge count={unreadCount} size="small" offset={[-2, 4]}>
+                      <BellOutlined style={{ fontSize: 18 }} />
+                    </Badge>
+                  }
                 />
-              </Badge>
-            </Dropdown>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                side="bottom"
+                sideOffset={8}
+                collisionPadding={12}
+                className="z-[60] flex flex-col overflow-hidden rounded-2xl border border-border bg-popover p-0 text-popover-foreground shadow-[var(--shadow-xl)]"
+                style={{
+                  width: 384,
+                  maxWidth: "calc(100vw - 24px)",
+                  ...(showAllNotifications
+                    ? { height: NOTIFICATION_PANEL_HEIGHT }
+                    : {}),
+                }}
+              >
+                <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                  <span className="font-display text-sm font-bold">
+                    Notifications
+                  </span>
+                  {unreadCount > 0 && (
+                    <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[11px] font-bold text-primary">
+                      {unreadCount} new
+                    </span>
+                  )}
+                </div>
 
-            <Dropdown
-              menu={profileMenu}
-              trigger={["click"]}
-              placement="bottomRight"
-            >
-              <button className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-accent">
-                <Avatar
-                  size={34}
-                  style={{ background: "hsl(var(--brand-600))" }}
-                  icon={<UserOutlined />}
-                />
-                <span className="hidden text-left md:block">
-                  <span className="block max-w-36 truncate text-sm font-semibold text-foreground">
-                    {user.name}
+                <div
+                  className={cn(
+                    "min-h-0 p-1.5",
+                    showAllNotifications && "flex-1 overflow-y-auto",
+                  )}
+                >
+                  {visibleNotifications.length > 0 ? (
+                    visibleNotifications.map((notif) => (
+                      <button
+                        key={notif.id}
+                        type="button"
+                        className={cn(
+                          "w-full cursor-pointer rounded-xl px-3 py-2.5 text-left transition-colors",
+                          notif.read ? "bg-transparent" : "bg-accent/70",
+                          "hover:bg-accent",
+                        )}
+                        onClick={() => void handleNotificationClick(notif.id)}
+                      >
+                        <div className="mb-1 flex items-start justify-between gap-3">
+                          <span className="text-sm font-semibold leading-snug text-foreground">
+                            {notif.title}
+                          </span>
+                          {!notif.read && (
+                            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
+                          )}
+                        </div>
+                        <p className="mb-1 text-xs leading-relaxed text-muted-foreground">
+                          {notif.message}
+                        </p>
+                        <span className="text-[11px] text-muted-foreground/80">
+                          {new Date(notif.createdAt).toLocaleString()}
+                        </span>
+                      </button>
+                    ))
+                  ) : (
+                    <div className="px-3 py-10 text-center">
+                      <BellOutlined className="text-2xl text-muted-foreground/50" />
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        No notifications yet
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {visibleNotifications.length > 0 && (
+                  <div className="border-t border-border px-3 py-2.5">
+                    <div
+                      className={cn(
+                        "grid gap-2",
+                        shouldShowSeeMore ? "grid-cols-2" : "grid-cols-1",
+                      )}
+                    >
+                      {shouldShowSeeMore && (
+                        <Button
+                          size="small"
+                          className="h-9"
+                          icon={
+                            showAllNotifications ? (
+                              <UpOutlined />
+                            ) : (
+                              <DownOutlined />
+                            )
+                          }
+                          onClick={handleToggleNotifications}
+                        >
+                          {showAllNotifications ? "Show less" : "See more"}
+                        </Button>
+                      )}
+                      <Button
+                        size="small"
+                        type="primary"
+                        className="h-9"
+                        icon={<CheckCircleOutlined />}
+                        onClick={handleMarkAllRead}
+                      >
+                        Mark all as read
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Account menu"
+                  className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-accent"
+                >
+                  <Avatar
+                    size={34}
+                    style={{ background: "hsl(var(--brand-600))" }}
+                    icon={<UserOutlined />}
+                  />
+                  <span className="hidden text-left md:block">
+                    <span className="block max-w-36 truncate text-sm font-semibold text-foreground">
+                      {user.name}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {ROLE_LABEL[user.role] ?? user.role}
+                    </span>
                   </span>
-                  <span className="block text-xs text-muted-foreground">
-                    {ROLE_LABEL[user.role] ?? user.role}
-                  </span>
-                </span>
-              </button>
-            </Dropdown>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={8} className="min-w-44">
+                {profilePath && (
+                  <>
+                    <DropdownMenuItem onSelect={() => navigate(profilePath)}>
+                      <UserOutlined className="mr-2" />
+                      My Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                <DropdownMenuItem
+                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                  onSelect={() => void logout()}
+                >
+                  <LogoutOutlined className="mr-2" />
+                  Logout
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 

@@ -1,9 +1,16 @@
 import { loginUser, registerUser, storeTokens, clearTokens } from '@/api/auth';
 import AuthSplitLayout from '@/components/auth/AuthSplitLayout';
 import FaceRegister from '@/components/FaceRegister';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { UserRole, departments } from '@/types';
 import { IdcardOutlined, LockOutlined, MailOutlined, UserOutlined } from '@ant-design/icons';
-import { Input, Select, Spin } from 'antd';
+import { Input, Spin } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -29,6 +36,12 @@ const roleOptions: { label: string; value: UserRole }[] = [
   // { label: 'Admin', value: 'ADMIN' },
   // { label: 'Super Admin', value: 'SUPER_ADMIN' },
 ];
+
+const registerSelectTriggerClass =
+  'h-12 rounded-2xl border-border bg-surface px-3.5 text-sm text-foreground data-[placeholder]:text-muted-foreground focus:ring-brand-500 focus:ring-offset-0';
+const registerSelectContentClass =
+  'max-h-60 rounded-xl border-border bg-popover p-1 text-popover-foreground shadow-lg';
+const registerSelectItemClass = 'rounded-lg py-2.5 text-sm';
 
 const RegisterPage = () => {
   const [role, setRole] = useState<UserRole | ''>('');
@@ -227,15 +240,33 @@ const RegisterPage = () => {
         </div>
 
         <div className="space-y-2">
-          <label className="cc-label">Role</label>
+          <label className="cc-label" htmlFor="register-role">Role</label>
           <Select
-            size="large"
-            placeholder="Select your role"
-            className="cc-field w-full"
-            value={role || undefined}
-            onChange={(value: UserRole) => setRole(value)}
-            options={roleOptions}
-          />
+            value={role}
+            onValueChange={(value) => {
+              const nextRole = roleOptions.find((option) => option.value === value)?.value ?? '';
+              setRole(nextRole);
+            }}
+          >
+            <SelectTrigger
+              id="register-role"
+              aria-label="Role"
+              className={registerSelectTriggerClass}
+            >
+              <SelectValue placeholder="Select your role" />
+            </SelectTrigger>
+            <SelectContent className={registerSelectContentClass}>
+              {roleOptions.map((option) => (
+                <SelectItem
+                  key={option.value}
+                  value={option.value}
+                  className={registerSelectItemClass}
+                >
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <AnimatePresence initial={false}>
@@ -250,15 +281,30 @@ const RegisterPage = () => {
               <div className="space-y-4 rounded-3xl border border-border bg-surface p-4">
                 {(role === 'STUDENT' || role === 'FACULTY' || role === 'ADMIN') && (
                   <div className="space-y-2">
-                    <label className="cc-label">Department</label>
+                    <label className="cc-label" htmlFor="register-department">Department</label>
                     <Select
-                      size="large"
-                      placeholder="Select department"
-                      className="cc-field w-full"
-                      options={departments.map((department) => ({ label: department, value: department }))}
-                      value={userData.department || undefined}
-                      onChange={(value) => setUserData({ ...userData, department: value })}
-                    />
+                      value={userData.department}
+                      onValueChange={(value) => setUserData({ ...userData, department: value })}
+                    >
+                      <SelectTrigger
+                        id="register-department"
+                        aria-label="Department"
+                        className={registerSelectTriggerClass}
+                      >
+                        <SelectValue placeholder="Select department" />
+                      </SelectTrigger>
+                      <SelectContent className={registerSelectContentClass}>
+                        {Array.from(new Set(departments)).map((department) => (
+                          <SelectItem
+                            key={department}
+                            value={department}
+                            className={registerSelectItemClass}
+                          >
+                            {department}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 )}
 

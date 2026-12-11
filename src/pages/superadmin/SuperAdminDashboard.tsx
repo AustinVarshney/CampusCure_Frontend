@@ -277,7 +277,7 @@ const SuperAdminDashboard = () => {
           >
             <h3 className="font-semibold text-foreground mb-4">By Category</h3>
             {hasCategoryData ? (
-              <ResponsiveContainer width="100%" height={isMobile ? 230 : 260}>
+              <ResponsiveContainer width="100%" height={isMobile ? 230 : 300}>
                 <PieChart>
                   <Pie
                     data={analytics.complaintsByType}
