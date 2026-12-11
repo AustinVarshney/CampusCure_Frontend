@@ -9,7 +9,8 @@
  * worth making deliberately rather than by accident.
  */
 import { askAssistant, type ChatTurn } from '@/api/chat';
-import { CloseOutlined, MessageOutlined, SendOutlined } from '@ant-design/icons';
+import AssistantMessage from '@/components/chat/AssistantMessage';
+import { ArrowLeftOutlined, CloseOutlined, MessageOutlined, SendOutlined } from '@ant-design/icons';
 import { Button, Input, Spin, Tag } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
@@ -25,6 +26,14 @@ const SUGGESTIONS = [
   'Do I have any unread updates?',
 ];
 
+const TOOL_LABELS: Record<string, string> = {
+  getMyComplaints: 'Your complaints',
+  getMyDoubts: 'Your doubts',
+  getMyAnswers: 'Your answers',
+  getMyNotifications: 'Your updates',
+  searchDoubts: 'Campus doubt search',
+};
+
 interface Message extends ChatTurn {
   toolsUsed?: string[];
 }
@@ -36,6 +45,8 @@ const AssistantWidget = () => {
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
@@ -44,6 +55,24 @@ const AssistantWidget = () => {
   // Abort any in-flight request if the widget unmounts — a reply nobody will
   // read still costs a completion.
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      if (!(event.target instanceof Node)) return;
+      if (
+        panelRef.current?.contains(event.target) ||
+        triggerRef.current?.contains(event.target)
+      ) {
+        return;
+      }
+      setOpen(false);
+    };
+
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown);
+  }, [open]);
 
   const send = async (text: string) => {
     const question = text.trim();
@@ -68,13 +97,21 @@ const AssistantWidget = () => {
     setBusy(false);
   };
 
+  const returnToMenu = () => {
+    setMessages([]);
+    setInput('');
+  };
+
   return (
     <>
       <motion.button
+        ref={triggerRef}
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close assistant' : 'Open assistant'}
+        aria-expanded={open}
+        aria-controls="campuscure-assistant-panel"
         className="fixed bottom-5 right-5 z-50 h-12 w-12 rounded-full cc-fill-brand text-white shadow-lg flex items-center justify-center cursor-pointer"
       >
         {open ? <CloseOutlined /> : <MessageOutlined />}
@@ -83,22 +120,43 @@ const AssistantWidget = () => {
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={panelRef}
+            id="campuscure-assistant-panel"
+            role="dialog"
+            aria-label="CampusCure Assistant"
             initial={{ opacity: 0, y: 16, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
             className="fixed bottom-20 right-5 z-50 w-[min(24rem,calc(100vw-2.5rem))] max-h-[70vh] flex flex-col rounded-2xl border border-border bg-card shadow-2xl overflow-hidden"
           >
-            <div className="px-4 py-3 cc-fill-brand text-white">
-              <p className="text-sm font-semibold">CampusCure Assistant</p>
-              <p className="text-[11px] text-brand-100/80">
-                Answers about your own complaints, doubts and updates
-              </p>
+            <div className="flex items-center justify-between gap-2 px-4 py-3 cc-fill-brand text-white">
+              <div>
+                <p className="text-sm font-semibold">CampusCure Assistant</p>
+                <p className="text-[11px] text-brand-100/80">
+                  Here to help with your campus updates
+                </p>
+              </div>
+              {messages.length > 0 && (
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<ArrowLeftOutlined />}
+                  disabled={busy}
+                  onClick={returnToMenu}
+                  className="!text-white"
+                >
+                  Back to menu
+                </Button>
+              )}
             </div>
 
             <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3">
               {messages.length === 0 && (
                 <div className="space-y-2">
-                  <p className="text-xs text-muted-foreground">Try asking:</p>
+                  <p className="text-sm font-medium text-foreground">
+                    Hi! What would you like help checking?
+                  </p>
+                  <p className="text-xs text-muted-foreground">You can ask about:</p>
                   {SUGGESTIONS.map((suggestion) => (
                     <button
                       key={suggestion}
@@ -110,7 +168,7 @@ const AssistantWidget = () => {
                     </button>
                   ))}
                   <p className="text-[11px] text-muted-foreground pt-1">
-                    It can only see your own records, and cannot change anything.
+                    I can look up your own records, but I can’t make changes for you.
                   </p>
                 </div>
               )}
@@ -124,10 +182,14 @@ const AssistantWidget = () => {
                     className={
                       message.role === 'user'
                         ? 'inline-block rounded-2xl bg-[#07759D] text-white px-3 py-2 text-sm max-w-[85%] text-left'
-                        : 'inline-block rounded-2xl bg-muted text-foreground px-3 py-2 text-sm max-w-[95%] whitespace-pre-wrap'
+                        : 'block rounded-2xl bg-muted text-foreground px-3 py-2 text-sm max-w-[95%] text-left'
                     }
                   >
-                    {message.content}
+                    {message.role === 'assistant' ? (
+                      <AssistantMessage content={message.content} />
+                    ) : (
+                      message.content
+                    )}
                   </div>
                   {/* Showing which lookups ran makes the answer checkable
                       rather than something to be taken on trust. */}
@@ -135,7 +197,7 @@ const AssistantWidget = () => {
                     <div className="mt-1 flex flex-wrap gap-1">
                       {[...new Set(message.toolsUsed)].map((tool) => (
                         <Tag key={tool} className="text-[10px]" color="blue">
-                          {tool}
+                          {TOOL_LABELS[tool] ?? 'Checked your records'}
                         </Tag>
                       ))}
                     </div>
