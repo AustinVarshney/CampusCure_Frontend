@@ -18,6 +18,7 @@ type Status =
   | 'starting-camera'
   | 'camera-ready'
   | 'scanning'
+  | 'verifying'
   | 'success'
   | 'error';
 
@@ -205,6 +206,7 @@ const FaceLoginPage = () => {
           }
 
           scanningRef.current = false;
+          setStatus('verifying');
           setStatusMsg('Verifying…');
 
           if (!challenge) {
@@ -212,7 +214,19 @@ const FaceLoginPage = () => {
             return;
           }
 
-          const response = await verifyFace(challenge, samplesRef.current);
+          let response: Awaited<ReturnType<typeof verifyFace>>;
+          try {
+            response = await verifyFace(challenge, samplesRef.current);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Face verification failed.';
+            setStatus('error');
+            setStatusMsg(
+              'Face verification could not be completed. Please sign in again to retry.',
+            );
+            toast.error(msg);
+            stopCamera();
+            return;
+          }
 
           setStatus('success');
           setStatusMsg(`Welcome, ${response.user.name}!`);
@@ -260,7 +274,7 @@ const FaceLoginPage = () => {
     navigate('/login', { replace: true });
   };
 
-  const isLoading = ['loading-models', 'starting-camera', 'scanning'].includes(status);
+  const isLoading = ['loading-models', 'starting-camera', 'scanning', 'verifying'].includes(status);
   const isSuccess = status === 'success';
   const isError = status === 'error';
 
