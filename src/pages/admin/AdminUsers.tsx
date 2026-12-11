@@ -1,3 +1,5 @@
+import { resetUserTwoFactor } from '@/api/twoFactor';
+import { useAuth } from '@/context/AuthContext';
 import { getAllUsers, toggleUserActiveStatus, updateUserApprovalStatus } from '@/api/admin';
 import PageTransition from '@/components/animated/PageTransition';
 import { PageHeader, PageShell } from "@/components/app/PageShell";
@@ -34,6 +36,7 @@ const APPROVAL_STYLES: Record<string, { bg: string; text: string }> = {
 const isSuperAdminUser = (user: User) => user.role === 'SUPER_ADMIN';
 
 const AdminUsers = () => {
+  const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [search, setSearch] = useState('');
@@ -48,7 +51,6 @@ const AdminUsers = () => {
     try {
       setLoadingUsers(true);
       const data = await getAllUsers();
-      console.log("All users data:", data);
       setUsers(data);
     } catch (e: unknown) {
       console.error("Error fetching users:", e);
@@ -71,6 +73,25 @@ const AdminUsers = () => {
     } catch (e: unknown) {
       message.error(e instanceof Error ? e.message : 'Failed to update user status');
     }
+  };
+
+  const handleResetTwoFactor = (target: User) => {
+    Modal.confirm({
+      title: `Reset two-step verification for ${target.name || target.userID}?`,
+      content:
+        'Only do this after confirming their identity in person. It removes their authenticator ' +
+        'and recovery codes and signs them out everywhere. The reset is recorded in the audit log.',
+      okText: 'Reset',
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          await resetUserTwoFactor(target.id);
+          message.success('Two-step verification reset. They can sign in with their password.');
+        } catch (e: unknown) {
+          message.error(e instanceof Error ? e.message : 'Reset failed');
+        }
+      },
+    });
   };
 
   const handleApprovalStatusUpdate = async () => {
@@ -219,7 +240,7 @@ const AdminUsers = () => {
                   className="flex flex-col gap-3 rounded-2xl border-2 bg-card p-4 shadow-sm cursor-pointer hover:border-brand-500/40 transition-all sm:flex-row sm:items-center sm:gap-4"
                 >
                   <div className="flex items-center gap-3 w-full min-w-0 sm:w-auto sm:flex-1">
-                    <div className="h-9 w-9 rounded-full bg-linear-to-br from-[#0A1F42] via-[#07759D] to-[#0C9EC0] flex items-center justify-center text-white text-sm font-bold shrink-0">
+                    <div className="h-9 w-9 rounded-full cc-fill-brand flex items-center justify-center text-white text-sm font-bold shrink-0">
                       {initial}
                     </div>
                     <div className="min-w-0">
@@ -270,7 +291,7 @@ const AdminUsers = () => {
                 <div className="p-6 space-y-5">
                   {/* Avatar + name */}
                   <div className="flex items-center gap-4">
-                    <div className="h-14 w-14 rounded-2xl bg-linear-to-br from-[#0A1F42] via-[#07759D] to-[#0C9EC0] flex items-center justify-center text-white text-xl font-bold shrink-0">
+                    <div className="h-14 w-14 rounded-2xl cc-fill-brand flex items-center justify-center text-white text-xl font-bold shrink-0">
                       {(panelUser.name || panelUser.userID || 'U')[0].toUpperCase()}
                     </div>
                     <div>
@@ -320,10 +341,21 @@ const AdminUsers = () => {
                   {/* Actions */}
                   <button
                     onClick={() => { openApprovalModal(panelUser); }}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-linear-to-r from-[#0A1F42] via-[#07759D] to-[#0C9EC0] text-white text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer shadow-md shadow-cyan-600/20"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl cc-fill-brand text-white text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
                   >
                     Change Approval Status
                   </button>
+
+                  {/* CC-62: lockout recovery, SUPER_ADMIN only (the server
+                      enforces it; this only hides a button that would 403). */}
+                  {currentUser?.role === 'SUPER_ADMIN' && (
+                    <button
+                      onClick={() => handleResetTwoFactor(panelUser)}
+                      className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive/10 transition-colors cursor-pointer"
+                    >
+                      Reset two-step verification
+                    </button>
+                  )}
                 </div>
               </motion.div>
             </>

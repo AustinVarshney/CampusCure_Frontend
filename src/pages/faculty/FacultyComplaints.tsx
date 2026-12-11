@@ -13,11 +13,15 @@ import {
 } from '@/components/ui/select';
 import { useAuth } from '@/context/AuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Complaint, ComplaintStatus } from '@/types';
+import { Complaint } from '@/types';
 import { ClockCircleOutlined, CloseOutlined, UnorderedListOutlined } from '@ant-design/icons';
-import { Alert, message } from 'antd';
+import { Alert, Input, Modal, message } from 'antd';
+import { AttachmentUploader } from '@/components/attachments/AttachmentUploader';
+import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useLabels } from '@/i18n';
 
 
 const formatDateTime = (date?: string) => {
@@ -41,6 +45,8 @@ const getReassignmentMeta = (complaint: Complaint, facultyId?: string) => {
 };
 
 const FacultyComplaints = () => {
+  const { t } = useTranslation();
+  const labels = useLabels();
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const isApproved = user?.approvalStatus === 'APPROVED';
@@ -49,7 +55,51 @@ const FacultyComplaints = () => {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
 
-  const updateStatus = async (complaintId: string, newStatus: "IN_PROGRESS" | "PENDING_CONFIRMATION") => {
+  // CC-30: moving to PENDING_CONFIRMATION opens this instead of firing
+  // immediately, because that transition is the moment staff CLAIM the work is
+  // done - and it is the only moment at which "here is a photo of it working"
+  // is worth anything to the student who has to agree.
+  const [resolving, setResolving] = useState<Complaint | null>(null);
+  const [resolutionNote, setResolutionNote] = useState('');
+  const [resolutionFiles, setResolutionFiles] = useState<string[]>([]);
+  const [uploaderKey, setUploaderKey] = useState(0);
+
+  const closeResolveModal = () => {
+    setResolving(null);
+    setResolutionNote('');
+    setResolutionFiles([]);
+    // Remounts the uploader so the previous complaint's files are not offered
+    // for the next one.
+    setUploaderKey((k) => k + 1);
+  };
+
+  /**
+   * CC-30: PENDING_CONFIRMATION goes through the modal; everything else fires
+   * straight through, as it always did.
+   *
+   * The optimistic `setSelectedComplaint` that used to run alongside the
+   * IN_PROGRESS path is gone: it painted the new status before the request
+   * had succeeded, so a rejected update left the panel showing a status the
+   * server never accepted. `updateStatus` already refetches on success.
+   */
+  const requestStatusChange = (
+    complaint: Complaint,
+    newStatus: 'IN_PROGRESS' | 'PENDING_CONFIRMATION',
+  ) => {
+    if (newStatus === 'PENDING_CONFIRMATION') {
+      setResolving(complaint);
+      setResolutionNote(complaint.resolutionNote ?? '');
+      return;
+    }
+    void updateStatus(complaint.id, newStatus);
+  };
+
+  const updateStatus = async (
+    complaintId: string,
+    newStatus: "IN_PROGRESS" | "PENDING_CONFIRMATION",
+    note?: string,
+    attachmentIds?: string[],
+  ) => {
     if (!isApproved) {
       message.error('Your account is not approved');
       return;
@@ -70,7 +120,7 @@ const FacultyComplaints = () => {
 
     setUpdatingId(complaintId);
     try {
-      await updateComplaintStatus(complaintId, newStatus);
+      await updateComplaintStatus(complaintId, newStatus, note, attachmentIds);
 
       // Refresh from server so status/timestamps stay consistent.
       const refreshed = await assignedComplaints();
@@ -119,16 +169,16 @@ const FacultyComplaints = () => {
       <PageShell>
         <PageHeader
           icon={<UnorderedListOutlined />}
-          title="Assigned Complaints"
-          description="Issues routed to you, newest first"
+          title={t('staff.title')}
+          description={t('staff.subtitle')}
         />
         {!isApproved && (
           <Alert
             type="warning"
             icon={<ClockCircleOutlined />}
             showIcon
-            message="Account Pending Approval"
-            description="You can view assigned complaints, but updating status is disabled until your account is approved."
+            message={t('common.pendingApprovalTitle')}
+            description={t('staff.pendingDesc')}
             className="rounded-xl"
           />
         )}
@@ -150,19 +200,19 @@ const FacultyComplaints = () => {
             </div>
           ) : assigned.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center rounded-2xl border-2 bg-card m-3">
-              <p className="text-sm font-semibold text-foreground mb-1">No assigned complaints found</p>
-              <p className="text-xs text-muted-foreground">Assigned complaints will appear here</p>
+              <p className="text-sm font-semibold text-foreground mb-1">{t('staff.emptyTitle')}</p>
+              <p className="text-xs text-muted-foreground">{t('staff.emptyDesc')}</p>
             </div>
           ) : (
             <div className={`grid grid-cols-1 gap-3 p-3 ${isMobile ? '' : 'md:p-4'}`}>
               {!isMobile && (
                 <div className="grid grid-cols-[2fr_1.2fr_1fr_1.3fr_1.5fr_180px] gap-3 px-4 py-2 rounded-xl border bg-muted/40 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                  <p>Title</p>
-                  <p>Room</p>
-                  <p>Category</p>
-                  <p>Status</p>
-                  <p>Timeline</p>
-                  <p>Action</p>
+                  <p>{t('staff.colTitle')}</p>
+                  <p>{t('staff.colRoom')}</p>
+                  <p>{t('staff.colCategory')}</p>
+                  <p>{t('staff.colStatus')}</p>
+                  <p>{t('staff.colTimeline')}</p>
+                  <p>{t('staff.colAction')}</p>
                 </div>
               )}
 
@@ -187,24 +237,24 @@ const FacultyComplaints = () => {
                           <p className="font-semibold text-sm text-foreground min-w-0 flex-1 truncate">{complaint.title}</p>
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                          Room {complaint.classroomNumber} · Block {complaint.block}
-                          {complaint.category && ` · ${complaint.category.replace('_', ' ')}`}
+                          {t('common.roomBlock', { room: complaint.classroomNumber, block: complaint.block })}
+                          {complaint.category && ` · ${labels.category(complaint.category)}`}
                         </p>
                       </div>
 
                       <div className="grid grid-cols-1 gap-1 text-xs text-muted-foreground">
-                        <p><span className="font-medium">Assigned:</span> {formatDateTime(getAssignedTime(complaint))}</p>
+                        <p>{t('staff.assigned', { date: formatDateTime(getAssignedTime(complaint)) })}</p>
                         {complaint.pendingConfirmationAt && (
-                          <p><span className="font-medium">Pending Confirmation:</span> {formatDateTime(complaint.pendingConfirmationAt)}</p>
+                          <p>{t('staff.pendingConfirmation', { date: formatDateTime(complaint.pendingConfirmationAt) })}</p>
                         )}
                       </div>
 
                       <div className="flex flex-col gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className={badgeClass(st.tone)}>{st.label}</span>
+                          <span className={badgeClass(st.tone)}>{labels.status(complaint.status, st.label)}</span>
                           {isHandledByAnother && (
                             <span className="inline-flex w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold bg-amber-100 text-amber-800">
-                              Handled by {complaint.assignedTo?.name ?? 'another faculty'}
+                              {t('staff.handledBy', { name: complaint.assignedTo?.name ?? t('staff.anotherFaculty') })}
                             </span>
                           )}
                         </div>
@@ -212,8 +262,8 @@ const FacultyComplaints = () => {
                           <RadixSelect
                             value={complaint.status}
                             onValueChange={(value) =>
-                              updateStatus(
-                                complaint.id,
+                              requestStatusChange(
+                                complaint,
                                 value as 'IN_PROGRESS' | 'PENDING_CONFIRMATION',
                               )
                             }
@@ -225,12 +275,15 @@ const FacultyComplaints = () => {
                             <SelectContent className="z-[1100]">
                               {!(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as string[]).includes(complaint.status) && (
                                 <SelectItem value={complaint.status} disabled>
-                                  {COMPLAINT_STATUS[complaint.status].label}
+                                  {labels.status(
+                                    complaint.status,
+                                    COMPLAINT_STATUS[complaint.status]?.label ?? complaint.status,
+                                  )}
                                 </SelectItem>
                               )}
                               {(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as const).map((status) => (
                                 <SelectItem key={status} value={status}>
-                                  {COMPLAINT_STATUS[status].label}
+                                  {labels.status(status, COMPLAINT_STATUS[status].label)}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -255,26 +308,26 @@ const FacultyComplaints = () => {
                       <p className="font-semibold text-sm text-foreground truncate">{complaint.title}</p>
                     </div>
 
-                    <p className="text-sm text-foreground truncate">{complaint.classroomNumber} (Block {complaint.block})</p>
-                    <p className="text-sm text-foreground truncate">{(complaint.category ?? 'GENERAL').replace('_', ' ')}</p>
+                    <p className="text-sm text-foreground truncate">{t('staff.roomBlock', { room: complaint.classroomNumber, block: complaint.block })}</p>
+                    <p className="text-sm text-foreground truncate">{labels.category(complaint.category)}</p>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className={badgeClass(st.tone)}>{st.label}</span>
+                      <span className={badgeClass(st.tone)}>{labels.status(complaint.status, st.label)}</span>
                       {isHandledByAnother && (
                         <span className="inline-flex w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold bg-amber-100 text-amber-800">
-                          Handled by {complaint.assignedTo?.name ?? 'another faculty'}
+                          {t('staff.handledBy', { name: complaint.assignedTo?.name ?? t('staff.anotherFaculty') })}
                         </span>
                       )}
                     </div>
                     <div className="text-xs text-muted-foreground leading-5">
-                      <p>Assigned: {formatDateTime(getAssignedTime(complaint))}</p> 
+                      <p>{t('staff.assigned', { date: formatDateTime(getAssignedTime(complaint)) })}</p>
                     </div>
 
                     <div onClick={(e) => e.stopPropagation()}>
                       <RadixSelect
                         value={complaint.status}
                         onValueChange={(value) =>
-                          updateStatus(
-                            complaint.id,
+                          requestStatusChange(
+                            complaint,
                             value as 'IN_PROGRESS' | 'PENDING_CONFIRMATION',
                           )
                         }
@@ -286,12 +339,15 @@ const FacultyComplaints = () => {
                         <SelectContent className="z-[1100]">
                           {!(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as string[]).includes(complaint.status) && (
                             <SelectItem value={complaint.status} disabled>
-                              {COMPLAINT_STATUS[complaint.status].label}
+                              {labels.status(
+                                complaint.status,
+                                COMPLAINT_STATUS[complaint.status]?.label ?? complaint.status,
+                              )}
                             </SelectItem>
                           )}
                           {(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as const).map((status) => (
                             <SelectItem key={status} value={status}>
-                              {COMPLAINT_STATUS[status].label}
+                              {labels.status(status, COMPLAINT_STATUS[status].label)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -338,62 +394,70 @@ const FacultyComplaints = () => {
                       const { isHandledByAnother } = getReassignmentMeta(selectedComplaint, user?.id);
                       return (
                         <>
-                          <span className={badgeClass(st.tone)}>{st.label}</span>
+                          <span className={badgeClass(st.tone)}>{labels.status(selectedComplaint.status, st.label)}</span>
                           {isHandledByAnother && (
                             <span className="rounded-full px-3 py-1 text-xs font-semibold bg-amber-100 text-amber-800">
-                              Handled by {selectedComplaint.assignedTo?.name ?? 'another faculty'}
+                              {t('staff.handledBy', { name: selectedComplaint.assignedTo?.name ?? t('staff.anotherFaculty') })}
                             </span>
                           )}
                         </>
                       );
                     })()}
-                    <span className="rounded-full px-3 py-1 text-xs font-semibold bg-muted text-muted-foreground">Room {selectedComplaint.classroomNumber}</span>
-                    <span className="rounded-full px-3 py-1 text-xs font-semibold bg-muted text-muted-foreground">Block {selectedComplaint.block}</span>
+                    <span className="rounded-full px-3 py-1 text-xs font-semibold bg-muted text-muted-foreground">{t('common.room')} {selectedComplaint.classroomNumber}</span>
+                    <span className="rounded-full px-3 py-1 text-xs font-semibold bg-muted text-muted-foreground">{t('common.blockName', { block: selectedComplaint.block })}</span>
                     <span className="rounded-full px-3 py-1 text-xs font-semibold bg-cyan-100 text-primary dark:bg-cyan-900/20 dark:text-primary">
-                      {(selectedComplaint.category ?? 'GENERAL').replace('_', ' ')}
+                      {labels.category(selectedComplaint.category)}
                     </span>
                   </div>
 
                   <div>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Description</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">{t('common.description')}</p>
                     <p className="text-sm text-foreground leading-relaxed">{selectedComplaint.description}</p>
                   </div>
 
                   <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Raised By</p>
-                    <p className="text-sm font-medium text-foreground">{selectedComplaint.raisedBy?.name ?? 'Unknown User'}</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('staff.raisedBy')}</p>
+                    <p className="text-sm font-medium text-foreground">{selectedComplaint.raisedBy?.name ?? t('staff.unknownUser')}</p>
                     <p className="text-xs text-muted-foreground">{selectedComplaint.raisedBy?.email ?? '-'}</p>
                   </div>
 
                   <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Timeline</p>
-                    <p className="text-xs text-muted-foreground">Created: {formatDateTime(selectedComplaint.createdAt)}</p>
-                    <p className="text-xs text-muted-foreground">Assigned: {formatDateTime(getAssignedTime(selectedComplaint))}</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('staff.timeline')}</p>
+                    <p className="text-xs text-muted-foreground">{t('staff.created', { date: formatDateTime(selectedComplaint.createdAt) })}</p>
+                    <p className="text-xs text-muted-foreground">{t('staff.assigned', { date: formatDateTime(getAssignedTime(selectedComplaint)) })}</p>
                     {selectedComplaint.pendingConfirmationAt && (
-                      <p className="text-xs text-muted-foreground">Pending Confirmation: {formatDateTime(selectedComplaint.pendingConfirmationAt)}</p>
+                      <p className="text-xs text-muted-foreground">{t('staff.pendingConfirmation', { date: formatDateTime(selectedComplaint.pendingConfirmationAt) })}</p>
                     )}
-                    <p className="text-xs text-muted-foreground">Last Updated: {formatDateTime(selectedComplaint.updatedAt)}</p>
+                    <p className="text-xs text-muted-foreground">{t('staff.lastUpdated', { date: formatDateTime(selectedComplaint.updatedAt) })}</p>
                   </div>
 
+                  {/* CC-30: the photograph is why this feature exists. Before
+                      it, a faculty member assigned "the third-row chair in ML02
+                      is broken" had the text and nothing else. */}
+                  <AttachmentList
+                    attachments={selectedComplaint.attachments}
+                    label={t('staff.studentPhotos')}
+                  />
+
                   {selectedComplaint.resolutionNote && (
-                    <ResolutionNoteBlock note={selectedComplaint.resolutionNote} title="Resolution Note" variant="success" />
+                    <ResolutionNoteBlock note={selectedComplaint.resolutionNote} title={t('staff.resolutionNote')} variant="success" />
                   )}
 
+                  <AttachmentList
+                    attachments={selectedComplaint.resolutionAttachments}
+                    label={t('staff.resolutionPhotos')}
+                  />
+
                   <div className="pt-2">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Update Status</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">{t('staff.updateStatus')}</p>
                     <RadixSelect
                       value={selectedComplaint.status}
-                      onValueChange={(value) => {
-                        void updateStatus(
-                          selectedComplaint.id,
+                      onValueChange={(value) =>
+                        requestStatusChange(
+                          selectedComplaint,
                           value as 'IN_PROGRESS' | 'PENDING_CONFIRMATION',
-                        );
-                        setSelectedComplaint((prev) =>
-                          prev
-                            ? { ...prev, status: value as ComplaintStatus }
-                            : prev,
-                        );
-                      }}
+                        )
+                      }
                       disabled={
                         !isApproved ||
                         updatingId === selectedComplaint.id ||
@@ -407,12 +471,15 @@ const FacultyComplaints = () => {
                       <SelectContent className="z-[1100]">
                         {!(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as string[]).includes(selectedComplaint.status) && (
                           <SelectItem value={selectedComplaint.status} disabled>
-                            {COMPLAINT_STATUS[selectedComplaint.status].label}
+                            {labels.status(
+                              selectedComplaint.status,
+                              COMPLAINT_STATUS[selectedComplaint.status]?.label ?? selectedComplaint.status,
+                            )}
                           </SelectItem>
                         )}
                         {(['IN_PROGRESS', 'PENDING_CONFIRMATION'] as const).map((status) => (
                           <SelectItem key={status} value={status}>
-                            {COMPLAINT_STATUS[status].label}
+                            {labels.status(status, COMPLAINT_STATUS[status].label)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -423,6 +490,62 @@ const FacultyComplaints = () => {
             </>
           )}
         </AnimatePresence>
+        {/* CC-30: resolution evidence. */}
+        <Modal
+          open={resolving !== null}
+          title={t('staff.modalTitle')}
+          onCancel={closeResolveModal}
+          confirmLoading={updatingId === resolving?.id}
+          onOk={() => {
+            if (!resolving) return;
+            void updateStatus(
+              resolving.id,
+              'PENDING_CONFIRMATION',
+              resolutionNote.trim() || undefined,
+              resolutionFiles,
+            ).then(closeResolveModal);
+          }}
+          okText={t('staff.modalOk')}
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              {t('staff.modalIntro')}
+            </p>
+
+            <AttachmentList
+              attachments={resolving?.attachments}
+              label={t('staff.studentReported')}
+            />
+
+            <div>
+              <label className="text-sm font-medium mb-1 block">
+                {t('staff.noteLabel')}
+              </label>
+              <Input.TextArea
+                rows={3}
+                value={resolutionNote}
+                onChange={(e) => setResolutionNote(e.target.value)}
+                placeholder={t('staff.notePlaceholder')}
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-medium mb-1 block">
+                {t('staff.repairPhoto')}
+              </label>
+              {/* Optional on purpose. Requiring it would mean a genuinely
+                  fixed fault could not be closed because the corridor was too
+                  dark to photograph - and staff would learn to upload a blank
+                  frame to get past the validation. */}
+              <AttachmentUploader
+                key={uploaderKey}
+                entityType="COMPLAINT_RESOLUTION"
+                onChange={setResolutionFiles}
+                disabled={updatingId === resolving?.id}
+              />
+            </div>
+          </div>
+        </Modal>
       </PageShell>
     </PageTransition>
   );

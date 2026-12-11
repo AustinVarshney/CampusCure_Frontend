@@ -6,9 +6,13 @@ import {
   markAsRead,
   type Notification,
 } from "@/api/notifications";
-import logo from "@/assets/logo.jpeg";
+import BrandMark from "@/components/brand/BrandMark";
 import Wordmark from "@/components/brand/Wordmark";
 import AssistantWidget from "@/components/chat/AssistantWidget";
+import { OfflineBanner } from "@/components/app/OfflineBanner";
+import { LanguageSwitcher } from "@/components/app/LanguageSwitcher";
+import { useLabels } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import { useAuth } from "@/context/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -34,6 +38,7 @@ import {
   DashboardOutlined,
   DownOutlined,
   FormOutlined,
+  LineChartOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuOutlined,
@@ -113,6 +118,15 @@ const getNavGroups = (role: UserRole): NavGroup[] => {
             icon: <TrophyIcon />,
             label: "Reputation",
           },
+          {
+            // CC-27: the directory is for everyone, which is the whole point -
+            // a student with a flooded bathroom should be able to find the
+            // plumber rather than file a complaint and wait to see where it
+            // gets routed.
+            key: "/student/directory",
+            icon: <TeamOutlined />,
+            label: "Staff Directory",
+          },
         ],
       },
     ];
@@ -150,6 +164,21 @@ const getNavGroups = (role: UserRole): NavGroup[] => {
             icon: <TrophyIcon />,
             label: "Reputation",
           },
+          {
+            // CC-26: private to the faculty member and admins.
+            key: "/faculty/performance",
+            icon: <LineChartOutlined />,
+            label: "My Performance",
+          },
+          {
+            // CC-27: the directory is for everyone, which is the whole point -
+            // a student with a flooded bathroom should be able to find the
+            // plumber rather than file a complaint and wait to see where it
+            // gets routed.
+            key: "/faculty/directory",
+            icon: <TeamOutlined />,
+            label: "Staff Directory",
+          },
         ],
       },
     ];
@@ -180,6 +209,20 @@ const getNavGroups = (role: UserRole): NavGroup[] => {
             label: "Escalated",
           },
           { key: "/admin/users", icon: <TeamOutlined />, label: "Users" },
+          {
+            key: "/admin/faculty-performance",
+            icon: <LineChartOutlined />,
+            label: "Faculty Performance",
+          },
+          {
+            // CC-27: the directory is for everyone, which is the whole point -
+            // a student with a flooded bathroom should be able to find the
+            // plumber rather than file a complaint and wait to see where it
+            // gets routed.
+            key: "/admin/directory",
+            icon: <TeamOutlined />,
+            label: "Staff Directory",
+          },
         ],
       },
       {
@@ -215,6 +258,12 @@ const getNavGroups = (role: UserRole): NavGroup[] => {
           label: "Complaints",
         },
         { key: "/admin/users", icon: <TeamOutlined />, label: "Users" },
+        {
+          // CC-26: oversight, not a public leaderboard.
+          key: "/admin/faculty-performance",
+          icon: <LineChartOutlined />,
+          label: "Faculty Performance",
+        },
       ],
     },
   ];
@@ -236,6 +285,7 @@ function TrophyIcon() {
  */
 const EXTRA_TITLES: { match: RegExp; label: string }[] = [
   { match: /\/profile$/, label: "My Profile" },
+  { match: /\/directory$/, label: "Staff Directory" },
   { match: /\/doubts\/[^/]+$/, label: "Doubt" },
   { match: /\/complaints\/[^/]+$/, label: "Complaint" },
 ];
@@ -258,6 +308,23 @@ const AppLayout = () => {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  // CC-71: sidebar, header and menus follow the chosen language.
+  const { t } = useTranslation();
+  const labels = useLabels();
+
+  // CC-41: a push clicked while this tab is open. The service worker focuses
+  // the tab and hands over the id; the route below resolves where it goes.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; id?: string } | undefined;
+      if (data?.type === 'open-notification') {
+        navigate(data.id ? `/notifications/${encodeURIComponent(data.id)}` : '/');
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, [navigate]);
   const location = useLocation();
   const isMobile = useIsMobile();
 
@@ -361,11 +428,11 @@ const AppLayout = () => {
       .sort((a, b) => b.key.length - a.key.length)[0];
 
   const exactNavItem = allItems.find((i) => i.key === location.pathname);
-  const pageTitle =
+  const titleLabel =
     exactNavItem?.label ??
-    EXTRA_TITLES.find((t) => t.match.test(location.pathname))?.label ??
-    activeItem?.label ??
-    "CampusCure";
+    EXTRA_TITLES.find((entry) => entry.match.test(location.pathname))?.label ??
+    activeItem?.label;
+  const pageTitle = titleLabel ? labels.nav(titleLabel) : "CampusCure";
 
   const railCollapsed = collapsed && !isMobile;
 
@@ -399,13 +466,7 @@ const AppLayout = () => {
         )}
       >
         {railCollapsed ? (
-          <span className="h-9 w-9 overflow-hidden rounded-xl ring-1 ring-border">
-            <img
-              src={logo}
-              alt="CampusCure"
-              className="h-full w-full object-cover"
-            />
-          </span>
+          <BrandMark title="CampusCure" className="h-8 w-8" />
         ) : (
           <Wordmark size="md" />
         )}
@@ -418,7 +479,7 @@ const AppLayout = () => {
               <hr className="mx-2 mb-2 border-t border-sidebar-border" />
             ) : (
               <h2 className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                {group.title}
+                {labels.nav(group.title)}
               </h2>
             )}
 
@@ -454,7 +515,7 @@ const AppLayout = () => {
                       {item.icon}
                     </span>
                     {!railCollapsed && (
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate">{labels.nav(item.label)}</span>
                     )}
                   </button>
                 );
@@ -462,7 +523,7 @@ const AppLayout = () => {
                 return (
                   <li key={item.key}>
                     {railCollapsed ? (
-                      <Tooltip title={item.label} placement="right">
+                      <Tooltip title={labels.nav(item.label)} placement="right">
                         {button}
                       </Tooltip>
                     ) : (
@@ -573,6 +634,7 @@ const AppLayout = () => {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
+            <LanguageSwitcher />
             <ThemeToggle />
 
             <Popover
@@ -613,11 +675,11 @@ const AppLayout = () => {
               >
                 <div className="flex items-center justify-between border-b border-border px-4 py-3">
                   <span className="font-display text-sm font-bold">
-                    Notifications
+                    {t("common.notifications")}
                   </span>
                   {unreadCount > 0 && (
                     <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[11px] font-bold text-primary">
-                      {unreadCount} new
+                      {t("common.newCount", { count: unreadCount })}
                     </span>
                   )}
                 </div>
@@ -660,7 +722,7 @@ const AppLayout = () => {
                     <div className="px-3 py-10 text-center">
                       <BellOutlined className="text-2xl text-muted-foreground/50" />
                       <p className="mt-2 text-sm text-muted-foreground">
-                        No notifications yet
+                        {t("common.noNotifications")}
                       </p>
                     </div>
                   )}
@@ -687,7 +749,9 @@ const AppLayout = () => {
                           }
                           onClick={handleToggleNotifications}
                         >
-                          {showAllNotifications ? "Show less" : "See more"}
+                          {showAllNotifications
+                            ? t("common.showLess")
+                            : t("common.seeMore")}
                         </Button>
                       )}
                       <Button
@@ -697,7 +761,7 @@ const AppLayout = () => {
                         icon={<CheckCircleOutlined />}
                         onClick={handleMarkAllRead}
                       >
-                        Mark all as read
+                        {t("common.markAllRead")}
                       </Button>
                     </div>
                   </div>
@@ -732,7 +796,7 @@ const AppLayout = () => {
                   <>
                     <DropdownMenuItem onSelect={() => navigate(profilePath)}>
                       <UserOutlined className="mr-2" />
-                      My Profile
+                      {t("common.myProfile")}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                   </>
@@ -742,7 +806,7 @@ const AppLayout = () => {
                   onSelect={() => void logout()}
                 >
                   <LogoutOutlined className="mr-2" />
-                  Logout
+                  {t("common.logout")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -758,6 +822,7 @@ const AppLayout = () => {
           )}
           style={{ background: "hsl(var(--background))" }}
         >
+          <OfflineBanner />
           <Outlet />
         </Content>
       </Layout>
