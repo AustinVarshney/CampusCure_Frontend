@@ -25,6 +25,10 @@ export default defineConfig({
                 globIgnores: ["**/models/**", "**/vendor-face-*.js"],
                 maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
             },
+            devOptions: {
+                enabled: true,
+                type: "module",
+            },
             manifest: {
                 name: "CampusCure",
                 short_name: "CampusCure",

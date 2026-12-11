@@ -12,8 +12,8 @@ import { registerSW } from 'virtual:pwa-register'
 // previously vanished without a trace.
 installGlobalHandlers()
 
-// CC-70 / CC-41: the service worker. Production builds only - the plugin does
-// not build one for `vite dev`, so this is a no-op there.
+// CC-70 / CC-41: register the service worker in development and production so
+// browser push can be exercised locally as well as after deployment.
 registerSW({ immediate: true })
 
 createRoot(document.getElementById('root')!).render(

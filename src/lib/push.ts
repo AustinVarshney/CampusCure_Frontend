@@ -13,6 +13,7 @@ export type PushState =
   | 'unsupported' // no service worker / PushManager (e.g. iOS Safari outside an installed app)
   | 'unavailable' // the server has no VAPID keys
   | 'denied' // the user blocked notifications in the browser
+  | 'error' // the notification status could not be checked
   | 'off'
   | 'on';
 
@@ -43,16 +44,15 @@ const toBytes = (base64url: string): Uint8Array<ArrayBuffer> => {
 
 const registration = async (): Promise<ServiceWorkerRegistration | null> => {
   if (!isPushSupported()) return null;
-  // No worker in `vite dev` (the plugin only builds it for production), so
-  // do not wait forever for one that will never come.
+  // Do not wait forever when the worker is disabled or not yet installed.
   const existing = await navigator.serviceWorker.getRegistration();
   return existing ? navigator.serviceWorker.ready : null;
 };
 
 export const getPushState = async (): Promise<PushState> => {
   if (!isPushSupported()) return 'unsupported';
-  const config = await getConfig().catch(() => null);
-  if (!config?.enabled) return 'unavailable';
+  const config = await getConfig();
+  if (!config.enabled) return 'unavailable';
   if (Notification.permission === 'denied') return 'denied';
 
   const reg = await registration();
@@ -64,6 +64,7 @@ export const getPushState = async (): Promise<PushState> => {
 export const enablePush = async (): Promise<PushState> => {
   const config = await getConfig();
   if (!config.enabled || !config.publicKey) return 'unavailable';
+  if (Notification.permission === 'denied') return 'denied';
 
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'off';
@@ -87,13 +88,34 @@ export const enablePush = async (): Promise<PushState> => {
  * shared computer must not keep receiving the last user's alerts.
  */
 export const disablePush = async (): Promise<void> => {
-  const reg = await registration().catch(() => null);
+  const reg = await registration();
   const subscription = await reg?.pushManager.getSubscription();
   if (!subscription) return;
 
-  // Backend first, while the session still exists to authorise it.
-  await api
-    .post('/notifications/push/unsubscribe', { endpoint: subscription.endpoint })
-    .catch(() => undefined);
-  await subscription.unsubscribe().catch(() => undefined);
+  let backendError: unknown;
+  try {
+    // Backend first, while the session still exists to authorise it.
+    await api.post('/notifications/push/unsubscribe', { endpoint: subscription.endpoint });
+  } catch (error) {
+    backendError = error;
+  }
+
+  let browserError: unknown;
+  try {
+    // Stop this device even if the server could not remove its stale endpoint.
+    await subscription.unsubscribe();
+  } catch (error) {
+    browserError = error;
+  }
+
+  if (backendError || browserError) {
+    const errors = [backendError, browserError]
+      .filter((error): error is Error => error instanceof Error)
+      .map((error) => error.message);
+    throw new Error(
+      errors.length > 0
+        ? `Notifications could not be fully turned off: ${errors.join('; ')}`
+        : 'Notifications could not be fully turned off',
+    );
+  }
 };

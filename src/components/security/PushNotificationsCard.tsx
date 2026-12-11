@@ -5,7 +5,7 @@
  * user's phone, and the copy says so.
  */
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button, Spin, Tag } from 'antd';
 import { BellRing } from 'lucide-react';
 import { toast } from 'sonner';
@@ -23,16 +23,37 @@ const EXPLAIN: Record<Exclude<PushState, 'on' | 'off'>, string> = {
     : 'This browser cannot show notifications from websites.',
   unavailable: 'Browser notifications are not set up on this server yet.',
   denied:
-    'Notifications are blocked for this site. Allow them in your browser\'s site settings, then come back.',
+    'Notifications are blocked for this site. Use the site controls beside the address bar to open Site settings, set Notifications to Allow, then check again.',
+  error: 'Could not check browser notification status. Check your connection and try again.',
 };
 
 export const PushNotificationsCard = () => {
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    void getPushState().then(setState).catch(() => setState('unsupported'));
+  const refreshState = useCallback(async () => {
+    try {
+      setState(await getPushState());
+    } catch {
+      setState('error');
+    }
   }, []);
+
+  useEffect(() => {
+    void refreshState();
+
+    const handleFocus = () => void refreshState();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') void refreshState();
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [refreshState]);
 
   // Nothing to offer, and nothing useful to say, when the server has no keys.
   if (state === 'unavailable') return null;
@@ -51,6 +72,7 @@ export const PushNotificationsCard = () => {
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not change notifications');
+      if (state === 'on') void refreshState();
     } finally {
       setBusy(false);
     }
@@ -82,7 +104,14 @@ export const PushNotificationsCard = () => {
             {state === 'on' ? 'Turn off on this device' : 'Turn on for this device'}
           </Button>
         ) : (
-          <p className="text-sm text-muted-foreground">{EXPLAIN[state]}</p>
+          <div>
+            <p className="text-sm text-muted-foreground">{EXPLAIN[state]}</p>
+            {(state === 'denied' || state === 'error') && (
+              <Button type="link" className="!px-0" onClick={() => void refreshState()}>
+                Check again
+              </Button>
+            )}
+          </div>
         )}
       </div>
     </section>
