@@ -35,14 +35,17 @@ import {
   BellOutlined,
   BookOutlined,
   CheckCircleOutlined,
+  CloseOutlined,
   DashboardOutlined,
   DownOutlined,
   FormOutlined,
   LeftOutlined,
   LineChartOutlined,
   LogoutOutlined,
+  MenuOutlined,
   QuestionCircleOutlined,
   RightOutlined,
+  SafetyCertificateOutlined,
   SettingOutlined,
   TeamOutlined,
   UnorderedListOutlined,
@@ -227,6 +230,11 @@ const getNavGroups = (role: UserRole): NavGroup[] => {
       {
         title: "System",
         items: [
+          {
+            key: "/superadmin/admins",
+            icon: <SafetyCertificateOutlined />,
+            label: "Admin Management",
+          },
           {
             key: "/superadmin/settings",
             icon: <SettingOutlined />,
@@ -595,10 +603,11 @@ const AppLayout = () => {
       )}
 
       <Layout>
-        <header className="flex h-17 shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-4 md:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-1 border-b border-border bg-card px-2 sm:h-17 sm:gap-4 sm:px-4 md:px-6">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-3">
             <Button
               type="text"
+              className="!h-9 !w-9 !shrink-0 !p-0"
               aria-label={
                 isMobile
                   ? mobileDrawer
@@ -608,11 +617,12 @@ const AppLayout = () => {
                     ? "Expand sidebar"
                     : "Collapse sidebar"
               }
+              aria-expanded={isMobile ? mobileDrawer : undefined}
               icon={
                 isMobile
                   ? mobileDrawer
-                    ? <LeftOutlined />
-                    : <RightOutlined />
+                    ? <CloseOutlined />
+                    : <MenuOutlined />
                   : collapsed
                     ? <RightOutlined />
                     : <LeftOutlined />
@@ -627,17 +637,17 @@ const AppLayout = () => {
             {/* Names the page you are on. Without it the header is a bar of
                 chrome that says nothing. */}
             <div className="min-w-0">
-              <h1 className="truncate font-display text-base font-bold tracking-tight">
+              <h1 className="truncate font-display text-sm font-bold tracking-tight sm:text-base">
                 {pageTitle}
               </h1>
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="hidden truncate text-xs text-muted-foreground min-[420px]:block">
                 {ROLE_LABEL[user.role] ?? user.role} workspace
               </p>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            <LanguageSwitcher />
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+            <LanguageSwitcher size={isMobile ? "middle" : "small"} compact={isMobile} />
             <ThemeToggle />
 
             <Popover
@@ -780,7 +790,7 @@ const AppLayout = () => {
                   className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-accent"
                 >
                   <Avatar
-                    size={34}
+                    size={isMobile ? 32 : 34}
                     style={{ background: "hsl(var(--brand-600))" }}
                     icon={<UserOutlined />}
                   />

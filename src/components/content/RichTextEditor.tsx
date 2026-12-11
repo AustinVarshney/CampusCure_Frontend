@@ -35,6 +35,7 @@ import {
 } from "@/api/uploads";
 import { stripImageMetadata } from "@/lib/stripImageMetadata";
 import { InlineImage } from "./InlineImage";
+import { MathInline } from "./MathInline";
 
 /** The picker offers images only; PDFs belong in the attachment tray. */
 const IMAGE_MIME = ALLOWED_MIME.filter((type) => type.startsWith("image/"));
@@ -110,6 +111,7 @@ export const RichTextEditor = ({
       // Always registered, so a saved post with images still parses when it
       // is edited. Only the upload button depends on `imageEntity`.
       InlineImage,
+      MathInline,
       Link.configure({
         openOnClick: false,
         autolink: true,
@@ -130,11 +132,6 @@ export const RichTextEditor = ({
     },
   });
 
-  /**
-   * Math is a span the server's allow-list already permits, inserted as raw
-   * HTML rather than as a TipTap node: a full math extension is a dependency
-   * and a schema for a feature that is one span.
-   */
   const insertMath = useCallback(() => {
     if (!editor) return;
 
@@ -144,12 +141,10 @@ export const RichTextEditor = ({
     editor
       .chain()
       .focus()
-      .insertContent(
-        `<span class="math-inline">${latex
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")}</span>&nbsp;`,
-      )
+      .insertContent([
+        { type: MathInline.name, attrs: { latex: latex.trim() } },
+        { type: "text", text: " " },
+      ])
       .run();
   }, [editor]);
 

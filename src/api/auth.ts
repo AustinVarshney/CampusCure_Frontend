@@ -184,7 +184,6 @@ export const registerUser = async (
       role,
       userID,
     });
-    console.log("Registration Successful : ", response.data);
     return response.data;
   } catch (error: unknown) {
     const message =
