@@ -20,6 +20,7 @@ const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
 const AdminUsers = lazy(() => import("@/pages/admin/AdminUsers"));
 const FacultyPerformance = lazy(() => import("@/pages/admin/FacultyPerformance"));
 const FaceLoginPage = lazy(() => import("@/pages/auth/FaceLoginPage"));
+const ForgotPasswordPage = lazy(() => import("@/pages/auth/ForgotPasswordPage"));
 const LoginPage = lazy(() => import("@/pages/auth/LoginPage"));
 const RegisterPage = lazy(() => import("@/pages/auth/RegisterPage"));
 const FacultyComplaints = lazy(() => import("@/pages/faculty/FacultyComplaints"));
@@ -98,6 +99,8 @@ const App = () => (
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ForgotPasswordPage />} />
             <Route path="/face-login" element={<FaceLoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
 

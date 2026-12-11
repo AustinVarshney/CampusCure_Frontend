@@ -145,6 +145,30 @@ export const loginUser = async (email: string, password: string) => {
   }
 };
 
+const authErrorMessage = (error: unknown, fallback: string): string =>
+  axios.isAxiosError<{ error?: string }>(error)
+    ? error.response?.data?.error ?? fallback
+    : fallback;
+
+export const requestPasswordReset = async (email: string): Promise<void> => {
+  try {
+    await api.post("/auth/password-reset/request", { email });
+  } catch (error: unknown) {
+    throw new Error(authErrorMessage(error, "Unable to request a password reset."));
+  }
+};
+
+export const completePasswordReset = async (
+  token: string,
+  password: string,
+): Promise<void> => {
+  try {
+    await api.post("/auth/password-reset/complete", { token, password });
+  } catch (error: unknown) {
+    throw new Error(authErrorMessage(error, "Unable to reset the password."));
+  }
+};
+
 export const registerUser = async (
   name: string,
   email: string,

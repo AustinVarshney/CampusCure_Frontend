@@ -177,7 +177,7 @@ const HistoryTab = () => {
 const LeaderboardTab = () => {
   const { user } = useAuth();
   const { data = [], isLoading } = useQuery({
-    queryKey: ["reputation-leaderboard"],
+    queryKey: ["reputation-leaderboard", user?.role],
     queryFn: () => getLeaderboard(20),
   });
 
@@ -251,32 +251,42 @@ const LeaderboardTab = () => {
   );
 };
 
-export const ReputationPage = () => (
-  <div className="p-4 md:p-6 space-y-4">
-    <div>
-      <h1 className="text-xl font-semibold text-foreground">Reputation</h1>
-      <p className="mt-0.5 text-sm text-muted-foreground">
-        Earned by helping other students. Answering is worth about five times
-        asking.
-      </p>
+export const ReputationPage = () => {
+  const { user } = useAuth();
+  const leaderboardLabel =
+    user?.role === "FACULTY" ? "Faculty leaderboard" : "Student leaderboard";
+
+  return (
+    <div className="p-4 md:p-6 space-y-4">
+      <div>
+        <h1 className="text-xl font-semibold text-foreground">Reputation</h1>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          Earned by helping other students. Answering is worth about five times
+          asking.
+        </p>
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        <SummaryCard />
+      </motion.div>
+
+      <Card className="rounded-2xl">
+        <Tabs
+          items={[
+            { key: "history", label: "How you earned it", children: <HistoryTab /> },
+            {
+              key: "leaderboard",
+              label: leaderboardLabel,
+              children: <LeaderboardTab />,
+            },
+          ]}
+        />
+      </Card>
     </div>
-
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-    >
-      <SummaryCard />
-    </motion.div>
-
-    <Card className="rounded-2xl">
-      <Tabs
-        items={[
-          { key: "history", label: "How you earned it", children: <HistoryTab /> },
-          { key: "leaderboard", label: "Leaderboard", children: <LeaderboardTab /> },
-        ]}
-      />
-    </Card>
-  </div>
-);
+  );
+};
 
 export default ReputationPage;

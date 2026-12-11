@@ -250,6 +250,12 @@ const LoginPage = () => {
             />
           </div>
 
+          <div className="flex justify-end">
+            <Link to="/forgot-password" className={linkButton}>
+              {t('login.forgotPassword')}
+            </Link>
+          </div>
+
           <button
             onClick={handlePasswordLogin}
             disabled={loading}
