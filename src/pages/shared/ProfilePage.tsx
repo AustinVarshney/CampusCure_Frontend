@@ -1,6 +1,8 @@
 import { getAdminProfile, updateAdminProfile } from '@/api/admin';
+import { deleteFaceDescriptor } from '@/api/auth';
 import { getFacultyProfile, updateFacultyProfile } from '@/api/faculty';
 import { getStudentProfile, updateStudentProfile } from '@/api/student';
+import FaceRegister from '@/components/FaceRegister';
 import PageTransition from '@/components/animated/PageTransition';
 import { Badge } from "@/components/app/PageShell";
 import { APPROVAL_STATUS, ROLE_LABEL } from "@/lib/statusStyles";
@@ -16,7 +18,9 @@ import { useAuth } from '@/context/AuthContext';
 import { AdminLevel, departments } from '@/types';
 
 import {
+  CameraOutlined,
   CloseOutlined,
+  DeleteOutlined,
   EditOutlined,
   HomeOutlined,
   SaveOutlined,
@@ -39,6 +43,16 @@ import { TwoFactorCard } from '@/components/security/TwoFactorCard';
 import { PushNotificationsCard } from '@/components/security/PushNotificationsCard';
 import { TelegramCard } from '@/components/security/TelegramCard';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 type ProfileForm = {
   name: string;
@@ -94,11 +108,16 @@ const ProfilePage = () => {
   const { user, refreshUser } = useAuth();
   const [editing, setEditing] = useState(false);
   const [loadingProfile, setLoadingProfile] = useState(false);
+  const [showFaceRegister, setShowFaceRegister] = useState(false);
+  const [removingFace, setRemovingFace] = useState(false);
+  const [confirmingFaceRemoval, setConfirmingFaceRemoval] = useState(false);
+  const [faceRegisteredOverride, setFaceRegisteredOverride] = useState<boolean | null>(null);
   const editingRef = useRef(editing);
   const isStudent = user?.role === 'STUDENT';
   const isFaculty = user?.role === 'FACULTY';
   const isAdmin = user?.role === 'ADMIN';
   const canEditProfile = isStudent || isFaculty || isAdmin;
+  const hasFaceRegistered = faceRegisteredOverride ?? user?.hasFaceRegistered;
 
   const [form, setForm] = useState<ProfileForm>(emptyForm);
   const [adminInfo, setAdminInfo] = useState<AdminInfo>(null);
@@ -293,6 +312,20 @@ const ProfilePage = () => {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to update profile';
       message.error(errorMessage);
+    }
+  };
+
+  const handleRemoveFace = async () => {
+    setRemovingFace(true);
+    try {
+      await deleteFaceDescriptor();
+      setFaceRegisteredOverride(false);
+      await refreshUser();
+      message.success('Registered face removed. You can now register a new face.');
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : 'Failed to remove registered face');
+    } finally {
+      setRemovingFace(false);
     }
   };
 
@@ -692,6 +725,97 @@ const ProfilePage = () => {
             </motion.div>
           )}
         </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15 }}
+          className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="flex flex-row items-center gap-2">
+                <h2 className="text-lg font-semibold text-foreground">Face Login</h2>
+                <Tag color={hasFaceRegistered ? 'green' : 'default'}>
+                {hasFaceRegistered === undefined
+                  ? 'Checking status'
+                  : hasFaceRegistered
+                    ? 'Face registered'
+                    : 'No face registered'}
+                </Tag>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {hasFaceRegistered === undefined
+                  ? 'Checking face registration status…'
+                  : hasFaceRegistered
+                    ? 'One face is registered. Remove it before registering another. Face data is used for authentication only.'
+                    : 'Register a face for sign-in. Only one face can be registered at a time.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {!showFaceRegister && hasFaceRegistered === true && (
+                <Button
+                  danger
+                  type="primary"
+                  icon={<DeleteOutlined />}
+                  loading={removingFace}
+                  onClick={() => setConfirmingFaceRemoval(true)}
+                  className="face-remove-button h-10 rounded-xl"
+                >
+                  Remove Face
+                </Button>
+              )}
+              {!showFaceRegister && hasFaceRegistered === false && (
+                <Button
+                  type="primary"
+                  icon={<CameraOutlined />}
+                  onClick={() => setShowFaceRegister(true)}
+                  className="h-10 rounded-xl border-none cc-fill-brand font-semibold text-white shadow-[var(--shadow-brand)] hover:opacity-95"
+                >
+                  Register Face
+                </Button>
+              )}
+            </div>
+          </div>
+          {showFaceRegister && (
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <FaceRegister
+                onSuccess={() => {
+                  setShowFaceRegister(false);
+                  setFaceRegisteredOverride(true);
+                  void refreshUser();
+                }}
+                onSkip={() => setShowFaceRegister(false)}
+                skipLabel="Cancel"
+              />
+            </div>
+          )}
+        </motion.div>
+
+        <AlertDialog
+          open={confirmingFaceRemoval}
+          onOpenChange={setConfirmingFaceRemoval}
+        >
+          <AlertDialogContent className="border-border bg-card text-foreground">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Remove registered face?</AlertDialogTitle>
+              <AlertDialogDescription>
+                You will need to register a face again to use face sign-in.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep face</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => {
+                  void handleRemoveFace();
+                }}
+              >
+                Remove face
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {/* CC-62: two-step verification. Hidden when the server has no key. */}
         <TwoFactorCard />

@@ -9,11 +9,12 @@ import { toast } from 'sonner';
 interface FaceRegisterProps {
   onSuccess: () => void;
   onSkip: () => void;
+  skipLabel?: string;
 }
 
 type Status = 'loading-models' | 'models-ready' | 'starting-camera' | 'camera-ready' | 'detecting' | 'captured' | 'saving' | 'done' | 'error';
 
-const FaceRegister = ({ onSuccess, onSkip }: FaceRegisterProps) => {
+const FaceRegister = ({ onSuccess, onSkip, skipLabel = 'Skip' }: FaceRegisterProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -205,13 +206,10 @@ const FaceRegister = ({ onSuccess, onSkip }: FaceRegisterProps) => {
           className="rounded-xl h-11"
           disabled={isDone}
         >
-          Skip
+          {skipLabel}
         </Button>
       </div>
 
-      <p className="text-xs text-muted-foreground text-center max-w-xs">
-        You can also register your face later from your profile settings.
-      </p>
     </motion.div>
   );
 };

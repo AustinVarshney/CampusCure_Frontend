@@ -1152,6 +1152,13 @@
   box-shadow: 0 6px 16px hsl(var(--destructive) / 0.28) !important;
 }
 
+.ant-btn.ant-btn-primary.ant-btn-dangerous.face-remove-button,
+.ant-btn.ant-btn-primary.ant-btn-dangerous.face-remove-button:hover,
+.ant-btn.ant-btn-primary.ant-btn-dangerous.face-remove-button:focus,
+.ant-btn.ant-btn-primary.ant-btn-dangerous.face-remove-button:active {
+  box-shadow: none !important;
+}
+
 /* Table headers read as structure, not as another row of data. */
 .ant-table-thead > tr > th {
   background: hsl(var(--surface)) !important;
