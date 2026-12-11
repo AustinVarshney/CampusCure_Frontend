@@ -17,6 +17,8 @@ import { getBookmarkedDoubts } from "@/api/student";
 import { BookmarkButton } from "@/components/bookmarks/BookmarkButton";
 import { TagChipList } from "@/components/tags/TagChip";
 import { stripCodeBlocks } from "@/lib/codeBlocks";
+import { useClientPagination } from "@/hooks/useClientPagination";
+import PaginationControls from "@/components/app/PaginationControls";
 import type { Doubt } from "@/types";
 
 
@@ -35,6 +37,7 @@ export const SavedDoubts = () => {
     queryKey: ["bookmarked-doubts"],
     queryFn: getBookmarkedDoubts,
   });
+  const pagination = useClientPagination(doubts);
 
   /**
    * Unsaving from this page should remove the card, not leave an unfilled
@@ -80,7 +83,7 @@ export const SavedDoubts = () => {
         </div>
       ) : (
         <div className="space-y-3">
-          {doubts.map((doubt, index) => (
+          {pagination.items.map((doubt, index) => (
             <motion.div
               key={doubt.id}
               initial={{ opacity: 0, y: 16 }}
@@ -128,6 +131,11 @@ export const SavedDoubts = () => {
               </div>
             </motion.div>
           ))}
+          <PaginationControls
+            currentPage={pagination.currentPage}
+            total={pagination.total}
+            onChange={pagination.setPage}
+          />
         </div>
       )}
     </PageShell>

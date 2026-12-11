@@ -21,6 +21,8 @@ import {
 import { Modal, Switch, message } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import PaginationControls from '@/components/app/PaginationControls';
+import { useClientPagination } from '@/hooks/useClientPagination';
 
 const ROLE_STYLES: Record<string, { bg: string; text: string }> = {
   STUDENT: { bg: 'bg-cyan-100 dark:bg-cyan-900/40',   text: 'text-primary dark:text-primary' },
@@ -134,6 +136,7 @@ const AdminUsers = () => {
     const matchRole = !roleFilter || u.role === roleFilter;
     return matchSearch && matchRole;
   });
+  const pagination = useClientPagination(filtered, `${search}:${roleFilter ?? ''}`);
 
   const roleCounts = ['STUDENT', 'FACULTY', 'ADMIN'].reduce((acc, r) => {
     acc[r] = visibleUsers.filter((u) => u.role === r).length;
@@ -219,7 +222,7 @@ const AdminUsers = () => {
           </div>
         ) : (
           <div className="space-y-2">
-            {filtered.map((u, i) => {
+            {pagination.items.map((u, i) => {
               const rs = ROLE_STYLES[u.role] ?? ROLE_STYLES.STUDENT;
               const as_ = APPROVAL_STYLES[u.approvalStatus ?? 'PENDING'] ?? APPROVAL_STYLES.PENDING;
               const initial = (u.name || u.userID || 'U')[0].toUpperCase();
@@ -259,6 +262,13 @@ const AdminUsers = () => {
               );
             })}
           </div>
+        )}
+        {!loadingUsers && filtered.length > 0 && (
+          <PaginationControls
+            currentPage={pagination.currentPage}
+            total={pagination.total}
+            onChange={pagination.setPage}
+          />
         )}
 
         {/* Slide-in Detail Panel */}

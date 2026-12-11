@@ -27,6 +27,7 @@ import {
   getFacultyStatsFor,
   getFacultyStatsOverview,
 } from "@/api/facultyStats";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 
 type Row = FacultyIdentity & { stats: FacultyStats };
 
@@ -201,7 +202,7 @@ const FacultyPerformance = () => {
             loading={isLoading}
             columns={columns}
             dataSource={rows}
-            pagination={{ pageSize: 20, hideOnSinglePage: true }}
+            pagination={{ pageSize: DEFAULT_PAGE_SIZE, hideOnSinglePage: true }}
             scroll={{ x: 900 }}
             onRow={(row) => ({
               onClick: () => setOpenId(row.id),

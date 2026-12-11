@@ -33,6 +33,8 @@ import {
 import { Input, Modal, message } from "antd";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import PaginationControls from "@/components/app/PaginationControls";
+import { useClientPagination } from "@/hooks/useClientPagination";
 
 
 const ALL_STATUSES: ComplaintStatus[] = [
@@ -207,6 +209,8 @@ const AdminComplaints = () => {
     const matchStatus = !statusFilter || c.status === statusFilter;
     return matchSearch && matchStatus;
   });
+  const pagination = useClientPagination(filtered, `${search}:${statusFilter ?? ''}`);
+  const duplicatePagination = useClientPagination(duplicateClusters);
 
   const statusCounts = ALL_STATUSES.reduce(
     (acc, s) => {
@@ -259,7 +263,7 @@ const AdminComplaints = () => {
 
             {clustersOpen && (
               <div className="mt-4 space-y-3">
-                {duplicateClusters.map((cluster) => (
+                {duplicatePagination.items.map((cluster) => (
                   <div
                     key={`${cluster.block}-${cluster.classroomNumber}-${cluster.complaints[0]?.id}`}
                     className="rounded-xl bg-card border border-amber-200 p-3"
@@ -290,6 +294,11 @@ const AdminComplaints = () => {
                     </ol>
                   </div>
                 ))}
+                <PaginationControls
+                  currentPage={duplicatePagination.currentPage}
+                  total={duplicatePagination.total}
+                  onChange={duplicatePagination.setPage}
+                />
                 <p className="text-xs text-amber-700/70">
                   These are suggestions based on wording and location. Check each
                   one before acting — two students can report genuinely different
@@ -376,7 +385,7 @@ const AdminComplaints = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3">
-            {filtered.map((c, i) => {
+            {pagination.items.map((c, i) => {
               const st = (COMPLAINT_STATUS[c.status] ?? COMPLAINT_STATUS.RESOLVED);
               return (
                 <motion.div
@@ -427,6 +436,13 @@ const AdminComplaints = () => {
               );
             })}
           </div>
+        )}
+        {!loading && filtered.length > 0 && (
+          <PaginationControls
+            currentPage={pagination.currentPage}
+            total={pagination.total}
+            onChange={pagination.setPage}
+          />
         )}
 
         {/* Slide-in Detail Panel */}

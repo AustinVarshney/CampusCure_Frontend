@@ -6,6 +6,9 @@ import { SafetyCertificateOutlined, ReloadOutlined, UserOutlined } from '@ant-de
 import { Avatar, Button, message, Spin, Switch, Table, Tag, Tooltip } from 'antd';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import PaginationControls from '@/components/app/PaginationControls';
+import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
+import { useClientPagination } from '@/hooks/useClientPagination';
 
 type AdminProfile = SuperAdminStats['adminProfiles'][number];
 type PermKey = 'manageUsers' | 'manageComplaints' | 'manageDoubts' | 'viewAnalytics';
@@ -22,6 +25,7 @@ const AdminManagement = () => {
   const [admins, setAdmins] = useState<AdminProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<Record<string, boolean>>({});
+  const pagination = useClientPagination(admins);
 
   const fetchAdmins = async () => {
     try {
@@ -170,7 +174,7 @@ const AdminManagement = () => {
                 {admins.length === 0 ? (
                   <div className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">No admin profiles found.</div>
                 ) : (
-                  admins.map((record) => {
+                  pagination.items.map((record) => {
                     const isSuper = record.adminLevel === 'SUPER';
                     return (
                       <div key={record.id} className="rounded-xl border p-3 space-y-3">
@@ -224,13 +228,22 @@ const AdminManagement = () => {
                     );
                   })
                 )}
+                <PaginationControls
+                  currentPage={pagination.currentPage}
+                  total={pagination.total}
+                  onChange={pagination.setPage}
+                />
               </div>
             ) : (
               <Table
                 dataSource={admins}
                 columns={columns}
                 rowKey="id"
-                pagination={admins.length > 10 ? { pageSize: 10, showSizeChanger: false } : false}
+                pagination={{
+                  pageSize: DEFAULT_PAGE_SIZE,
+                  hideOnSinglePage: true,
+                  showSizeChanger: false,
+                }}
                 locale={{ emptyText: 'No admin profiles found' }}
               />
             )}

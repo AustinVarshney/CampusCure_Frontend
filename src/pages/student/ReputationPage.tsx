@@ -17,7 +17,10 @@ import {
   type ReputationEvent,
 } from "@/api/reputation";
 import { RankBadge } from "@/components/reputation/RankBadge";
+import PaginationControls from "@/components/app/PaginationControls";
 import { useAuth } from "@/context/AuthContext";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
+import { useClientPagination } from "@/hooks/useClientPagination";
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString(undefined, {
@@ -107,6 +110,7 @@ const HistoryTab = () => {
     queryKey: ["reputation-history"],
     queryFn: () => getReputationHistory(50),
   });
+  const pagination = useClientPagination(data);
 
   if (isLoading) {
     return (
@@ -137,7 +141,7 @@ const HistoryTab = () => {
 
   return (
     <div className="space-y-2">
-      {data.map((event: ReputationEvent) => (
+      {pagination.items.map((event: ReputationEvent) => (
         <div
           key={event.id}
           className="flex items-center justify-between rounded-xl border p-3"
@@ -161,6 +165,11 @@ const HistoryTab = () => {
           </span>
         </div>
       ))}
+      <PaginationControls
+        currentPage={pagination.currentPage}
+        total={pagination.total}
+        onChange={pagination.setPage}
+      />
     </div>
   );
 };
@@ -236,7 +245,7 @@ const LeaderboardTab = () => {
       rowKey="id"
       dataSource={data}
       columns={columns}
-      pagination={false}
+      pagination={{ pageSize: DEFAULT_PAGE_SIZE, hideOnSinglePage: true }}
       size="middle"
     />
   );

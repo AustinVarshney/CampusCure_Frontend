@@ -20,6 +20,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { stripCodeBlocks } from '@/lib/codeBlocks';
 import { TagChipList } from '@/components/tags/TagChip';
+import PaginationControls from '@/components/app/PaginationControls';
+import { useClientPagination } from '@/hooks/useClientPagination';
 
 const fallbackDoubtSubjects = ['DSA', 'DBMS', 'OS', 'NETWORKS'];
 
@@ -84,6 +86,10 @@ const FacultyDoubts = () => {
     const matchStatus = !statusFilter || d.status === statusFilter;
     return matchSearch && matchSubject && matchStatus;
   });
+  const pagination = useClientPagination(
+    filtered,
+    `${search}:${subjectFilter ?? ''}:${statusFilter ?? ''}:${myAnsweredOnly}`,
+  );
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
@@ -180,7 +186,7 @@ const FacultyDoubts = () => {
         ) : (
           <div className="space-y-3">
             {filtered.length === 0 && <Empty description="No doubts found" />}
-            {filtered.map((doubt, i) => (
+            {pagination.items.map((doubt, i) => (
               <motion.div 
                 key={doubt.id} 
                 initial={{ opacity: 0, y: 16 }} 
@@ -221,6 +227,13 @@ const FacultyDoubts = () => {
                 </div>
               </motion.div>
             ))}
+            {filtered.length > 0 && (
+              <PaginationControls
+                currentPage={pagination.currentPage}
+                total={pagination.total}
+                onChange={pagination.setPage}
+              />
+            )}
           </div>
         )}
       </PageShell>

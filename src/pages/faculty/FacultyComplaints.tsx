@@ -22,6 +22,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLabels } from '@/i18n';
+import PaginationControls from '@/components/app/PaginationControls';
+import { useClientPagination } from '@/hooks/useClientPagination';
 
 
 const formatDateTime = (date?: string) => {
@@ -63,6 +65,7 @@ const FacultyComplaints = () => {
   const [resolutionNote, setResolutionNote] = useState('');
   const [resolutionFiles, setResolutionFiles] = useState<string[]>([]);
   const [uploaderKey, setUploaderKey] = useState(0);
+  const pagination = useClientPagination(assigned);
 
   const closeResolveModal = () => {
     setResolving(null);
@@ -216,7 +219,7 @@ const FacultyComplaints = () => {
                 </div>
               )}
 
-              {assigned.map((complaint, i) => {
+              {pagination.items.map((complaint, i) => {
                 const st = (COMPLAINT_STATUS[complaint.status] ?? COMPLAINT_STATUS.RESOLVED);
                 const { isCurrentlyAssignedToMe, isHandledByAnother } = getReassignmentMeta(complaint, user?.id);
 
@@ -357,6 +360,13 @@ const FacultyComplaints = () => {
                 );
               })}
             </div>
+          )}
+          {!loading && assigned.length > 0 && (
+            <PaginationControls
+              currentPage={pagination.currentPage}
+              total={pagination.total}
+              onChange={pagination.setPage}
+            />
           )}
         </motion.div>
 
