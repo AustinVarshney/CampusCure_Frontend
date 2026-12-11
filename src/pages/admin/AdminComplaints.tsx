@@ -52,6 +52,10 @@ const ADMIN_UPDATABLE_STATUSES = ALL_STATUSES.filter(
   (status) => status !== "ESCALATED_TO_SUPERADMIN",
 );
 
+const wasRejectedByStudent = (complaint: Complaint): boolean =>
+  Boolean(complaint.studentRejectionMessage) ||
+  (complaint.rejectionHistory?.length ?? 0) > 0;
+
 const AdminComplaints = () => {
   const [selected, setSelected] = useState<Complaint | null>(null);
   // CC-27: ranked for THIS complaint's category, so the electrician is not
@@ -430,6 +434,11 @@ const AdminComplaints = () => {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto sm:justify-end">
+                    {wasRejectedByStudent(c) && c.status !== "RESOLVED" && (
+                      <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
+                        Rejected by student · Super Admin review
+                      </span>
+                    )}
                     {c.status === "ESCALATED_TO_SUPERADMIN" ? (
                       <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-800">
                         Awaiting Super Admin reassignment
@@ -522,6 +531,23 @@ const AdminComplaints = () => {
                       )}
                   </div>
 
+                  {wasRejectedByStudent(selected) &&
+                    selected.status !== "RESOLVED" && (
+                      <div className="rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
+                        <p className="text-sm font-semibold text-red-800 dark:text-red-200">
+                          Rejected by student
+                        </p>
+                        {selected.studentRejectionMessage && (
+                          <p className="mt-1 text-sm text-foreground">
+                            {selected.studentRejectionMessage}
+                          </p>
+                        )}
+                        <p className="mt-2 text-xs text-red-700 dark:text-red-300">
+                          This complaint has been escalated to a Super Admin. Only a Super Admin can reassign it.
+                        </p>
+                      </div>
+                    )}
+
                   {/* Description */}
                   <div>
                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">
@@ -611,7 +637,8 @@ const AdminComplaints = () => {
 
                   {/* Actions */}
                   <div className="flex gap-2 pt-2 flex-wrap">
-                    {!selected.handledBySuperAdmin &&
+                    {!wasRejectedByStudent(selected) &&
+                      !selected.handledBySuperAdmin &&
                       ["RAISED", "ASSIGNED", "IN_PROGRESS"].includes(
                         selected.status,
                       ) && (
