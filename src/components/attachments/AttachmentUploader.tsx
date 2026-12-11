@@ -203,8 +203,11 @@ export const AttachmentUploader = ({
               {file.previewUrl ? (
                 <img
                   src={file.previewUrl}
-                  alt=""
-                  className="h-10 w-10 rounded object-cover"
+                  alt={file.name}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Preview ${file.name}`}
+                  className="h-10 w-10 cursor-zoom-in rounded object-cover"
                 />
               ) : (
                 <FileText className="h-10 w-10 p-2 text-muted-foreground" />

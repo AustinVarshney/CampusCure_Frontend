@@ -1,4 +1,5 @@
 import PageLoader from "@/components/PageLoader";
+import ImagePreviewProvider from "@/components/app/ImagePreviewProvider";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -86,7 +87,8 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <AuthProvider>
+        <ImagePreviewProvider>
+          <AuthProvider>
           {/* CC-05: inside the router and the providers, so the fallback can
               still use the theme and the user can navigate away. Mounted
               OUTSIDE Suspense so a failed lazy chunk is caught here rather
@@ -152,7 +154,8 @@ const App = () => (
           </Routes>
           </Suspense>
           </ErrorBoundary>
-        </AuthProvider>
+          </AuthProvider>
+        </ImagePreviewProvider>
       </BrowserRouter>
         </TooltipProvider>
       </QueryClientProvider>

@@ -65,6 +65,12 @@ export const hydrateInlineImages = (root: HTMLElement): void => {
 
       img.loading = "lazy";
       img.classList.add("cc23-inline-image");
+      img.tabIndex = 0;
+      img.setAttribute("role", "button");
+      img.setAttribute(
+        "aria-label",
+        img.alt ? `Preview image: ${img.alt}` : "Preview image",
+      );
 
       resolveImageUrl(id)
         .then((url) => {

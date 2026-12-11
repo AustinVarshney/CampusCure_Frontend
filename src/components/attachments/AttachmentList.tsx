@@ -61,8 +61,8 @@ const AttachmentThumb = ({ attachment }: { attachment: AttachmentSummary }) => {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      title={attachment.originalName}
-      className="block h-20 w-20 overflow-hidden rounded border hover:opacity-80"
+      title={isImage ? `Preview ${attachment.originalName}` : attachment.originalName}
+      className={`block h-20 w-20 overflow-hidden rounded border hover:opacity-80 ${isImage ? "cursor-zoom-in" : "cursor-pointer"}`}
     >
       {isImage ? (
         <img

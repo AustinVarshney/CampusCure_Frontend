@@ -13,15 +13,32 @@ import {
 } from '@/components/ui/select';
 import { COMPLAINT_STATUS, priorityMeta } from '@/lib/statusStyles';
 import { Complaint, ComplaintStatus } from '@/types';
-import { CloseOutlined, FileTextOutlined, SearchOutlined } from '@ant-design/icons';
+import {
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  CloseOutlined,
+  ExclamationCircleOutlined,
+  FileTextOutlined,
+  SearchOutlined,
+  SyncOutlined,
+  UserSwitchOutlined,
+} from '@ant-design/icons';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { useTranslation } from 'react-i18next';
 import { useLabels } from '@/i18n';
 import { useClientPagination } from '@/hooks/useClientPagination';
 import PaginationControls from '@/components/app/PaginationControls';
 
+const COMPLAINT_STATUS_ICONS: Record<ComplaintStatus, ReactNode> = {
+  RAISED: <FileTextOutlined aria-hidden="true" />,
+  ASSIGNED: <UserSwitchOutlined aria-hidden="true" />,
+  IN_PROGRESS: <SyncOutlined aria-hidden="true" />,
+  PENDING_CONFIRMATION: <ClockCircleOutlined aria-hidden="true" />,
+  RESOLVED: <CheckCircleOutlined aria-hidden="true" />,
+  ESCALATED_TO_SUPERADMIN: <ExclamationCircleOutlined aria-hidden="true" />,
+};
 
 
 const MyComplaints = () => {
@@ -205,7 +222,7 @@ const MyComplaints = () => {
                 key={st}
                 index={i}
                 tone={meta.tone}
-                icon={<span className="cc-badge__dot" />}
+                icon={COMPLAINT_STATUS_ICONS[st]}
                 value={complaints.filter((c) => c.status === st).length}
                 label={labels.status(st, meta.label)}
                 active={statusFilter === st}
