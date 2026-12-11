@@ -3,12 +3,16 @@ import PageTransition from '@/components/animated/PageTransition';
 import { useAuth } from '@/context/AuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
+  ApartmentOutlined,
+  BarChartOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
   FileTextOutlined,
+  LineChartOutlined,
   QuestionCircleOutlined,
   SafetyCertificateOutlined,
   SettingOutlined,
+  TagsOutlined,
   TeamOutlined,
   UserOutlined
 } from '@ant-design/icons';
@@ -223,7 +227,9 @@ const SuperAdminDashboard = () => {
               </>
             ) : (
               <div className="text-center py-8">
-                <div className="text-5xl mb-3">📊</div>
+                <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
+                  <BarChartOutlined className="text-xl" aria-hidden="true" />
+                </div>
                 <p className="text-sm font-medium text-foreground">No Complaints Yet</p>
               </div>
             )}
@@ -260,7 +266,9 @@ const SuperAdminDashboard = () => {
               </ResponsiveContainer>
             ) : (
               <div className="text-center py-16">
-                <div className="text-5xl mb-3">📈</div>
+                <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
+                  <LineChartOutlined className="text-xl" aria-hidden="true" />
+                </div>
                 <p className="text-sm font-medium text-foreground">No Trend Data Yet</p>
               </div>
             )}
@@ -297,7 +305,9 @@ const SuperAdminDashboard = () => {
               </ResponsiveContainer>
             ) : (
               <div className="text-center py-16">
-                <div className="text-5xl mb-3">🏷️</div>
+                <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-violet-50 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400">
+                  <TagsOutlined className="text-xl" aria-hidden="true" />
+                </div>
                 <p className="text-sm font-medium text-foreground">No Category Data</p>
               </div>
             )}
@@ -328,7 +338,9 @@ const SuperAdminDashboard = () => {
               </ResponsiveContainer>
             ) : (
               <div className="text-center py-16">
-                <div className="text-5xl mb-3">🏛️</div>
+                <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-violet-50 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400">
+                  <ApartmentOutlined className="text-xl" aria-hidden="true" />
+                </div>
                 <p className="text-sm font-medium text-foreground">No Department Data</p>
               </div>
             )}
@@ -348,7 +360,9 @@ const SuperAdminDashboard = () => {
           </div>
           {superStats!.adminProfiles.length === 0 ? (
             <div className="text-center py-8">
-              <div className="text-4xl mb-2">👤</div>
+              <div className="mx-auto mb-2 flex size-10 items-center justify-center rounded-full bg-accent text-primary">
+                <UserOutlined className="text-lg" aria-hidden="true" />
+              </div>
               <p className="text-sm text-muted-foreground">No admin profiles found</p>
             </div>
           ) : (

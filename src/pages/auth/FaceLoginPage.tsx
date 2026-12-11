@@ -2,6 +2,11 @@ import { verifyFace, type FaceChallenge } from '@/api/auth';
 import AuthSplitLayout from '@/components/auth/AuthSplitLayout';
 import { useAuth } from '@/context/AuthContext';
 import { getRoleRedirect } from '@/lib/authUtils';
+import {
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  ExclamationCircleOutlined,
+} from '@ant-design/icons';
 import { Spin } from 'antd';
 import * as faceapi from 'face-api.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -310,7 +315,14 @@ const FaceLoginPage = () => {
 
           {(isLoading || isSuccess) && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-brand-950/70 px-4 text-center text-white backdrop-blur-sm">
-              {isSuccess ? <span className="text-5xl">✅</span> : <Spin size="large" />}
+              {isSuccess ? (
+                <CheckCircleOutlined
+                  className="text-5xl text-emerald-400"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Spin size="large" />
+              )}
               <span className="text-sm font-medium">{statusMsg}</span>
             </div>
           )}
@@ -347,7 +359,7 @@ const FaceLoginPage = () => {
 
         {status === 'camera-ready' && faceWarning && (
           <div className="flex w-full items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-700">
-            <span>⚠️</span>
+            <ExclamationCircleOutlined aria-hidden="true" />
             <span>{faceWarning}</span>
           </div>
         )}
@@ -355,7 +367,7 @@ const FaceLoginPage = () => {
         {isError && (
           <div className="flex w-full flex-col items-center gap-3">
             <div className="flex w-full items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-              <span className="shrink-0">✗</span>
+              <CloseCircleOutlined className="shrink-0" aria-hidden="true" />
               <span>{statusMsg}</span>
             </div>
             <button

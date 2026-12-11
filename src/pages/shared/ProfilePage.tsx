@@ -711,7 +711,6 @@ const ProfilePage = () => {
         >
           <h2 className="text-lg font-semibold text-foreground mb-4">Activity Stats</h2>
           <div className="text-center py-12">
-            <div className="text-6xl mb-3">📊</div>
             <p className="text-sm font-medium text-foreground">No Activity Data Yet</p>
             <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
               Your activity statistics will appear here once you start using the platform

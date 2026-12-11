@@ -387,7 +387,7 @@ const AdminUsers = () => {
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select an approval status" />
                   </SelectTrigger>
-                  <SelectContent className="z-[1100]">
+                  <SelectContent className="z-1100">
                     <SelectItem value="PENDING">Pending</SelectItem>
                     <SelectItem value="APPROVED">Approved</SelectItem>
                     <SelectItem value="REJECTED">Rejected</SelectItem>
