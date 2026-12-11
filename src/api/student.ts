@@ -15,6 +15,9 @@ export interface SimilarDoubtSuggestion {
   answerCount: number;
   createdAt: string;
   matchedKeywords: string[];
+  hasFacultyVerifiedAnswer: boolean;
+  hasFacultyApprovedAnswer: boolean;
+  hasFacultyResponse: boolean;
 }
 
 export type CommonDoubtsWindow = "all" | "30d" | "90d";

@@ -3,6 +3,7 @@ import PageTransition from '@/components/animated/PageTransition';
 import { PageHeader, PageShell } from "@/components/app/PageShell";
 import { COMPLAINT_STATUS, badgeClass, dotClass } from "@/lib/statusStyles";
 import ResolutionNoteBlock from '@/components/complaints/ResolutionNoteBlock';
+import { ResolutionHistory } from '@/components/complaints/ResolutionHistory';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Select as RadixSelect,
@@ -449,9 +450,11 @@ const FacultyComplaints = () => {
                     label={t('staff.studentPhotos')}
                   />
 
-                  {selectedComplaint.resolutionNote && (
+                  {selectedComplaint.resolutionHistory?.length ? (
+                    <ResolutionHistory attempts={selectedComplaint.resolutionHistory} />
+                  ) : selectedComplaint.resolutionNote ? (
                     <ResolutionNoteBlock note={selectedComplaint.resolutionNote} title={t('staff.resolutionNote')} variant="success" />
-                  )}
+                  ) : null}
 
                   <AttachmentList
                     attachments={selectedComplaint.resolutionAttachments}

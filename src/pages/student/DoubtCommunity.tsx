@@ -726,6 +726,15 @@ const DoubtCommunity = () => {
                           <p className="text-xs text-muted-foreground mt-0.5">
                             {suggestion.subject} • Sem {suggestion.semester} • {suggestion.answerCount} answers • {suggestion.views} views
                           </p>
+                          {(suggestion.hasFacultyVerifiedAnswer || suggestion.hasFacultyApprovedAnswer || suggestion.hasFacultyResponse) && (
+                            <p className="text-xs font-medium text-primary mt-1">
+                              {suggestion.hasFacultyVerifiedAnswer
+                                ? 'Faculty verified'
+                                : suggestion.hasFacultyApprovedAnswer
+                                  ? 'Faculty approved'
+                                  : 'Faculty answered'}
+                            </p>
+                          )}
                         </div>
                         <Button
                           size="small"

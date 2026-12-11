@@ -3,6 +3,8 @@ import PageTransition from '@/components/animated/PageTransition';
 import { PageHeader, PageShell } from "@/components/app/PageShell";
 import { COMPLAINT_STATUS, badgeClass, dotClass } from "@/lib/statusStyles";
 import ResolutionNoteBlock from '@/components/complaints/ResolutionNoteBlock';
+import { ComplaintHistory } from '@/components/complaints/ComplaintHistory';
+import { ResolutionHistory } from '@/components/complaints/ResolutionHistory';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Select,
@@ -144,7 +146,7 @@ const SuperAdminComplaints = () => {
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold text-violet-900 dark:text-violet-200 text-sm mb-1">SuperAdmin Review Required</h3>
             <p className="text-xs text-purple-700 dark:text-purple-300 leading-relaxed">
-              These complaints have been rejected by students and require your intervention. Review the rejection reasons, reassign to appropriate faculty members, and provide guidance for resolution.
+              Review escalated complaints, read their assignment and rejection history, then reassign them to an appropriate faculty member with guidance for resolution.
             </p>
           </div>
         </motion.div>
@@ -207,9 +209,13 @@ const SuperAdminComplaints = () => {
                       Room {c.classroomNumber} · Block {c.block}
                       {c.category && ` · ${c.category.replace('_', ' ')}`}
                     </p>
-                    {c.assignedTo && (
+                    {c.assignedTo ? (
                       <p className="text-xs text-muted-foreground mt-0.5">Assigned to: {c.assignedTo.name}</p>
-                    )}
+                    ) : c.status === 'ESCALATED_TO_SUPERADMIN' ? (
+                      <p className="text-xs font-medium text-amber-700 dark:text-amber-300 mt-0.5">
+                        Unassigned · awaiting reassignment
+                      </p>
+                    ) : null}
                     {c.escalationCount ? (
                       <p className="text-xs text-red-600 dark:text-red-400 font-medium mt-1">
                         <ExclamationCircleOutlined className="mr-1" aria-hidden="true" />
@@ -307,7 +313,7 @@ const SuperAdminComplaints = () => {
                   </div>
 
                   {/* Current Faculty Assignment */}
-                  {selected.assignedTo && (
+                  {selected.assignedTo ? (
                     <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1">
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Current Assignment</p>
                       <p className="text-sm font-medium text-foreground">{selected.assignedTo.name}</p>
@@ -316,39 +322,33 @@ const SuperAdminComplaints = () => {
                         <p className="text-xs text-muted-foreground">{selected.assignedTo.facultyProfile.department}</p>
                       )}
                     </div>
-                  )}
-
-                  {Array.isArray(selected.assignmentHistory) && selected.assignmentHistory.length > 0 && (
-                    <div className="rounded-xl border border-cyan-200 bg-accent/70 p-4 space-y-3">
-                      <p className="text-xs font-semibold text-primary uppercase tracking-wide">Assignment History</p>
-                      <div className="space-y-2">
-                        {[...selected.assignmentHistory].reverse().map((entry, index) => (
-                          <div key={`${entry.timestamp}-${index}`} className="rounded-lg border border-cyan-100 bg-card p-3">
-                            <p className="text-sm font-medium text-foreground">
-                              {entry.fromAssigneeName ? `${entry.fromAssigneeName} → ${entry.toAssigneeName}` : `Assigned to ${entry.toAssigneeName}`}
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              {entry.mode.replace('_', ' ')} · {new Date(entry.timestamp).toLocaleString()}
-                            </p>
-                            {entry.note ? (
-                              <p className="mt-2 text-xs text-muted-foreground">Note: {entry.note}</p>
-                            ) : null}
-                          </div>
-                        ))}
-                      </div>
+                  ) : selected.status === 'ESCALATED_TO_SUPERADMIN' ? (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 p-4">
+                      <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                        Unassigned · awaiting your reassignment
+                      </p>
                     </div>
-                  )}
+                  ) : null}
+
+                  <ComplaintHistory
+                    assignmentHistory={selected.assignmentHistory}
+                    rejectionHistory={selected.rejectionHistory}
+                    createdAt={selected.createdAt}
+                  />
 
                   {/* Resolution note from previous attempt */}
-                  {selected.resolutionNote && (
+                  {selected.resolutionHistory?.length ? (
+                    <ResolutionHistory attempts={selected.resolutionHistory} />
+                  ) : selected.resolutionNote ? (
                     <ResolutionNoteBlock note={selected.resolutionNote} title="Previous Resolution Attempt" variant="warning" />
-                  )}
+                  ) : null}
 
                   <p className="text-xs text-muted-foreground">Created: {new Date(selected.createdAt).toLocaleDateString()}</p>
 
                   {/* Actions */}
                   <div className="flex gap-2 pt-2 flex-wrap">
-                    {selected.escalationCount && selected.escalationCount > 0 && (selected.status === 'RAISED' || selected.status === 'ASSIGNED') ? (
+                    {(selected.escalationCount ?? 0) > 0 &&
+                    ['RAISED', 'ASSIGNED', 'ESCALATED_TO_SUPERADMIN'].includes(selected.status) ? (
                       <button
                         onClick={() => {
                           setReassignModal(selected);

@@ -2,6 +2,7 @@ import { api } from '@/api/auth';
 import { getMyComplaints, submitComplaintFeedback } from '@/api/student';
 import PageTransition from '@/components/animated/PageTransition';
 import ResolutionNoteBlock from '@/components/complaints/ResolutionNoteBlock';
+import { ResolutionHistory } from '@/components/complaints/ResolutionHistory';
 import { Badge, Dot, EmptyState, ListRow, PageHeader, PageShell, StatCard, StatGrid } from '@/components/app/PageShell';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -412,9 +413,11 @@ const MyComplaints = () => {
                     </div>
                   )}
 
-                  {selected.resolutionNote && (
+                  {selected.resolutionHistory?.length ? (
+                    <ResolutionHistory attempts={selected.resolutionHistory} />
+                  ) : selected.resolutionNote ? (
                     <ResolutionNoteBlock note={selected.resolutionNote} title={t('my.resolutionNote')} variant="success" />
-                  )}
+                  ) : null}
 
                   {/* CC-30: the "after" half, placed immediately ABOVE the
                       confirm/reject buttons on purpose. This is the evidence

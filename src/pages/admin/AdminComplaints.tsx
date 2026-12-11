@@ -13,6 +13,8 @@ import PageTransition from "@/components/animated/PageTransition";
 import { PageHeader, PageShell } from "@/components/app/PageShell";
 import { COMPLAINT_STATUS, badgeClass, dotClass } from "@/lib/statusStyles";
 import ResolutionNoteBlock from "@/components/complaints/ResolutionNoteBlock";
+import { ComplaintHistory } from "@/components/complaints/ComplaintHistory";
+import { ResolutionHistory } from "@/components/complaints/ResolutionHistory";
 import { AttachmentUploader } from "@/components/attachments/AttachmentUploader";
 import { AttachmentList } from "@/components/attachments/AttachmentList";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,8 +44,13 @@ const ALL_STATUSES: ComplaintStatus[] = [
   "ASSIGNED",
   "IN_PROGRESS",
   "PENDING_CONFIRMATION",
+  "ESCALATED_TO_SUPERADMIN",
   "RESOLVED",
 ];
+
+const ADMIN_UPDATABLE_STATUSES = ALL_STATUSES.filter(
+  (status) => status !== "ESCALATED_TO_SUPERADMIN",
+);
 
 const AdminComplaints = () => {
   const [selected, setSelected] = useState<Complaint | null>(null);
@@ -211,6 +218,12 @@ const AdminComplaints = () => {
   });
   const pagination = useClientPagination(filtered, `${search}:${statusFilter ?? ''}`);
   const duplicatePagination = useClientPagination(duplicateClusters);
+  const assignableCandidates = candidates?.filter(
+    (candidate) => candidate.id !== assignModal?.assignedTo?.id,
+  );
+  const assignableFaculty = faculty.filter(
+    (member) => member.id !== assignModal?.assignedTo?.id,
+  );
 
   const statusCounts = ALL_STATUSES.reduce(
     (acc, s) => {
@@ -417,12 +430,15 @@ const AdminComplaints = () => {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto sm:justify-end">
-                    {Number(c.escalationCount ?? 0) > 0 &&
-                      c.status !== "RESOLVED" && (
-                        <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-800">
-                          Handled by Super Admin
-                        </span>
-                      )}
+                    {c.status === "ESCALATED_TO_SUPERADMIN" ? (
+                      <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-800">
+                        Awaiting Super Admin reassignment
+                      </span>
+                    ) : c.handledBySuperAdmin ? (
+                      <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+                        Handled by Super Admin
+                      </span>
+                    ) : null}
                     <span
                       className={badgeClass(st.tone)}
                     >
@@ -536,7 +552,7 @@ const AdminComplaints = () => {
                   </div>
 
                   {/* Assigned to */}
-                  {selected.assignedTo && (
+                  {selected.assignedTo ? (
                     <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1">
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                         Assigned To
@@ -553,7 +569,13 @@ const AdminComplaints = () => {
                         </p>
                       )}
                     </div>
-                  )}
+                  ) : selected.status === "ESCALATED_TO_SUPERADMIN" ? (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 p-4">
+                      <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                        Unassigned · awaiting Super Admin reassignment
+                      </p>
+                    </div>
+                  ) : null}
 
                   {/* Resolution note */}
                   {/* CC-30: admins triage and reassign from here, so they
@@ -567,13 +589,21 @@ const AdminComplaints = () => {
                     label="Resolution photos"
                   />
 
-                  {selected.resolutionNote && (
+                  <ComplaintHistory
+                    assignmentHistory={selected.assignmentHistory}
+                    rejectionHistory={selected.rejectionHistory}
+                    createdAt={selected.createdAt}
+                  />
+
+                  {selected.resolutionHistory?.length ? (
+                    <ResolutionHistory attempts={selected.resolutionHistory} />
+                  ) : selected.resolutionNote ? (
                     <ResolutionNoteBlock
                       note={selected.resolutionNote}
                       title="Resolution Note"
                       variant="success"
                     />
-                  )}
+                  ) : null}
 
                   <p className="text-xs text-muted-foreground">
                     Created: {new Date(selected.createdAt).toLocaleDateString()}
@@ -582,8 +612,9 @@ const AdminComplaints = () => {
                   {/* Actions */}
                   <div className="flex gap-2 pt-2 flex-wrap">
                     {!selected.handledBySuperAdmin &&
-                      selected.status === "RAISED" &&
-                      !selected.assignedTo && (
+                      ["RAISED", "ASSIGNED", "IN_PROGRESS"].includes(
+                        selected.status,
+                      ) && (
                         <button
                           onClick={() => {
                             setAssignModal(selected);
@@ -594,7 +625,10 @@ const AdminComplaints = () => {
                           }}
                           className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-border bg-background text-sm font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
                         >
-                          <UserSwitchOutlined /> Reassign to Faculty
+                          <UserSwitchOutlined />{" "}
+                          {selected.assignedTo
+                            ? "Reassign to Faculty"
+                            : "Assign to Faculty"}
                         </button>
                       )}
                   </div>
@@ -607,15 +641,27 @@ const AdminComplaints = () => {
         {/* Assign Modal */}
         <Modal
           open={!!assignModal}
-          onCancel={() => setAssignModal(null)}
-          title="Assign Faculty"
+          onCancel={() => {
+            setAssignModal(null);
+            setAssignedFaculty(null);
+          }}
+          title={assignModal?.assignedTo ? "Reassign Faculty" : "Assign Faculty"}
           onOk={handleAssign}
-          okText="Assign"
+          okText={assignModal?.assignedTo ? "Reassign" : "Assign"}
           confirmLoading={assigning}
-          okButtonProps={{ className: "rounded-lg" }}
+          okButtonProps={{
+            className: "rounded-lg",
+            disabled:
+              !assignedFaculty ||
+              (assignableCandidates !== undefined &&
+                assignableCandidates.length === 0) ||
+              (assignableCandidates === undefined &&
+                assignableFaculty.length === 0),
+          }}
         >
           <p className="mb-3">
-            Assign a faculty member to: <strong>{assignModal?.title}</strong>
+            {assignModal?.assignedTo ? "Reassign" : "Assign"} a faculty member
+            to: <strong>{assignModal?.title}</strong>
           </p>
           {candidatesLoading && (
             <p className="mb-2 text-xs text-muted-foreground">
@@ -631,7 +677,7 @@ const AdminComplaints = () => {
             </SelectTrigger>
             <SelectContent className="z-[1100]">
               {candidates !== null
-                ? candidates.map((candidate) => (
+                ? (assignableCandidates ?? []).map((candidate) => (
                     <SelectItem key={candidate.id} value={candidate.id}>
                       <span>
                         {candidate.name} ({candidate.email})
@@ -642,13 +688,19 @@ const AdminComplaints = () => {
                       </span>
                     </SelectItem>
                   ))
-                : faculty.map((f) => (
+                : assignableFaculty.map((f) => (
                     <SelectItem key={f.id} value={f.id}>
                       {f.name} ({f.email})
                     </SelectItem>
                   ))}
             </SelectContent>
           </Select>
+          {!candidatesLoading &&
+            (assignableCandidates?.length ?? assignableFaculty.length) === 0 && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                No other approved faculty members are available.
+              </p>
+            )}
         </Modal>
 
         {/* Status Modal */}
@@ -679,7 +731,7 @@ const AdminComplaints = () => {
                   <SelectValue placeholder="Select a status" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {ALL_STATUSES.map((status) => (
+                  {ADMIN_UPDATABLE_STATUSES.map((status) => (
                     <SelectItem key={status} value={status}>
                       {status.replace("_", " ")}
                     </SelectItem>
