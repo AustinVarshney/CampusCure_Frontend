@@ -1,9 +1,10 @@
 import { getSuperAdminStats, updateAdminPermissions, type SuperAdminStats } from '@/api/admin';
+import { registerUser } from '@/api/auth';
 import PageTransition from '@/components/animated/PageTransition';
 import { PageHeader, PageShell } from "@/components/app/PageShell";
 import { useIsMobile } from '@/hooks/use-mobile';
-import { SafetyCertificateOutlined, ReloadOutlined, UserOutlined } from '@ant-design/icons';
-import { Avatar, Button, message, Spin, Switch, Table, Tag, Tooltip } from 'antd';
+import { PlusOutlined, SafetyCertificateOutlined, ReloadOutlined, UserOutlined } from '@ant-design/icons';
+import { Avatar, Button, Form, Input, message, Modal, Spin, Switch, Table, Tag, Tooltip } from 'antd';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import PaginationControls from '@/components/app/PaginationControls';
@@ -12,6 +13,12 @@ import { useClientPagination } from '@/hooks/useClientPagination';
 
 type AdminProfile = SuperAdminStats['adminProfiles'][number];
 type PermKey = 'manageUsers' | 'manageComplaints' | 'manageDoubts' | 'viewAnalytics';
+type AdminRegistrationValues = {
+  name: string;
+  email: string;
+  password: string;
+  userID: string;
+};
 
 const permissionFields: Array<{ field: PermKey; label: string }> = [
   { field: 'manageUsers', label: 'Users' },
@@ -25,6 +32,9 @@ const AdminManagement = () => {
   const [admins, setAdmins] = useState<AdminProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<Record<string, boolean>>({});
+  const [registrationOpen, setRegistrationOpen] = useState(false);
+  const [registering, setRegistering] = useState(false);
+  const [registrationForm] = Form.useForm<AdminRegistrationValues>();
   const pagination = useClientPagination(admins);
 
   const fetchAdmins = async () => {
@@ -40,6 +50,21 @@ const AdminManagement = () => {
   };
 
   useEffect(() => { void fetchAdmins(); }, []);
+
+  const handleRegisterAdmin = async (values: AdminRegistrationValues) => {
+    setRegistering(true);
+    try {
+      await registerUser(values.name.trim(), values.email.trim(), values.password, 'ADMIN', values.userID.trim());
+      message.success('Admin account created. Approve it from Manage Users when ready.');
+      setRegistrationOpen(false);
+      registrationForm.resetFields();
+      await fetchAdmins();
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : 'Failed to create admin account');
+    } finally {
+      setRegistering(false);
+    }
+  };
 
   const handlePermissionToggle = async (adminId: string, field: PermKey, value: boolean) => {
     const savingKey = `${adminId}-${field}`;
@@ -152,11 +177,74 @@ const AdminManagement = () => {
           title="Admin Management"
           description="Approve, review and manage administrator accounts"
           actions={
-            <Button icon={<ReloadOutlined />} onClick={fetchAdmins} loading={loading}>
-              Refresh
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setRegistrationOpen(true)}>
+                Register Admin
+              </Button>
+              <Button icon={<ReloadOutlined />} onClick={fetchAdmins} loading={loading}>
+                Refresh
+              </Button>
+            </div>
           }
         />
+
+        <Modal
+          title="Register Admin"
+          open={registrationOpen}
+          onCancel={() => {
+            if (!registering) {
+              setRegistrationOpen(false);
+              registrationForm.resetFields();
+            }
+          }}
+          onOk={() => registrationForm.submit()}
+          okText="Create admin"
+          confirmLoading={registering}
+          cancelButtonProps={{ disabled: registering }}
+          destroyOnHidden
+        >
+          <p className="mb-4 text-sm text-muted-foreground">
+            Create an administrator account on behalf of a staff member. The account will remain pending until approved from Manage Users.
+          </p>
+          <Form
+            form={registrationForm}
+            layout="vertical"
+            onFinish={(values) => void handleRegisterAdmin(values)}
+            requiredMark={false}
+          >
+            <Form.Item
+              label="Full name"
+              name="name"
+              rules={[{ required: true, whitespace: true, message: "Enter the admin's full name" }]}
+            >
+              <Input autoComplete="name" />
+            </Form.Item>
+            <Form.Item
+              label="Email address"
+              name="email"
+              rules={[
+                { required: true, whitespace: true, message: 'Enter an email address' },
+                { type: 'email', message: 'Enter a valid email address' },
+              ]}
+            >
+              <Input type="email" autoComplete="email" />
+            </Form.Item>
+            <Form.Item
+              label="Admin ID"
+              name="userID"
+              rules={[{ required: true, whitespace: true, message: 'Enter an admin ID' }]}
+            >
+              <Input autoComplete="off" />
+            </Form.Item>
+            <Form.Item
+              label="Temporary password"
+              name="password"
+              rules={[{ required: true, message: 'Enter a temporary password' }]}
+            >
+              <Input.Password autoComplete="new-password" />
+            </Form.Item>
+          </Form>
+        </Modal>
 
         {loading && admins.length === 0 ? (
           <div className="flex items-center justify-center h-64">

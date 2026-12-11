@@ -7,7 +7,13 @@ import { Segmented } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGES, type LanguageCode, setLanguage } from '@/i18n';
 
-export const LanguageSwitcher = ({ size = 'small' }: { size?: 'small' | 'middle' }) => {
+export const LanguageSwitcher = ({
+  size = 'small',
+  compact = false,
+}: {
+  size?: 'small' | 'middle';
+  compact?: boolean;
+}) => {
   const { i18n, t } = useTranslation();
   const current = (i18n.resolvedLanguage ?? 'en') as LanguageCode;
 
@@ -17,7 +23,14 @@ export const LanguageSwitcher = ({ size = 'small' }: { size?: 'small' | 'middle'
       aria-label={t('common.language')}
       value={current}
       onChange={(value) => void setLanguage(value as LanguageCode)}
-      options={LANGUAGES.map((lang) => ({ value: lang.code, label: <span lang={lang.code}>{lang.label}</span> }))}
+      options={LANGUAGES.map((lang) => ({
+        value: lang.code,
+        label: (
+          <span lang={lang.code} title={lang.label}>
+            {compact ? (lang.code === 'en' ? 'EN' : 'हि') : lang.label}
+          </span>
+        ),
+      }))}
     />
   );
 };
