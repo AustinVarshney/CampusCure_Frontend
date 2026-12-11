@@ -38,12 +38,11 @@ import {
   DashboardOutlined,
   DownOutlined,
   FormOutlined,
+  LeftOutlined,
   LineChartOutlined,
   LogoutOutlined,
-  MenuFoldOutlined,
-  MenuOutlined,
-  MenuUnfoldOutlined,
   QuestionCircleOutlined,
+  RightOutlined,
   SettingOutlined,
   TeamOutlined,
   UnorderedListOutlined,
@@ -602,22 +601,26 @@ const AppLayout = () => {
               type="text"
               aria-label={
                 isMobile
-                  ? "Open navigation"
+                  ? mobileDrawer
+                    ? "Close navigation"
+                    : "Open navigation"
                   : collapsed
                     ? "Expand sidebar"
                     : "Collapse sidebar"
               }
               icon={
-                isMobile ? (
-                  <MenuOutlined />
-                ) : collapsed ? (
-                  <MenuUnfoldOutlined />
-                ) : (
-                  <MenuFoldOutlined />
-                )
+                isMobile
+                  ? mobileDrawer
+                    ? <LeftOutlined />
+                    : <RightOutlined />
+                  : collapsed
+                    ? <RightOutlined />
+                    : <LeftOutlined />
               }
               onClick={() =>
-                isMobile ? setMobileDrawer(true) : setCollapsed(!collapsed)
+                isMobile
+                  ? setMobileDrawer((open) => !open)
+                  : setCollapsed((isCollapsed) => !isCollapsed)
               }
             />
 

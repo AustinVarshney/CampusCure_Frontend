@@ -38,7 +38,7 @@ const roleOptions: { label: string; value: UserRole }[] = [
 ];
 
 const registerSelectTriggerClass =
-  'h-12 rounded-2xl border-border bg-surface px-3.5 text-sm text-foreground data-[placeholder]:text-muted-foreground focus:ring-brand-500 focus:ring-offset-0';
+  'h-12 rounded-xl border-border bg-surface px-3.5 text-sm text-foreground data-[placeholder]:text-muted-foreground focus:ring-brand-500 focus:ring-offset-0';
 const registerSelectContentClass =
   'max-h-60 rounded-xl border-border bg-popover p-1 text-popover-foreground shadow-lg';
 const registerSelectItemClass = 'rounded-lg py-2.5 text-sm';

@@ -4,7 +4,18 @@ import { Badge } from "@/components/app/PageShell";
 import { COMPLAINT_STATUS, DOUBT_STATUS } from "@/lib/statusStyles";
 import { useAuth } from '@/context/AuthContext';
 import { Complaint, Doubt } from '@/types';
-import { ArrowRightOutlined, BookOutlined, CheckCircleOutlined, ClockCircleOutlined, FileTextOutlined, LikeOutlined, MessageOutlined, QuestionCircleOutlined, EyeOutlined } from '@ant-design/icons';
+import {
+  ArrowRightOutlined,
+  BarChartOutlined,
+  BookOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  EyeOutlined,
+  FileTextOutlined,
+  LikeOutlined,
+  MessageOutlined,
+  QuestionCircleOutlined,
+} from '@ant-design/icons';
 import { Progress, Spin, message } from 'antd';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
@@ -157,7 +168,9 @@ const FacultyDashboard = () => {
               </>
             ) : (
               <div className="text-center py-8">
-                <div className="text-6xl mb-3">📊</div>
+                <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
+                  <BarChartOutlined className="text-xl" aria-hidden="true" />
+                </div>
                 <p className="text-sm font-medium text-foreground">No Complaints Assigned</p>
                 <p className="text-xs text-muted-foreground mt-1">Resolution rate will appear once complaints are assigned</p>
               </div>
@@ -190,7 +203,8 @@ const FacultyDashboard = () => {
                       <p className="text-xs text-muted-foreground">Room {c.classroomNumber} · Block {c.block}</p>
                       {c.status === 'PENDING_CONFIRMATION' && c.resolutionDate && (
                         <p className="text-xs text-primary dark:text-primary mt-1">
-                          ⏱️ Awaiting student confirmation since {new Date(c.resolutionDate).toLocaleDateString()}
+                          <ClockCircleOutlined className="mr-1" aria-hidden="true" />
+                          Awaiting student confirmation since {new Date(c.resolutionDate).toLocaleDateString()}
                         </p>
                       )}
                     </div>
@@ -200,7 +214,9 @@ const FacultyDashboard = () => {
               </div>
             ) : (
               <div className="text-center py-12">
-                <div className="text-6xl mb-3">📋</div>
+                <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
+                  <FileTextOutlined className="text-xl" aria-hidden="true" />
+                </div>
                 <p className="text-sm font-medium text-foreground">No Complaints Assigned Yet</p>
                 <p className="text-xs text-muted-foreground mt-1">Your assigned complaints will appear here</p>
               </div>
@@ -264,7 +280,9 @@ const FacultyDashboard = () => {
             </div>
           ) : (
             <div className="text-center py-16">
-              <div className="text-6xl mb-3">❓</div>
+              <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-orange-50 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400">
+                <QuestionCircleOutlined className="text-xl" aria-hidden="true" />
+              </div>
               <p className="text-sm font-medium text-foreground">No Doubts Posted Yet</p>
               <p className="text-xs text-muted-foreground mt-1">Student doubts will appear here for you to answer</p>
             </div>

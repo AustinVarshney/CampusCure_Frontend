@@ -1,4 +1,5 @@
 import { saveFaceDescriptor } from '@/api/auth';
+import { CameraOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import { Button, Spin } from 'antd';
 import * as faceapi from 'face-api.js';
 import { motion } from 'framer-motion';
@@ -140,7 +141,9 @@ const FaceRegister = ({ onSuccess, onSkip }: FaceRegisterProps) => {
       className="flex flex-col items-center gap-4"
     >
       <div className="text-center mb-2">
-        <div className="text-3xl mb-1">📷</div>
+        <div className="mb-1">
+          <CameraOutlined className="text-3xl text-primary" aria-hidden="true" />
+        </div>
         <h2 className="text-xl font-bold text-foreground">Register Your Face</h2>
         <p className="text-sm text-muted-foreground mt-1">
           This allows you to log in with just your face in the future.
@@ -164,7 +167,12 @@ const FaceRegister = ({ onSuccess, onSkip }: FaceRegisterProps) => {
         {(isLoading || isDone) && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white gap-2 px-4 text-center">
             {!isDone && <Spin size="large" />}
-            {isDone && <span className="text-3xl">✅</span>}
+            {isDone && (
+              <CheckCircleOutlined
+                className="text-3xl text-emerald-400"
+                aria-hidden="true"
+              />
+            )}
             <span className="text-sm mt-2">{statusMsg}</span>
           </div>
         )}

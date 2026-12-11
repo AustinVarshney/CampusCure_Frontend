@@ -45,9 +45,9 @@ const AuthSplitLayout = ({
   children,
 }: AuthSplitLayoutProps) => {
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[minmax(440px,46%)_1fr]">
+    <div className="min-h-screen bg-background lg:grid lg:h-screen lg:grid-cols-[minmax(440px,46%)_1fr] lg:overflow-hidden">
       {/* ── Showcase ─────────────────────────────────────────────────── */}
-      <aside className="cc-section--dark relative hidden lg:flex lg:min-h-screen lg:flex-col lg:justify-between lg:overflow-hidden">
+      <aside className="cc-section--dark relative hidden lg:flex lg:h-screen lg:min-h-0 lg:flex-col lg:justify-between lg:overflow-hidden">
         <div className="cc-grid cc-grid--dark" aria-hidden="true" />
         <div
           aria-hidden="true"
@@ -58,10 +58,10 @@ const AuthSplitLayout = ({
           className="cc-orb cc-animate-float-b -right-16 bottom-24 h-72 w-72 bg-brand-300/6"
         />
 
-        <div className="relative z-10 flex flex-1 flex-col justify-center px-12 py-12 xl:px-16">
+        <div className="relative z-10 flex flex-1 flex-col justify-center px-8 py-8 lg:min-h-0 lg:px-10 xl:px-16 xl:py-12">
           <Wordmark tone="onDark" size="lg" tagline="Campus Operations" />
 
-          <div className="mt-14">
+          <div className="mt-10 xl:mt-14">
             {showcaseEyebrow ? (
               <span className="cc-eyebrow cc-eyebrow--onDark mb-5">
                 {showcaseEyebrow}
@@ -76,14 +76,14 @@ const AuthSplitLayout = ({
               {showcaseDescription}
             </p>
 
-            <ul className="mt-9 space-y-3">
+            <ul className="mt-7 space-y-3 xl:mt-9">
               {highlights.map((highlight, i) => (
                 <motion.li
                   key={highlight.title}
                   initial={{ opacity: 0, x: -14 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.5, delay: 0.15 + i * 0.1, ease: EASE }}
-                  className="cc-card cc-card--glass flex items-start gap-4 rounded-2xl px-4 py-3.5"
+                  className="cc-card cc-card--glass flex items-start gap-4 rounded-2xl px-4 py-3 xl:py-3.5"
                 >
                   <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-400/20 text-brand-200 ring-1 ring-inset ring-brand-300/25">
                     <CheckOutlined style={{ fontSize: 11 }} />
@@ -106,7 +106,7 @@ const AuthSplitLayout = ({
       </aside>
 
       {/* ── Form ─────────────────────────────────────────────────────── */}
-      <section className="relative flex min-h-screen flex-col overflow-hidden bg-surface">
+      <section className="relative flex min-h-screen flex-col overflow-hidden bg-surface lg:h-screen lg:min-h-0 lg:overflow-y-auto">
         <div
           aria-hidden="true"
           className="cc-orb -right-20 -top-16 h-72 w-72 bg-brand-300/12"
@@ -116,7 +116,7 @@ const AuthSplitLayout = ({
           className="cc-orb bottom-0 left-[10%] h-60 w-60 bg-brand-300/6"
         />
 
-        <div className="relative z-10 flex items-center justify-between px-5 pt-5 sm:px-8 lg:px-10 lg:pt-8">
+        <div className="relative z-10 flex shrink-0 items-center justify-between px-5 pt-5 sm:px-8 lg:px-10 lg:pt-8">
           <Link
             to={backHref}
             className="cc-btn cc-btn-secondary cc-btn--sm rounded-full"

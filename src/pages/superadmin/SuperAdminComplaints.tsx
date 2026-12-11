@@ -212,7 +212,8 @@ const SuperAdminComplaints = () => {
                     )}
                     {c.escalationCount ? (
                       <p className="text-xs text-red-600 dark:text-red-400 font-medium mt-1">
-                        ⚠️ Rejected {c.escalationCount} time(s)
+                        <ExclamationCircleOutlined className="mr-1" aria-hidden="true" />
+                        Rejected {c.escalationCount} time(s)
                       </p>
                     ) : null}
                   </div>
