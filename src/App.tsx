@@ -28,6 +28,7 @@ const FacultyDashboard = lazy(() => import("@/pages/faculty/FacultyDashboard"));
 const FacultyDoubtDetail = lazy(() => import("@/pages/faculty/FacultyDoubtDetail"));
 const FacultyDoubts = lazy(() => import("@/pages/faculty/FacultyDoubts"));
 const MyPerformance = lazy(() => import("@/pages/faculty/MyPerformance"));
+const MessagesPage = lazy(() => import("@/pages/shared/MessagesPage"));
 const LandingPage = lazy(() => import("@/pages/LandingPage"));
 const DoubtCommunity = lazy(() => import("@/pages/student/DoubtCommunity"));
 const DoubtDetail = lazy(() => import("@/pages/student/DoubtDetail"));
@@ -107,6 +108,7 @@ const App = () => (
             {/* Student Routes */}
             <Route element={<ProtectedRoute allowedRoles={['STUDENT']}><AppLayout /></ProtectedRoute>}>
               <Route path="/student/dashboard" element={<StudentDashboard />} />
+              <Route path="/student/messages" element={<MessagesPage />} />
               <Route path="/student/profile" element={<ProfilePage />} />
               <Route path="/student/directory" element={<StaffDirectory />} />
               <Route path="/student/complaints/new" element={<RaiseComplaint />} />
@@ -129,6 +131,7 @@ const App = () => (
             {/* Faculty Routes */}
             <Route element={<ProtectedRoute allowedRoles={['FACULTY']}><AppLayout /></ProtectedRoute>}>
               <Route path="/faculty/dashboard" element={<FacultyDashboard />} />
+              <Route path="/faculty/messages" element={<MessagesPage />} />
               <Route path="/faculty/profile" element={<ProfilePage />} />
               <Route path="/faculty/directory" element={<StaffDirectory />} />
               <Route path="/faculty/complaints" element={<FacultyComplaints />} />
