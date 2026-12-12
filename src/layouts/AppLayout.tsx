@@ -6,6 +6,7 @@ import {
   markAsRead,
   type Notification,
 } from "@/api/notifications";
+import { getUnreadMessagesCount } from "@/api/messages";
 import BrandMark from "@/components/brand/BrandMark";
 import Wordmark from "@/components/brand/Wordmark";
 import AssistantWidget from "@/components/chat/AssistantWidget";
@@ -42,6 +43,7 @@ import {
   LeftOutlined,
   LineChartOutlined,
   LogoutOutlined,
+  MessageOutlined,
   MenuOutlined,
   QuestionCircleOutlined,
   RightOutlined,
@@ -53,7 +55,7 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import { Avatar, Badge, Button, Drawer, Layout, Tooltip } from "antd";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 const { Sider, Content } = Layout;
@@ -62,7 +64,12 @@ const INITIAL_NOTIFICATION_LIMIT = 4;
 const EXPANDED_NOTIFICATION_LIMIT = 100;
 const NOTIFICATION_PANEL_HEIGHT = "min(560px, calc(100vh - 96px))";
 
-type NavItem = { key: string; icon: React.ReactNode; label: string };
+type NavItem = {
+  key: string;
+  icon: React.ReactNode;
+  label: string;
+  unreadCount?: number;
+};
 type NavGroup = { title: string; items: NavItem[] };
 
 /**
@@ -72,7 +79,7 @@ type NavGroup = { title: string; items: NavItem[] };
  * undifferentiated list of eight gives no clue which of them belong together.
  * The group title doubles as the collapsed-rail separator.
  */
-const getNavGroups = (role: UserRole): NavGroup[] => {
+const getNavGroups = (role: UserRole, unreadMessages = 0): NavGroup[] => {
   if (role === "STUDENT")
     return [
       {
@@ -107,6 +114,12 @@ const getNavGroups = (role: UserRole): NavGroup[] => {
             key: "/student/doubts",
             icon: <QuestionCircleOutlined />,
             label: "Doubt Community",
+          },
+          {
+            key: "/student/messages",
+            icon: <MessageOutlined />,
+            label: "Messages",
+            unreadCount: unreadMessages,
           },
           {
             // CC-21. Private to this student; nothing here is visible to
@@ -157,6 +170,12 @@ const getNavGroups = (role: UserRole): NavGroup[] => {
             key: "/faculty/doubts",
             icon: <QuestionCircleOutlined />,
             label: "Doubts",
+          },
+          {
+            key: "/faculty/messages",
+            icon: <MessageOutlined />,
+            label: "Messages",
+            unreadCount: unreadMessages,
           },
           {
             // CC-25: faculty earn reputation too. Suppressing it would make a
@@ -311,6 +330,7 @@ const AppLayout = () => {
   const [mobileDrawer, setMobileDrawer] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const [showAllNotifications, setShowAllNotifications] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { user, logout } = useAuth();
@@ -335,23 +355,38 @@ const AppLayout = () => {
   const location = useLocation();
   const isMobile = useIsMobile();
 
-  const loadNotifications = async (limit = INITIAL_NOTIFICATION_LIMIT) => {
-    try {
-      const response = await getNotifications(limit);
-      if (response.success) setNotifications(response.notifications);
-    } catch (error) {
-      console.error("Failed to load notifications:", error);
-    }
-  };
+  const loadNotifications = useCallback(
+    async (limit = INITIAL_NOTIFICATION_LIMIT) => {
+      try {
+        const response = await getNotifications(limit);
+        if (response.success) setNotifications(response.notifications);
+      } catch (error) {
+        console.error("Failed to load notifications:", error);
+      }
+    },
+    [],
+  );
 
-  const loadUnreadCount = async () => {
+  const loadUnreadCount = useCallback(async () => {
     try {
       const response = await getUnreadCount();
       if (response.success) setUnreadCount(response.count);
     } catch (error) {
       console.error("Failed to load unread count:", error);
     }
-  };
+  }, []);
+
+  const loadUnreadMessageCount = useCallback(async () => {
+    if (user?.role !== "STUDENT" && user?.role !== "FACULTY") {
+      setUnreadMessageCount(0);
+      return;
+    }
+    try {
+      setUnreadMessageCount(await getUnreadMessagesCount());
+    } catch (error) {
+      console.error("Failed to load unread message count:", error);
+    }
+  }, [user?.role]);
 
   const handleNotificationClick = async (notificationId: string) => {
     setNotificationsOpen(false);
@@ -412,19 +447,21 @@ const AppLayout = () => {
     const initialize = async () => {
       await loadNotifications(INITIAL_NOTIFICATION_LIMIT);
       await loadUnreadCount();
+      await loadUnreadMessageCount();
     };
     void initialize();
 
     const interval = setInterval(() => {
       void loadUnreadCount();
-    }, 30000);
+      void loadUnreadMessageCount();
+    }, 10000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [loadNotifications, loadUnreadCount, loadUnreadMessageCount]);
 
   if (!user) return null;
 
-  const navGroups = getNavGroups(user.role);
+  const navGroups = getNavGroups(user.role, unreadMessageCount);
   const allItems = navGroups.flatMap((g) => g.items);
   const activeItem =
     allItems.find((i) => i.key === location.pathname) ??
@@ -501,7 +538,7 @@ const AppLayout = () => {
                     }}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "group relative flex w-full items-center gap-3 rounded-xl py-2.5 text-sm font-medium transition-colors",
+                      "group relative flex w-full items-center gap-3 rounded-xl py-2.5 text-left text-sm font-medium transition-colors",
                       railCollapsed ? "justify-center px-0" : "px-3",
                       active
                         ? "bg-sidebar-accent text-sidebar-accent-foreground"
@@ -519,10 +556,25 @@ const AppLayout = () => {
                         active ? "text-sidebar-primary" : "",
                       )}
                     >
-                      {item.icon}
+                      {railCollapsed && item.unreadCount ? (
+                        <Badge count={item.unreadCount} size="small">
+                          {item.icon}
+                        </Badge>
+                      ) : (
+                        item.icon
+                      )}
                     </span>
                     {!railCollapsed && (
-                      <span className="truncate">{labels.nav(item.label)}</span>
+                      <>
+                        <span className="min-w-0 flex-1 truncate">
+                          {labels.nav(item.label)}
+                        </span>
+                        {Boolean(item.unreadCount) && (
+                          <span className="ml-auto rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+                            {item.unreadCount! > 99 ? "99+" : item.unreadCount}
+                          </span>
+                        )}
+                      </>
                     )}
                   </button>
                 );

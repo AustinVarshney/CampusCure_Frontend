@@ -23,6 +23,7 @@ export interface Notification {
     | "DOUBT_ANSWER"
     | "DOUBT_ACCEPTED"
     | "ANSWER_UPVOTED"
+    | "CHAT_MESSAGE"
     | "GENERAL";
   title: string;
   message: string;
@@ -106,6 +107,18 @@ export const getNotificationRoute = (
       // Fallback to doubts list
       if (userRole === "STUDENT") return "/student/doubts";
       if (userRole === "FACULTY") return "/faculty/doubts";
+      break;
+    }
+
+    case "CHAT_MESSAGE": {
+      const conversationId = data?.conversationId as string;
+      if (!conversationId) break;
+      if (userRole === "STUDENT") {
+        return `/student/messages?conversation=${encodeURIComponent(conversationId)}`;
+      }
+      if (userRole === "FACULTY") {
+        return `/faculty/messages?conversation=${encodeURIComponent(conversationId)}`;
+      }
       break;
     }
 
