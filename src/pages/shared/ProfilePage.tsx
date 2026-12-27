@@ -42,6 +42,7 @@ import { Phone } from 'lucide-react';
 import { TwoFactorCard } from '@/components/security/TwoFactorCard';
 import { PushNotificationsCard } from '@/components/security/PushNotificationsCard';
 import { TelegramCard } from '@/components/security/TelegramCard';
+import { PrivacyControlsCard } from '@/components/security/PrivacyControlsCard';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertDialog,
@@ -105,7 +106,7 @@ type AdminInfo = {
 } | null;
 
 const ProfilePage = () => {
-  const { user, refreshUser } = useAuth();
+  const { user, refreshUser, logout } = useAuth();
   const [editing, setEditing] = useState(false);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [showFaceRegister, setShowFaceRegister] = useState(false);
@@ -819,6 +820,9 @@ const ProfilePage = () => {
 
         {/* CC-62: two-step verification. Hidden when the server has no key. */}
         <TwoFactorCard />
+
+        {/* CC-64: caller-owned consent, export, and erasure controls. */}
+        <PrivacyControlsCard onErased={() => logout({ accountErased: true })} />
 
         {/* CC-41: per-device browser notifications. */}
         <PushNotificationsCard />
