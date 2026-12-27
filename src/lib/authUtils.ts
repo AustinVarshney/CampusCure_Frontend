@@ -6,7 +6,6 @@ export const getAdminLevel = (user?: User | null): AdminLevel => {
 
 export const getRoleRedirect = (
   role: UserRole,
-  _user?: User | null,
 ): string => {
   if (role === "SUPER_ADMIN") return "/superadmin/dashboard";
   if (role === "ADMIN") return "/admin/dashboard";

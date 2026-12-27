@@ -87,7 +87,7 @@ const FaceLoginPage = () => {
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated && user) {
-      navigate(getRoleRedirect(user.role, user), { replace: true });
+      navigate(getRoleRedirect(user.role), { replace: true });
     }
   }, [isAuthenticated, user, navigate]);
 
@@ -233,7 +233,7 @@ const FaceLoginPage = () => {
           toast.success(`Welcome back, ${response.user.name}!`);
           stopCamera();
           login(response.token, response.user, response.refreshToken);
-          navigate(getRoleRedirect(response.user.role, response.user));
+          navigate(getRoleRedirect(response.user.role));
           return;
         }
       } catch (err) {

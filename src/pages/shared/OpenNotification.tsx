@@ -24,7 +24,7 @@ const OpenNotification = () => {
     let cancelled = false;
 
     void (async () => {
-      const fallback = getRoleRedirect(user.role, user);
+      const fallback = getRoleRedirect(user.role);
       try {
         const { notifications } = await getNotifications(50);
         const match = notifications.find((n) => n.id === id);

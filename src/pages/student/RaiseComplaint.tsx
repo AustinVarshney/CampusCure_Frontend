@@ -107,7 +107,7 @@ const RaiseComplaint = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const onFocus = async () => {

@@ -1,6 +1,7 @@
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
@@ -70,6 +71,9 @@ const ImagePreviewProvider = ({ children }: { children: ReactNode }) => {
           {preview && (
             <>
               <DialogTitle className="sr-only">{preview.alt}</DialogTitle>
+              <DialogDescription className="sr-only">
+                Full-size image preview.
+              </DialogDescription>
               <img
                 src={preview.src}
                 alt={preview.alt}

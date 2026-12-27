@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
+import { useHydrated } from "@/hooks/useHydrated";
 import { MoonOutlined, SunOutlined } from "@ant-design/icons";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
 
 type ThemeToggleProps = {
   className?: string;
@@ -28,9 +28,7 @@ const ThemeToggle = ({
   variant = "icon",
 }: ThemeToggleProps) => {
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
 
   const isDark = mounted && resolvedTheme === "dark";
   const label = isDark ? "Switch to light theme" : "Switch to dark theme";
