@@ -122,4 +122,13 @@ describe('browser push lifecycle', () => {
     await expect(disablePush()).rejects.toThrow('Server unavailable');
     expect(subscription.unsubscribe).toHaveBeenCalledOnce();
   });
+
+  it('only removes the local subscription after server-side account erasure', async () => {
+    currentSubscription = subscription;
+
+    await disablePush({ serverCleanup: false });
+
+    expect(apiMocks.post).not.toHaveBeenCalled();
+    expect(subscription.unsubscribe).toHaveBeenCalledOnce();
+  });
 });

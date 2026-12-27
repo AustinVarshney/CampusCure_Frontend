@@ -26,7 +26,7 @@ const ApprovalGuard = ({ children }: Props) => {
           </p>
           <div className="flex gap-3 justify-center">
             <Button onClick={() => navigate(-1)}>Go Back</Button>
-            <Button danger onClick={logout}>Logout</Button>
+            <Button danger onClick={() => void logout()}>Logout</Button>
           </div>
         </div>
       </div>

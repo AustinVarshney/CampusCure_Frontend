@@ -87,17 +87,21 @@ export const enablePush = async (): Promise<PushState> => {
  * Stop notifications on THIS browser. Used by the toggle and on logout - a
  * shared computer must not keep receiving the last user's alerts.
  */
-export const disablePush = async (): Promise<void> => {
+export const disablePush = async (
+  options: { serverCleanup?: boolean } = {},
+): Promise<void> => {
   const reg = await registration();
   const subscription = await reg?.pushManager.getSubscription();
   if (!subscription) return;
 
   let backendError: unknown;
-  try {
-    // Backend first, while the session still exists to authorise it.
-    await api.post('/notifications/push/unsubscribe', { endpoint: subscription.endpoint });
-  } catch (error) {
-    backendError = error;
+  if (options.serverCleanup !== false) {
+    try {
+      // Backend first, while the session still exists to authorise it.
+      await api.post('/notifications/push/unsubscribe', { endpoint: subscription.endpoint });
+    } catch (error) {
+      backendError = error;
+    }
   }
 
   let browserError: unknown;

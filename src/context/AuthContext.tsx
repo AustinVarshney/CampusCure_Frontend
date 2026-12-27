@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 interface AuthContextType {
   user: User | null;
   login: (token: string, userData: User, refreshToken?: string) => void;
-  logout: () => void;
+  logout: (options?: { accountErased?: boolean }) => Promise<void>;
   refreshUser: () => Promise<void>;
   isAuthenticated: boolean;
   loading: boolean;
@@ -104,16 +104,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     void refreshUser();
   };
 
-  const logout = async () => {
+  const logout = async (options: { accountErased?: boolean } = {}) => {
     try {
-      // CC-41 / CC-70: a shared computer must not keep receiving this user's
-      // alerts or showing their cached data offline. Push is removed first,
-      // while the session still exists to authorise the unsubscribe.
-      await disablePush().catch((error) => {
+      // CC-41 / CC-70: clear this device's push subscription and offline data.
+      // Erasure already removed server-side subscriptions and revoked tokens.
+      await disablePush({ serverCleanup: !options.accountErased }).catch((error) => {
         console.error('Could not fully disable browser notifications during logout:', error);
       });
       await clearOfflineCache().catch(() => undefined);
-      await logoutUser();
+      if (!options.accountErased) {
+        await logoutUser();
+      }
     } catch (error) {
       console.error('Logout API call failed:', error);
     } finally {
