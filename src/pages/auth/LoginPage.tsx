@@ -66,7 +66,7 @@ const LoginPage = () => {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      navigate(getRoleRedirect(user.role, user), { replace: true });
+      navigate(getRoleRedirect(user.role), { replace: true });
     }
   }, [isAuthenticated, user, navigate]);
 
@@ -76,7 +76,7 @@ const LoginPage = () => {
     if (session.recoveryCodesRemaining !== undefined) {
       toast.warning(t('login.recoveryUsed', { count: session.recoveryCodesRemaining }));
     }
-    navigate(getRoleRedirect(session.user.role, session.user));
+    navigate(getRoleRedirect(session.user.role));
   };
 
   /** Route whatever a first factor earned: a session or a second step. */

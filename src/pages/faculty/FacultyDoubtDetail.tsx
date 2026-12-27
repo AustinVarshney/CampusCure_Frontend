@@ -39,7 +39,7 @@ import {
 } from '@ant-design/icons';
 import { Alert, Avatar, Button, Card, Empty, Input, message, Modal, Tag, Tooltip } from 'antd';
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PostBody } from '@/components/content/PostBody';
 import { TagChipList } from '@/components/tags/TagChip';
@@ -80,13 +80,7 @@ const FacultyDoubtDetail = () => {
     moderationNote: '',
   });
 
-  useEffect(() => {
-    if (id) {
-      fetchDoubt();
-    }
-  }, [id]);
-
-  const fetchDoubt = async () => {
+  const fetchDoubt = useCallback(async () => {
     if (!id) return;
     try {
       setLoading(true);
@@ -98,7 +92,11 @@ const FacultyDoubtDetail = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, navigate]);
+
+  useEffect(() => {
+    void fetchDoubt();
+  }, [fetchDoubt]);
 
   /** CC-12: load any pending AI draft. Failure is silent — see getAnswerDraft. */
   const fetchDraft = async () => {

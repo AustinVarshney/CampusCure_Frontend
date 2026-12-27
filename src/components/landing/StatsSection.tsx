@@ -5,7 +5,19 @@ import {
   TeamOutlined,
 } from "@ant-design/icons";
 import { motion, useInView } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+const subscribeReducedMotion = (onChange: () => void) => {
+  const mediaQuery = window.matchMedia(REDUCED_MOTION_QUERY);
+  mediaQuery.addEventListener("change", onChange);
+  return () => mediaQuery.removeEventListener("change", onChange);
+};
+
+const getReducedMotionSnapshot = () =>
+  window.matchMedia(REDUCED_MOTION_QUERY).matches;
+const getServerReducedMotionSnapshot = () => false;
 
 /**
  * Counts up to `end` once the element scrolls into view.
@@ -17,16 +29,15 @@ import { useEffect, useRef, useState } from "react";
 const useCountUp = (end: number, durationMs = 1400) => {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-60px" });
+  const prefersReducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getServerReducedMotionSnapshot,
+  );
   const [value, setValue] = useState(0);
 
   useEffect(() => {
-    if (!inView) return;
-
-    // Respect the OS setting — an animated number is decoration.
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setValue(end);
-      return;
-    }
+    if (!inView || prefersReducedMotion) return;
 
     let frame = 0;
     const start = performance.now();
@@ -40,9 +51,9 @@ const useCountUp = (end: number, durationMs = 1400) => {
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [inView, end, durationMs]);
+  }, [inView, end, durationMs, prefersReducedMotion]);
 
-  return { value, ref };
+  return { value: prefersReducedMotion && inView ? end : value, ref };
 };
 
 const STATS = [

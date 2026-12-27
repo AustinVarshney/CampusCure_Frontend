@@ -17,7 +17,7 @@ import {
 } from '@ant-design/icons';
 import { Avatar, Button, Card, Empty, Input, message, Modal, Tag, Tooltip } from 'antd';
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PostBody } from '@/components/content/PostBody';
 import { TagChipList } from '@/components/tags/TagChip';
@@ -52,13 +52,7 @@ const DoubtDetail = () => {
   const [savingAnswerId, setSavingAnswerId] = useState<string | null>(null);
   const [doubtUpvoteLoading, setDoubtUpvoteLoading] = useState(false);
 
-  useEffect(() => {
-    if (id) {
-      fetchDoubt();
-    }
-  }, [id]);
-
-  const fetchDoubt = async () => {
+  const fetchDoubt = useCallback(async () => {
     if (!id) return;
     try {
       setLoading(true);
@@ -71,7 +65,11 @@ const DoubtDetail = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, navigate]);
+
+  useEffect(() => {
+    void fetchDoubt();
+  }, [fetchDoubt]);
 
   const handleUpvote = async (answerId: string) => {
     try {
