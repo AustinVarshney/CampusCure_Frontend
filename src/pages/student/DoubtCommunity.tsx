@@ -25,11 +25,12 @@ import { Doubt } from '@/types';
 import { ClockCircleOutlined, QuestionCircleOutlined, EyeOutlined, MessageOutlined, PlusOutlined } from '@ant-design/icons';
 import { Alert, Button, Checkbox, Empty, Input, message, Modal, Tag } from 'antd';
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { stripCodeBlocks, plainTextLength } from '@/lib/codeBlocks';
-import { RichTextEditor, RICH_TEXT_FORMAT } from '@/components/content/RichTextEditor';
+const RichTextEditor = lazy(() => import('@/components/content/RichTextEditor'));
+const RICH_TEXT_FORMAT = 'HTML' as const;
 import { TagChipList } from '@/components/tags/TagChip';
 import { TagInput } from '@/components/tags/TagInput';
 import { BookmarkButton } from '@/components/bookmarks/BookmarkButton';
@@ -809,13 +810,15 @@ const DoubtCommunity = () => {
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Description *</label>
               {/* CC-23: produces HTML; the SERVER sanitises it on write. */}
-              <RichTextEditor
-                value={newDoubt.description}
-                onChange={(html) => setNewDoubt((p) => ({ ...p, description: html }))}
-                placeholder="Provide more details — use the toolbar for lists, code, maths and images"
-                disabled={submitting}
-                imageEntity="DOUBT"
-              />
+              <Suspense fallback={<Skeleton className="h-[220px] w-full rounded-md" />}>
+                <RichTextEditor
+                  value={newDoubt.description}
+                  onChange={(html) => setNewDoubt((p) => ({ ...p, description: html }))}
+                  placeholder="Provide more details — use the toolbar for lists, code, maths and images"
+                  disabled={submitting}
+                  imageEntity="DOUBT"
+                />
+              </Suspense>
               {formErrors.description && <p className="text-xs text-destructive mt-1">{formErrors.description}</p>}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

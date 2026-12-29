@@ -21,10 +21,7 @@ const CountUp = ({ end }: { end: number }) => {
   const [count, setCount] = useState(0);
 
   useEffect(() => {
-    if (end === 0) {
-      setCount(0);
-      return;
-    }
+    if (end === 0) return;
 
     let current = 0;
     const timer = window.setInterval(() => {
@@ -40,7 +37,7 @@ const CountUp = ({ end }: { end: number }) => {
     return () => window.clearInterval(timer);
   }, [end]);
 
-  return <>{count}</>;
+  return <>{end === 0 ? 0 : count}</>;
 };
 
 const StaffDashboard = () => {
