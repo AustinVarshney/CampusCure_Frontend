@@ -182,7 +182,7 @@ const StaffDirectory = () => {
                           href={`https://wa.me/${toWhatsAppNumber(person.phoneNumber)}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="cc-whatsapp-button mt-2 inline-flex items-center rounded-md px-3 py-1.5 text-xs font-semibold"
+                          className="mt-2 inline-flex items-center rounded-md px-3 py-1.5 text-xs font-semibold"
                         >
                           Chat on WhatsApp
                         </a>
