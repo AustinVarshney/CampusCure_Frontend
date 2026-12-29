@@ -55,15 +55,18 @@ export default defineConfig({
         chunkSizeWarningLimit: 900,
         rollupOptions: {
             output: {
-                manualChunks: {
-                    "vendor-react": ["react", "react-dom", "react-router-dom"],
-                    "vendor-ui": ["@radix-ui/react-dialog", "@radix-ui/react-dropdown-menu", "@radix-ui/react-tooltip", "@radix-ui/react-tabs", "@radix-ui/react-select", "@radix-ui/react-label", "@radix-ui/react-slot"],
-                    "vendor-query": ["@tanstack/react-query"],
-                    "vendor-face": ["face-api.js"],
-                    "vendor-antd": ["antd", "@ant-design/icons"],
-                    "vendor-charts": ["recharts"],
-                    "vendor-motion": ["framer-motion"],
-                    "vendor-form": ["react-hook-form", "@hookform/resolvers", "zod"],
+                manualChunks(id) {
+                    if (!id.includes("node_modules")) return undefined;
+                    if (/[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) {
+                        return "vendor-react";
+                    }
+                    if (/[\\/]node_modules[\\/]@radix-ui[\\/]/.test(id)) return "vendor-ui";
+                    if (/[\\/]node_modules[\\/]@tanstack[\\/]react-query/.test(id)) return "vendor-query";
+                    if (/[\\/]node_modules[\\/]face-api\.js[\\/]/.test(id)) return "vendor-face";
+                    if (/[\\/]node_modules[\\/]framer-motion[\\/]/.test(id)) return "vendor-motion";
+                    if (/[\\/]node_modules[\\/](react-hook-form|@hookform|zod)[\\/]/.test(id)) return "vendor-form";
+                    if (/[\\/]node_modules[\\/]katex[\\/]/.test(id)) return "vendor-katex";
+                    return undefined;
                 },
             },
         },

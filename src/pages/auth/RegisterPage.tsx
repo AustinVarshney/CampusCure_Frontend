@@ -1,6 +1,6 @@
 import { loginUser, registerUser, storeTokens, clearTokens } from '@/api/auth';
 import AuthSplitLayout from '@/components/auth/AuthSplitLayout';
-import FaceRegister from '@/components/FaceRegister';
+const FaceRegister = lazy(() => import('@/components/FaceRegister'));
 import {
   Select,
   SelectContent,
@@ -12,7 +12,7 @@ import { UserRole, departments } from '@/types';
 import { IdcardOutlined, LockOutlined, MailOutlined, UserOutlined } from '@ant-design/icons';
 import { Input, Spin } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -188,7 +188,9 @@ const RegisterPage = () => {
         formDescription="Complete biometric registration now to unlock faster logins."
       >
         <div className="rounded-[28px] border border-border bg-surface p-3 shadow-none">
-          <FaceRegister onSuccess={handleFaceSuccess} onSkip={handleFaceSkip} />
+          <Suspense fallback={<div className="flex justify-center py-10"><Spin /></div>}>
+            <FaceRegister onSuccess={handleFaceSuccess} onSkip={handleFaceSkip} />
+          </Suspense>
         </div>
       </AuthSplitLayout>
     );

@@ -21,7 +21,7 @@ import { Alert, Input, Modal, message } from 'antd';
 import { AttachmentUploader } from '@/components/attachments/AttachmentUploader';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLabels } from '@/i18n';
 import PaginationControls from '@/components/app/PaginationControls';
@@ -68,9 +68,12 @@ const FacultyComplaints = () => {
   const [resolutionFiles, setResolutionFiles] = useState<string[]>([]);
   const [uploaderKey, setUploaderKey] = useState(0);
   const pagination = useClientPagination(assigned);
-  const fetchAssigned = () => user?.role === 'STAFF'
-    ? assignedStaffComplaints()
-    : assignedComplaints();
+  const fetchAssigned = useCallback(
+    () => user?.role === 'STAFF'
+      ? assignedStaffComplaints()
+      : assignedComplaints(),
+    [user?.role],
+  );
   const changeStatus = (
     complaintId: string,
     newStatus: "IN_PROGRESS" | "PENDING_CONFIRMATION",
@@ -178,7 +181,7 @@ const FacultyComplaints = () => {
       }
     } 
     fetchComplaints();
-  }, []);
+  }, [fetchAssigned]);
 
   return (
     <PageTransition>

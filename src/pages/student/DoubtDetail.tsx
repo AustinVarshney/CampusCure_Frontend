@@ -17,13 +17,14 @@ import {
 } from '@ant-design/icons';
 import { Avatar, Button, Card, Empty, Input, message, Modal, Tag, Tooltip } from 'antd';
 import { motion } from 'framer-motion';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PostBody } from '@/components/content/PostBody';
 import { TagChipList } from '@/components/tags/TagChip';
 import { AttachmentUploader } from '@/components/attachments/AttachmentUploader';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
-import { RichTextEditor, RICH_TEXT_FORMAT } from '@/components/content/RichTextEditor';
+const RichTextEditor = lazy(() => import('@/components/content/RichTextEditor'));
+const RICH_TEXT_FORMAT = 'HTML' as const;
 import { AuthorReputation } from '@/components/reputation/AuthorReputation';
 import { plainTextLength } from '@/lib/codeBlocks';
 import { BookmarkButton } from '@/components/bookmarks/BookmarkButton';
@@ -280,12 +281,14 @@ const DoubtDetail = () => {
               />
               {/* CC-23: an HTML doubt is edited in the editor that wrote it. */}
               {doubt.descriptionFormat === 'HTML' ? (
-                <RichTextEditor
-                  value={editedDoubt.description}
-                  onChange={(html) => setEditedDoubt((p) => ({ ...p, description: html }))}
-                  placeholder="Doubt description"
-                  imageEntity="DOUBT"
-                />
+                <Suspense fallback={<Skeleton className="h-[220px] w-full rounded-md" />}>
+                  <RichTextEditor
+                    value={editedDoubt.description}
+                    onChange={(html) => setEditedDoubt((p) => ({ ...p, description: html }))}
+                    placeholder="Doubt description"
+                    imageEntity="DOUBT"
+                  />
+                </Suspense>
               ) : (
                 <TextArea
                   value={editedDoubt.description}
@@ -404,12 +407,14 @@ const DoubtDetail = () => {
                     {editingAnswerId === answer.id ? (
                       <div className="space-y-4">
                         {answer.contentFormat === 'HTML' ? (
-                          <RichTextEditor
-                            value={editedAnswerText}
-                            onChange={setEditedAnswerText}
-                            placeholder="Update your answer"
-                            imageEntity="ANSWER"
-                          />
+                          <Suspense fallback={<Skeleton className="h-[220px] w-full rounded-md" />}>
+                            <RichTextEditor
+                              value={editedAnswerText}
+                              onChange={setEditedAnswerText}
+                              placeholder="Update your answer"
+                              imageEntity="ANSWER"
+                            />
+                          </Suspense>
                         ) : (
                           <TextArea
                             value={editedAnswerText}
@@ -550,13 +555,15 @@ const DoubtDetail = () => {
           <Card className="rounded-2xl">
             <h3 className="text-lg font-semibold mb-3">Your Answer</h3>
             {/* CC-23: produces HTML; the SERVER sanitises it on write. */}
-            <RichTextEditor
-              value={answerText}
-              onChange={setAnswerText}
-              placeholder="Write your answer here…"
-              disabled={answerSubmitting}
-              imageEntity="ANSWER"
-            />
+            <Suspense fallback={<Skeleton className="h-[220px] w-full rounded-md" />}>
+              <RichTextEditor
+                value={answerText}
+                onChange={setAnswerText}
+                placeholder="Write your answer here…"
+                disabled={answerSubmitting}
+                imageEntity="ANSWER"
+              />
+            </Suspense>
             <div className="mt-3">
               <AttachmentUploader
                 key={answerUploaderKey}

@@ -1,6 +1,5 @@
 import { mergeAttributes, Node, nodeInputRule } from "@tiptap/core";
-import katex from "katex";
-import "katex/dist/katex.min.css";
+import { loadKatex } from "@/lib/math";
 
 export const MathInline = Node.create({
   name: "mathInline",
@@ -39,17 +38,25 @@ export const MathInline = Node.create({
       dom.className = "math-inline";
       dom.contentEditable = "false";
 
+      let destroyed = false;
+      let latestLatex = "";
+
       const render = (latex: string) => {
-        dom.textContent = "";
-        try {
-          katex.render(latex, dom, {
-            throwOnError: false,
-            displayMode: false,
-            output: "html",
+        latestLatex = latex;
+        dom.textContent = latex;
+        void loadKatex()
+          .then((katex) => {
+            if (destroyed || latestLatex !== latex) return;
+            dom.textContent = "";
+            katex.render(latex, dom, {
+              throwOnError: false,
+              displayMode: false,
+              output: "html",
+            });
+          })
+          .catch(() => {
+            if (!destroyed && latestLatex === latex) dom.textContent = latex;
           });
-        } catch {
-          dom.textContent = latex;
-        }
       };
 
       render(node.attrs.latex as string);
@@ -60,6 +67,9 @@ export const MathInline = Node.create({
           if (updatedNode.type !== this.type) return false;
           render(updatedNode.attrs.latex as string);
           return true;
+        },
+        destroy: () => {
+          destroyed = true;
         },
       };
     };

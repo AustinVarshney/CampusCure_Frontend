@@ -3,7 +3,7 @@ import { deleteFaceDescriptor } from '@/api/auth';
 import { getFacultyProfile, updateFacultyProfile } from '@/api/faculty';
 import { getStaffProfile, updateStaffProfile } from '@/api/staff';
 import { getStudentProfile, updateStudentProfile } from '@/api/student';
-import FaceRegister from '@/components/FaceRegister';
+const FaceRegister = lazy(() => import('@/components/FaceRegister'));
 import PageTransition from '@/components/animated/PageTransition';
 import { Badge } from "@/components/app/PageShell";
 import { APPROVAL_STATUS, ROLE_LABEL } from "@/lib/statusStyles";
@@ -44,7 +44,7 @@ import { EmailNotificationPreferencesCard } from '@/components/security/EmailNot
 import { PushNotificationsCard } from '@/components/security/PushNotificationsCard';
 import { TelegramCard } from '@/components/security/TelegramCard';
 import { PrivacyControlsCard } from '@/components/security/PrivacyControlsCard';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -816,15 +816,17 @@ const ProfilePage = () => {
           </div>
           {showFaceRegister && (
             <div className="rounded-xl border border-border bg-surface p-4">
-              <FaceRegister
-                onSuccess={() => {
-                  setShowFaceRegister(false);
-                  setFaceRegisteredOverride(true);
-                  void refreshUser();
-                }}
-                onSkip={() => setShowFaceRegister(false)}
-                skipLabel="Cancel"
-              />
+              <Suspense fallback={<Skeleton className="h-64 w-full rounded-lg" />}>
+                <FaceRegister
+                  onSuccess={() => {
+                    setShowFaceRegister(false);
+                    setFaceRegisteredOverride(true);
+                    void refreshUser();
+                  }}
+                  onSkip={() => setShowFaceRegister(false)}
+                  skipLabel="Cancel"
+                />
+              </Suspense>
             </div>
           )}
         </motion.div>

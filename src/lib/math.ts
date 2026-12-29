@@ -10,8 +10,16 @@
  * not download a maths typesetter.
  */
 
-import "katex/dist/katex.min.css";
-import katex from "katex";
+let katexPromise: Promise<typeof import("katex").default> | null = null;
+
+/** Dynamically load KaTeX and its stylesheet once, only when math is rendered. */
+export const loadKatex = (): Promise<typeof import("katex").default> => {
+  katexPromise ??= Promise.all([
+    import("katex"),
+    import("katex/dist/katex.min.css"),
+  ]).then(([mod]) => mod.default);
+  return katexPromise;
+};
 
 export const MATH_SELECTOR = ".math-inline, .math-block";
 
@@ -147,6 +155,7 @@ export const renderMathIn = async (root: HTMLElement): Promise<void> => {
   ).filter((span) => span.dataset.rendered !== "true");
 
   if (spans.length === 0) return;
+  const katex = await loadKatex();
   for (const span of spans) {
     const latex = normalizeLatexSource(span.textContent ?? "");
 

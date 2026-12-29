@@ -39,13 +39,14 @@ import {
 } from '@ant-design/icons';
 import { Alert, Avatar, Button, Card, Empty, Input, message, Modal, Tag, Tooltip } from 'antd';
 import { motion } from 'framer-motion';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PostBody } from '@/components/content/PostBody';
 import { TagChipList } from '@/components/tags/TagChip';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { AttachmentUploader } from '@/components/attachments/AttachmentUploader';
-import { RichTextEditor, RICH_TEXT_FORMAT } from '@/components/content/RichTextEditor';
+const RichTextEditor = lazy(() => import('@/components/content/RichTextEditor'));
+const RICH_TEXT_FORMAT = 'HTML' as const;
 import { plainTextLength } from '@/lib/codeBlocks';
 import { withoutInlineImages } from '@/lib/inlineImages';
 
@@ -411,12 +412,14 @@ const FacultyDoubtDetail = () => {
                     {isEditing ? (
                       <div className="space-y-4 flex flex-col gap-2.5">
                         {answer.contentFormat === 'HTML' ? (
-                          <RichTextEditor
-                            value={editedAnswerText}
-                            onChange={setEditedAnswerText}
-                            placeholder="Edit your answer"
-                            imageEntity="ANSWER"
-                          />
+                          <Suspense fallback={<Skeleton className="h-[220px] w-full rounded-md" />}>
+                            <RichTextEditor
+                              value={editedAnswerText}
+                              onChange={setEditedAnswerText}
+                              placeholder="Edit your answer"
+                              imageEntity="ANSWER"
+                            />
+                          </Suspense>
                         ) : (
                           <TextArea
                             value={editedAnswerText}
@@ -666,13 +669,15 @@ const FacultyDoubtDetail = () => {
               className="rounded-xl"
             />
           )}
-          <RichTextEditor
-            value={answerText}
-            onChange={setAnswerText}
-            placeholder="Write your answer here (minimum 10 characters)..."
-            disabled={!canPostAnswer || submitting}
-            imageEntity="ANSWER"
-          />
+          <Suspense fallback={<Skeleton className="h-[220px] w-full rounded-md" />}>
+            <RichTextEditor
+              value={answerText}
+              onChange={setAnswerText}
+              placeholder="Write your answer here (minimum 10 characters)..."
+              disabled={!canPostAnswer || submitting}
+              imageEntity="ANSWER"
+            />
+          </Suspense>
           <div className="mt-3">
             <AttachmentUploader
               key={answerUploaderKey}
