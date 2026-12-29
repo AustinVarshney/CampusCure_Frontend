@@ -350,6 +350,27 @@ export interface SuperAdminSettings {
   doubtSubjects: string[];
 }
 
+export interface AuditLogEntry {
+  id: string;
+  actorType: string;
+  actorId: string | null;
+  actorRole: string | null;
+  actorLabel: string | null;
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  summary: string;
+  metadata: unknown;
+  createdAt: string;
+}
+
+export interface AuditLogPage {
+  entries: AuditLogEntry[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 const apiError = (e: unknown, fallback: string): Error => {
   const msg =
     e &&
@@ -365,6 +386,21 @@ export const getSuperAdminStats = async (): Promise<SuperAdminStats> => {
     return response.data;
   } catch (e) {
     throw apiError(e, "Failed to fetch super admin stats");
+  }
+};
+
+export const getAuditLog = async (filters: {
+  search?: string;
+  page: number;
+  pageSize: number;
+}): Promise<AuditLogPage> => {
+  try {
+    const response = await api.get<AuditLogPage>("/admin/audit-log", {
+      params: filters,
+    });
+    return response.data;
+  } catch (error) {
+    throw apiError(error, "Failed to fetch audit log");
   }
 };
 

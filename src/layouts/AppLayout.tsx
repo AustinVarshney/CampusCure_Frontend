@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/popover";
 import { UserRole } from "@/types";
 import {
+  AuditOutlined,
   BellOutlined,
   BookOutlined,
   CheckCircleOutlined,
@@ -253,6 +254,11 @@ const getNavGroups = (role: UserRole, unreadMessages = 0): NavGroup[] => {
             key: "/superadmin/admins",
             icon: <SafetyCertificateOutlined />,
             label: "Admin Management",
+          },
+          {
+            key: "/superadmin/audit-log",
+            icon: <AuditOutlined />,
+            label: "Audit Log",
           },
           {
             key: "/superadmin/settings",

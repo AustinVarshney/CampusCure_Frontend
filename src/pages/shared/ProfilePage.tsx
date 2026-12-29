@@ -40,6 +40,7 @@ import { COMPLAINT_CATEGORIES, CATEGORY_LABEL } from '@/lib/complaintCategories'
 import { motion } from 'framer-motion';
 import { Phone } from 'lucide-react';
 import { TwoFactorCard } from '@/components/security/TwoFactorCard';
+import { EmailNotificationPreferencesCard } from '@/components/security/EmailNotificationPreferencesCard';
 import { PushNotificationsCard } from '@/components/security/PushNotificationsCard';
 import { TelegramCard } from '@/components/security/TelegramCard';
 import { PrivacyControlsCard } from '@/components/security/PrivacyControlsCard';
@@ -823,6 +824,9 @@ const ProfilePage = () => {
 
         {/* CC-64: caller-owned consent, export, and erasure controls. */}
         <PrivacyControlsCard onErased={() => logout({ accountErased: true })} />
+
+        {/* CC-06: account-wide email preference; in-app notifications remain enabled. */}
+        <EmailNotificationPreferencesCard />
 
         {/* CC-41: per-device browser notifications. */}
         <PushNotificationsCard />

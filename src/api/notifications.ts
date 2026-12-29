@@ -15,6 +15,16 @@
  */
 import { api } from "./auth";
 
+export const setEmailNotificationPreference = async (
+  enabled: boolean,
+): Promise<boolean> => {
+  const response = await api.patch<{ emailNotifications: boolean }>(
+    "/notifications/email-preference",
+    { enabled },
+  );
+  return response.data.emailNotifications;
+};
+
 export interface Notification {
   id: string;
   type:
