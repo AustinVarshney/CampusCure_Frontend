@@ -148,10 +148,18 @@ export const PostBody = ({
   className?: string;
 }) => {
   const segments = useMemo(() => splitCodeBlocks(content), [content]);
+  const normalizedMath = useMemo(
+    () => normalizeEscapedMathSpans(content),
+    [content],
+  );
+  const hasStoredMath =
+    format === "HTML"
+    || containsMath(normalizedMath)
+    || /&lt;span\b[^&]*class=["']?math-(?:inline|block)/i.test(content);
 
   // Branching on the stored format, never on the content: "does it start with
   // <" is wrong for anyone who legitimately types one.
-  if (format === "HTML") {
+  if (hasStoredMath) {
     return <RichBody html={content} className={className} />;
   }
 

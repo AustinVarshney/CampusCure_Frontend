@@ -1,6 +1,7 @@
 import { getAdminProfile, updateAdminProfile } from '@/api/admin';
 import { deleteFaceDescriptor } from '@/api/auth';
 import { getFacultyProfile, updateFacultyProfile } from '@/api/faculty';
+import { getStaffProfile, updateStaffProfile } from '@/api/staff';
 import { getStudentProfile, updateStudentProfile } from '@/api/student';
 import FaceRegister from '@/components/FaceRegister';
 import PageTransition from '@/components/animated/PageTransition';
@@ -33,7 +34,6 @@ import {
   Input,
   message,
   Select as AntSelect,
-  Switch,
   Tag,
 } from 'antd';
 import { COMPLAINT_CATEGORIES, CATEGORY_LABEL } from '@/lib/complaintCategories';
@@ -117,8 +117,9 @@ const ProfilePage = () => {
   const editingRef = useRef(editing);
   const isStudent = user?.role === 'STUDENT';
   const isFaculty = user?.role === 'FACULTY';
+  const isStaff = user?.role === 'STAFF';
   const isAdmin = user?.role === 'ADMIN';
-  const canEditProfile = isStudent || isFaculty || isAdmin;
+  const canEditProfile = isStudent || isFaculty || isStaff || isAdmin;
   const hasFaceRegistered = faceRegisteredOverride ?? user?.hasFaceRegistered;
 
   const [form, setForm] = useState<ProfileForm>(emptyForm);
@@ -206,12 +207,28 @@ const ProfilePage = () => {
           directoryOptIn: Boolean(profile?.directoryOptIn ?? false),
         });
       }
+
+      if (isStaff) {
+        const profile = await getStaffProfile();
+        setForm({
+          ...emptyForm,
+          phoneNumber: profile?.phoneNumber ? String(profile.phoneNumber) : '',
+          address: profile?.address ?? '',
+          department: profile?.department ?? '',
+          branch: profile?.branch ?? '',
+          staffRole: profile?.staffRole ?? '',
+          handlesCategories: Array.isArray(profile?.handlesCategories)
+            ? profile.handlesCategories
+            : [],
+          directoryOptIn: Boolean(profile?.directoryOptIn ?? false),
+        });
+      }
     } catch {
       message.error('Failed to load profile details');
     } finally {
       setLoadingProfile(false);
     }
-  }, [canEditProfile, isAdmin, isFaculty, isStudent, user]);
+  }, [canEditProfile, isAdmin, isFaculty, isStaff, isStudent, user]);
 
   useEffect(() => {
     void loadProfile();
@@ -300,6 +317,16 @@ const ProfilePage = () => {
         };
 
         await updateFacultyProfile(payload);
+      } else if (isStaff) {
+        await updateStaffProfile({
+          department: form.department.trim(),
+          branch: form.branch.trim(),
+          phoneNumber,
+          address: form.address.trim(),
+          staffRole: form.staffRole.trim(),
+          handlesCategories: form.handlesCategories,
+          directoryOptIn: form.directoryOptIn,
+        });
       } else if (isAdmin) {
         if (!form.name.trim()) {
           message.error('Name is required');
@@ -468,6 +495,14 @@ const ProfilePage = () => {
                 <p className="text-sm text-foreground font-medium">{renderValue(form.department, '—', 'w-36')}</p>
               )}
             </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">
+                {isStudent ? 'Student ID' : isFaculty ? 'Faculty ID' : isStaff ? 'Staff ID' : 'User ID'}
+              </label>
+              <p className="text-sm text-foreground font-mono font-medium">
+                {showFieldSkeleton ? <Skeleton className="h-4 w-28" /> : user.userID}
+              </p>
+            </div>
           </div>
           </>
           )}
@@ -518,6 +553,34 @@ const ProfilePage = () => {
                     <p className="text-sm text-foreground font-medium">{renderValue(form.guardianPhoneNumber, '—', 'w-32')}</p>
                   )}
                 </div>
+              </div>
+            </>
+          )}
+
+          {/* Staff-specific fields */}
+          {isStaff && (
+            <>
+              <Divider className="my-2" />
+              <h2 className="text-lg font-semibold text-foreground">Staff Details</h2>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">Role / Job Title</label>
+                {editing ? (
+                  <Input size="large" placeholder="Electrician, Plumber, Lab Assistant…" value={form.staffRole} onChange={(e) => update('staffRole', e.target.value)} className="rounded-xl" maxLength={80} />
+                ) : (
+                  <p className="text-sm text-foreground font-medium">{renderValue(form.staffRole, '—', 'w-40')}</p>
+                )}
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">Complaints you handle</label>
+                {editing ? (
+                  <>
+                    <AntSelect mode="multiple" size="large" className="w-full" placeholder="Select the kinds of problem you fix" value={form.handlesCategories} onChange={(v) => update('handlesCategories', v)}
+                      options={COMPLAINT_CATEGORIES.map((c) => ({ label: CATEGORY_LABEL[c], value: c }))} />
+                    <p className="text-xs text-muted-foreground mt-1">Admins will see your profile first for matching complaints.</p>
+                  </>
+                ) : (
+                  <p className="text-sm text-foreground font-medium">{form.handlesCategories.length ? form.handlesCategories.map((c) => CATEGORY_LABEL[c] ?? c).join(', ') : '—'}</p>
+                )}
               </div>
             </>
           )}
@@ -594,34 +657,6 @@ const ProfilePage = () => {
                 )}
               </div>
 
-              {/* CC-27: consent. Off unless the person turns it on - the
-                  difference between a staff directory and the student
-                  people-finder the roadmap cut as a harassment vector. */}
-              <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">
-                  Staff directory
-                </label>
-                {editing ? (
-                  <>
-                    <Switch
-                      checked={form.directoryOptIn}
-                      onChange={(v) => update('directoryOptIn', v)}
-                    />
-                    <span className="ml-2 text-sm text-foreground">
-                      List me in the staff directory
-                    </span>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Shares your name, department, role and contact details
-                      with everyone at the institution. Your home address is
-                      never shown. Off by default.
-                    </p>
-                  </>
-                ) : (
-                  <Tag color={form.directoryOptIn ? 'green' : 'default'}>
-                    {form.directoryOptIn ? 'Listed' : 'Not listed'}
-                  </Tag>
-                )}
-              </div>
             </>
           )}
 

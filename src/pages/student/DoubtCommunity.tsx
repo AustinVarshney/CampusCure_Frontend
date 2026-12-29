@@ -101,6 +101,7 @@ const DoubtCommunity = () => {
   const [doubtSubjects, setDoubtSubjects] = useState<string[]>(fallbackDoubtSubjects);
   const [subjectsLoading, setSubjectsLoading] = useState(true);
   const [similarDoubts, setSimilarDoubts] = useState<SimilarDoubtSuggestion[]>([]);
+  const [similarSearching, setSimilarSearching] = useState(false);
   const [commonWindow, setCommonWindow] = useState<CommonDoubtsWindow>('all');
   const [commonTopics, setCommonTopics] = useState<CommonDoubtTopic[]>([]);
   const [commonLoading, setCommonLoading] = useState(false);
@@ -150,17 +151,21 @@ const DoubtCommunity = () => {
   useEffect(() => {
     if (!askModal) {
       setSimilarDoubts([]);
+      setSimilarSearching(false);
       return;
     }
 
     const query = `${newDoubt.title} ${newDoubt.description}`.trim();
     if (query.length < 8) {
       setSimilarDoubts([]);
+      setSimilarSearching(false);
       return;
     }
 
     let cancelled = false;
     const controller = new AbortController();
+    setSimilarDoubts([]);
+    setSimilarSearching(true);
 
     const timer = window.setTimeout(async () => {
       try {
@@ -180,6 +185,10 @@ const DoubtCommunity = () => {
         // Includes the abort case, where there is nothing to report.
         if (!cancelled) {
           setSimilarDoubts([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setSimilarSearching(false);
         }
       }
     }, SUGGESTION_DEBOUNCE_MS);
@@ -325,6 +334,7 @@ const DoubtCommunity = () => {
       setDoubtUploaderKey((k) => k + 1);
       setTranscription(null);
       setSimilarDoubts([]);
+      setSimilarSearching(false);
       setFormErrors({});
       setAskModal(false);
       fetchDoubts(); // Refresh the list
@@ -698,10 +708,65 @@ const DoubtCommunity = () => {
         >
           <div className="ask-doubt-scroll-area max-h-[calc(100vh-190px)] overflow-y-auto overscroll-contain pb-3 pr-1 sm:pr-2 space-y-4 sm:space-y-5">
             <div>
+              <label className="text-sm font-medium">Screenshots or notes (optional)</label>
+              <AttachmentUploader
+                key={doubtUploaderKey}
+                entityType="DOUBT"
+                onChange={setDoubtFiles}
+                disabled={submitting}
+              />
+
+              {/* CC-50. Offered only once something is uploaded, because it
+                  operates on the uploaded image rather than on a local file. */}
+              {doubtFiles.length > 0 && (
+                <div className="mt-2">
+                  <Button
+                    size="small"
+                    onClick={handleReadFromImage}
+                    loading={readingImage}
+                    disabled={submitting}
+                  >
+                    Read my question from the image
+                  </Button>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Works on JPG, PNG and WebP photos of a written question.
+                  </p>
+                </div>
+              )}
+
+              {transcription && (
+                <Alert
+                  className="mt-2"
+                  type="info"
+                  showIcon
+                  message="Filled in from your image"
+                  description={
+                    `Read by ${transcription.model}. Check every number and symbol ` +
+                    `before posting - a transcription can be confidently wrong, and ` +
+                    `your original image stays attached either way.`
+                  }
+                />
+              )}
+            </div>
+
+            <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Title *</label>
               <Input placeholder="What's your question? (min 10 chars)" value={newDoubt.title} onChange={(e) => updateField('title', e.target.value)} status={formErrors.title ? 'error' : undefined} maxLength={200} />
               {formErrors.title && <p className="text-xs text-destructive mt-1">{formErrors.title}</p>}
             </div>
+            {similarSearching && (
+              <div
+                className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"
+                role="status"
+                aria-live="polite"
+              >
+                <span
+                  className="h-4 w-4 shrink-0 rounded-full border-2 border-primary/25 border-t-primary animate-spin"
+                  aria-hidden="true"
+                />
+                <span>Searching semantically for similar doubts…</span>
+              </div>
+            )}
             {similarDoubts.length > 0 && (
               <div className="rounded-lg border border-dashed border-blue-300/70 bg-accent/40 p-3 sm:p-4 mt-8">
                 <p className="text-xs font-semibold text-primary">Similar doubts found</p>
@@ -802,47 +867,6 @@ const DoubtCommunity = () => {
               />
             </div>
 
-            <div>
-              <label className="text-sm font-medium">Screenshots or notes (optional)</label>
-              <AttachmentUploader
-                key={doubtUploaderKey}
-                entityType="DOUBT"
-                onChange={setDoubtFiles}
-                disabled={submitting}
-              />
-
-              {/* CC-50. Offered only once something is uploaded, because it
-                  operates on the uploaded image rather than on a local file. */}
-              {doubtFiles.length > 0 && (
-                <div className="mt-2">
-                  <Button
-                    size="small"
-                    onClick={handleReadFromImage}
-                    loading={readingImage}
-                    disabled={submitting}
-                  >
-                    Read my question from the image
-                  </Button>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Works on JPG, PNG and WebP photos of a written question.
-                  </p>
-                </div>
-              )}
-
-              {transcription && (
-                <Alert
-                  className="mt-2"
-                  type="info"
-                  showIcon
-                  message="Filled in from your image"
-                  description={
-                    `Read by ${transcription.model}. Check every number and symbol ` +
-                    `before posting - a transcription can be confidently wrong, and ` +
-                    `your original image stays attached either way.`
-                  }
-                />
-              )}
-            </div>
           </div>
         </Modal>
       </PageShell>

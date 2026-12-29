@@ -33,6 +33,7 @@ const benefits = [
 const roleOptions: { label: string; value: UserRole }[] = [
   { label: 'Student', value: 'STUDENT' },
   { label: 'Faculty', value: 'FACULTY' },
+  { label: 'Staff', value: 'STAFF' },
   // { label: 'Admin', value: 'ADMIN' },
   // { label: 'Super Admin', value: 'SUPER_ADMIN' },
 ];
@@ -54,6 +55,7 @@ const RegisterPage = () => {
     department: '',
     studentId: '',
     facultyId: '',
+    staffId: '',
     adminId: '',
     superAdminId: '',
   });
@@ -77,12 +79,20 @@ const RegisterPage = () => {
         toast.error('Please select a role');
         return;
       }
+      if (!userData.department.trim()) {
+        toast.error('Please select your department');
+        return;
+      }
       if (role === 'STUDENT' && !userData.studentId.trim()) {
         toast.error('Please enter your Student ID');
         return;
       }
       if (role === 'FACULTY' && !userData.facultyId.trim()) {
         toast.error('Please enter your Faculty ID');
+        return;
+      }
+      if (role === 'STAFF' && !userData.staffId.trim()) {
+        toast.error('Please enter your Staff ID');
         return;
       }
       if (role === 'ADMIN' && !userData.adminId.trim()) {
@@ -100,12 +110,21 @@ const RegisterPage = () => {
           ? userData.studentId
           : role === 'FACULTY'
             ? userData.facultyId
-            : role === 'ADMIN'
-              ? userData.adminId
-              : userData.superAdminId;
-      const user = await registerUser(userData.fullName, userData.email, userData.password, role, userID);
+                : role === 'STAFF'
+                  ? userData.staffId
+                  : role === 'ADMIN'
+                    ? userData.adminId
+                    : userData.superAdminId;
+      const user = await registerUser(
+        userData.fullName,
+        userData.email,
+        userData.password,
+        role,
+        userID,
+        userData.department,
+      );
       void user;
-      toast.success('Account created! Set up face login or skip to proceed.');
+      toast.success('Account created!');
 
       try {
         const loginResponse = await loginUser(userData.email, userData.password);
@@ -279,7 +298,7 @@ const RegisterPage = () => {
               className="overflow-hidden"
             >
               <div className="space-y-4 rounded-3xl border border-border bg-surface p-4">
-                {(role === 'STUDENT' || role === 'FACULTY' || role === 'ADMIN') && (
+                {(role === 'STUDENT' || role === 'FACULTY' || role === 'STAFF' || role === 'ADMIN') && (
                   <div className="space-y-2">
                     <label className="cc-label" htmlFor="register-department">Department</label>
                     <Select
@@ -332,6 +351,20 @@ const RegisterPage = () => {
                       className="cc-field"
                       value={userData.facultyId}
                       onChange={(e) => setUserData({ ...userData, facultyId: e.target.value })}
+                    />
+                  </motion.div>
+                )}
+
+                {role === 'STAFF' && (
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.08 }} className="space-y-2">
+                    <label className="cc-label">Staff ID</label>
+                    <Input
+                      size="large"
+                      prefix={<IdcardOutlined className="text-muted-foreground" />}
+                      placeholder="Enter your staff ID"
+                      className="cc-field"
+                      value={userData.staffId}
+                      onChange={(e) => setUserData({ ...userData, staffId: e.target.value })}
                     />
                   </motion.div>
                 )}

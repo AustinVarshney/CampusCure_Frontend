@@ -25,6 +25,7 @@ const LoginPage = lazy(() => import("@/pages/auth/LoginPage"));
 const RegisterPage = lazy(() => import("@/pages/auth/RegisterPage"));
 const FacultyComplaints = lazy(() => import("@/pages/faculty/FacultyComplaints"));
 const FacultyDashboard = lazy(() => import("@/pages/faculty/FacultyDashboard"));
+const StaffDashboard = lazy(() => import("@/pages/staff/StaffDashboard"));
 const FacultyDoubtDetail = lazy(() => import("@/pages/faculty/FacultyDoubtDetail"));
 const FacultyDoubts = lazy(() => import("@/pages/faculty/FacultyDoubts"));
 const MyPerformance = lazy(() => import("@/pages/faculty/MyPerformance"));
@@ -140,6 +141,15 @@ const App = () => (
               <Route path="/faculty/doubts/:id" element={<FacultyDoubtDetail />} />
               <Route path="/faculty/reputation" element={<ReputationPage />} />
               <Route path="/faculty/performance" element={<MyPerformance />} />
+            </Route>
+
+            {/* Staff Routes */}
+            <Route element={<ProtectedRoute allowedRoles={['STAFF']}><AppLayout /></ProtectedRoute>}>
+              <Route path="/staff/dashboard" element={<StaffDashboard />} />
+              <Route path="/staff/complaints" element={<FacultyComplaints />} />
+              <Route path="/staff/profile" element={<ProfilePage />} />
+              <Route path="/staff/directory" element={<StaffDirectory />} />
+              <Route path="/staff/messages" element={<MessagesPage />} />
             </Route>
 
             {/* Admin Routes */}

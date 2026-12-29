@@ -1,4 +1,5 @@
 import { assignedComplaints, updateComplaintStatus } from '@/api/faculty';
+import { assignedStaffComplaints, updateStaffComplaintStatus } from '@/api/staff';
 import PageTransition from '@/components/animated/PageTransition';
 import { PageHeader, PageShell } from "@/components/app/PageShell";
 import { COMPLAINT_STATUS, badgeClass, dotClass } from "@/lib/statusStyles";
@@ -67,6 +68,17 @@ const FacultyComplaints = () => {
   const [resolutionFiles, setResolutionFiles] = useState<string[]>([]);
   const [uploaderKey, setUploaderKey] = useState(0);
   const pagination = useClientPagination(assigned);
+  const fetchAssigned = () => user?.role === 'STAFF'
+    ? assignedStaffComplaints()
+    : assignedComplaints();
+  const changeStatus = (
+    complaintId: string,
+    newStatus: "IN_PROGRESS" | "PENDING_CONFIRMATION",
+    note?: string,
+    attachmentIds?: string[],
+  ) => user?.role === 'STAFF'
+    ? updateStaffComplaintStatus(complaintId, newStatus, note, attachmentIds)
+    : updateComplaintStatus(complaintId, newStatus, note, attachmentIds);
 
   const closeResolveModal = () => {
     setResolving(null);
@@ -124,10 +136,10 @@ const FacultyComplaints = () => {
 
     setUpdatingId(complaintId);
     try {
-      await updateComplaintStatus(complaintId, newStatus, note, attachmentIds);
+      await changeStatus(complaintId, newStatus, note, attachmentIds);
 
       // Refresh from server so status/timestamps stay consistent.
-      const refreshed = await assignedComplaints();
+      const refreshed = await fetchAssigned();
       setAssigned(refreshed);
 
       // Keep side panel in sync if open.
@@ -141,7 +153,7 @@ const FacultyComplaints = () => {
       console.error('Error updating status:', error);
       const errorMsg = error instanceof Error ? error.message : 'Failed to update status';
       if (errorMsg.toLowerCase().includes('assigned to another faculty')) {
-        const refreshed = await assignedComplaints();
+        const refreshed = await fetchAssigned();
         setAssigned(refreshed);
         setSelectedComplaint(null);
       }
@@ -156,7 +168,7 @@ const FacultyComplaints = () => {
     const fetchComplaints = async () => {
       try {
         setLoading(true);
-        const result = await assignedComplaints();
+        const result = await fetchAssigned();
       setAssigned(result);
       } catch (e: unknown) {
         console.error("Error fetching assigned complaints:", e);

@@ -1089,6 +1089,70 @@
     border-color: hsl(var(--border) / 0.6);
   }
 
+  .cc-doubt-card {
+    border-color: hsl(var(--border));
+    background: hsl(var(--card));
+  }
+
+  .cc-doubt-card:hover {
+    border-color: hsl(var(--primary) / 0.32);
+    background: hsl(var(--accent) / 0.35);
+  }
+
+  .cc-list-row {
+    border-color: hsl(var(--border));
+    background: hsl(var(--surface));
+  }
+
+  .cc-list-row:hover {
+    border-color: hsl(var(--primary) / 0.32);
+    background: hsl(var(--accent) / 0.35);
+  }
+
+  .cc-doubt-metric {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    padding: 0.1875rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.25rem;
+  }
+
+  .cc-doubt-metric--votes {
+    border-color: hsl(33 85% 82%);
+    background: hsl(33 92% 94%);
+    color: hsl(33 92% 28%);
+  }
+
+  .cc-doubt-metric--answers {
+    border-color: hsl(196 70% 82%);
+    background: hsl(196 78% 94%);
+    color: hsl(196 92% 28%);
+  }
+
+  .dark .cc-doubt-card {
+    background: hsl(var(--muted));
+  }
+
+  .dark .cc-doubt-card:hover {
+    background: hsl(var(--accent));
+  }
+
+  .dark .cc-doubt-metric--votes {
+    border-color: hsl(33 70% 38%);
+    background: hsl(33 52% 19%);
+    color: hsl(33 92% 78%);
+  }
+
+  .dark .cc-doubt-metric--answers {
+    border-color: hsl(196 55% 38%);
+    background: hsl(196 52% 19%);
+    color: hsl(196 82% 78%);
+  }
+
   .dashboard-stat-icon {
     display: inline-flex;
     height: 2.75rem;
@@ -1458,6 +1522,17 @@
   color: inherit;
   /* Code must scroll, never wrap - in Python indentation is syntax. */
   white-space: pre;
+  tab-size: 2;
+  caret-color: hsl(var(--foreground));
+}
+
+.cc23-prose pre {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  tab-size: 2;
+  caret-color: hsl(var(--foreground));
+  box-shadow: inset 0 1px 0 hsl(var(--border));
 }
 
 /* Placeholder for the empty editor. */

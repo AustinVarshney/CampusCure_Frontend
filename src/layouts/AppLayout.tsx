@@ -205,6 +205,35 @@ const getNavGroups = (role: UserRole, unreadMessages = 0): NavGroup[] => {
       },
     ];
 
+  if (role === "STAFF")
+    return [
+      {
+        title: "Overview",
+        items: [
+          {
+            key: "/staff/dashboard",
+            icon: <DashboardOutlined />,
+            label: "Dashboard",
+          },
+        ],
+      },
+      {
+        title: "Complaints",
+        items: [
+          {
+            key: "/staff/complaints",
+            icon: <UnorderedListOutlined />,
+            label: "My Complaints",
+          },
+          {
+            key: "/staff/directory",
+            icon: <TeamOutlined />,
+            label: "Staff Directory",
+          },
+        ],
+      },
+    ];
+
   if (role === "SUPER_ADMIN")
     return [
       {
@@ -491,9 +520,11 @@ const AppLayout = () => {
       ? "/student/profile"
       : user.role === "FACULTY"
         ? "/faculty/profile"
-        : user.role === "ADMIN" || user.role === "SUPER_ADMIN"
-          ? "/admin/profile"
-          : null;
+        : user.role === "STAFF"
+          ? "/staff/profile"
+          : user.role === "ADMIN" || user.role === "SUPER_ADMIN"
+            ? "/admin/profile"
+            : null;
 
   const visibleNotifications = showAllNotifications
     ? notifications

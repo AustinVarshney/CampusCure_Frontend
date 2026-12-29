@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import {
   hasCodeBlock,
+  htmlToPlainText,
   resolveLanguage,
   splitCodeBlocks,
   stripCodeBlocks,
@@ -183,5 +184,25 @@ describe("stripCodeBlocks", () => {
 
   it("leaves a fence-free post untouched", () => {
     expect(stripCodeBlocks("plain question")).toBe("plain question");
+  });
+});
+
+describe("htmlToPlainText", () => {
+  it("removes rich-text tags and preserves readable paragraphs", () => {
+    expect(
+      htmlToPlainText('<p>First line</p><p>Second <strong>line</strong></p>'),
+    ).toBe("First line\nSecond line");
+  });
+
+  it("shows a fraction in a readable card preview", () => {
+    expect(
+      htmlToPlainText('<p>Solve <span class="math-inline">\\frac{5}{7}</span></p>'),
+    ).toBe("Solve 5 / 7");
+  });
+
+  it("does not leak inline image markup into previews", () => {
+    expect(
+      htmlToPlainText('<p>Diagram <img data-attachment-id="test" alt="diagram"></p>'),
+    ).toBe("Diagram");
   });
 });

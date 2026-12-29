@@ -1,10 +1,9 @@
 import { getComplaints, getDoubts, getStudentProfile } from '@/api/student';
 import PageTransition from '@/components/animated/PageTransition';
-import { COMPLAINT_STATUS, badgeClass, dotClass } from "@/lib/statusStyles";
+import { COMPLAINT_STATUS, DOUBT_STATUS, badgeClass, dotClass, priorityMeta } from "@/lib/statusStyles";
 import { useAuth } from '@/context/AuthContext';
 import { Complaint, Doubt } from '@/types';
 import { ArrowRightOutlined, CheckCircleOutlined, ClockCircleOutlined, CommentOutlined, EyeOutlined, ExclamationCircleOutlined, FileTextOutlined, FireOutlined, LikeOutlined, QuestionCircleOutlined } from '@ant-design/icons';
-import { Tag } from 'antd';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -322,7 +321,7 @@ const StudentDashboard = () => {
                       whileHover={{ x: 3 }}
                       transition={{ duration: 0.15 }}
                       onClick={() => navigate('/student/complaints')}
-                      className="flex items-center justify-between p-3.5 rounded-xl border bg-muted/5 hover:border-brand-500/40 hover:bg-muted/30 cursor-pointer transition-all"
+                      className="cc-list-row flex items-center justify-between p-3.5 rounded-xl border cursor-pointer transition-all"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className={`shrink-0 ${dotClass(s.tone)}`} />
@@ -333,7 +332,7 @@ const StudentDashboard = () => {
                       </div>
                       <div className="flex items-center gap-2 shrink-0 ml-2">
                         {c.priority != null && (
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.priority >= 4 ? 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-400' : c.priority >= 3 ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-400' : 'bg-cyan-100 text-primary dark:bg-cyan-900/50 dark:text-primary'}`}>
+                          <span className={badgeClass(priorityMeta(c.priority).tone)}>
                             P{c.priority}
                           </span>
                         )}
@@ -413,19 +412,21 @@ const StudentDashboard = () => {
                 <motion.div
                   key={d.id}
                   whileHover={{ y: -2 }}
-                  className="p-4 rounded-xl border bg-muted/5 hover:border-violet-500/30 cursor-pointer transition"
+                  className="cc-doubt-card p-4 rounded-xl border cursor-pointer transition"
                   onClick={() => navigate(`/student/doubts/${d.id}`)}
                 >
                   <div className="flex items-center gap-2 mb-2">
-                    <Tag color="purple" className="text-xs">{d.subject}</Tag>
-                    <Tag color={d.status === 'RESOLVED' ? 'green' : d.status === 'ANSWERED' ? 'blue' : 'orange'} className="text-xs">{d.status}</Tag>
+                    <span className="cc-badge cc-tone-progress">{d.subject}</span>
+                    <span className={badgeClass(DOUBT_STATUS[d.status]?.tone ?? "neutral")}>
+                      {DOUBT_STATUS[d.status]?.label ?? d.status}
+                    </span>
                   </div>
                   <p className="text-sm font-medium text-foreground line-clamp-2">{d.title}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">
+                    <span className="cc-doubt-metric cc-doubt-metric--votes">
                       <LikeOutlined /> {d.upVoteCount}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-100 px-2 py-0.5 font-semibold text-sky-800">
+                    <span className="cc-doubt-metric cc-doubt-metric--answers">
                       <CommentOutlined /> {d.answerCount}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-semibold text-foreground">

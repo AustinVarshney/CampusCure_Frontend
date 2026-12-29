@@ -12,6 +12,7 @@ export const getRoleRedirect = (
   const map: Record<string, string> = {
     STUDENT: "/student/dashboard",
     FACULTY: "/faculty/dashboard",
+    STAFF: "/staff/dashboard",
   };
   return map[role] ?? "/";
 };
