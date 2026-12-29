@@ -3,7 +3,6 @@ import { deleteFaceDescriptor } from '@/api/auth';
 import { getFacultyProfile, updateFacultyProfile } from '@/api/faculty';
 import { getStaffProfile, updateStaffProfile } from '@/api/staff';
 import { getStudentProfile, updateStudentProfile } from '@/api/student';
-const FaceRegister = lazy(() => import('@/components/FaceRegister'));
 import PageTransition from '@/components/animated/PageTransition';
 import { Badge } from "@/components/app/PageShell";
 import { APPROVAL_STATUS, ROLE_LABEL } from "@/lib/statusStyles";
@@ -55,6 +54,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+
+const FaceRegister = lazy(() => import('@/components/FaceRegister'));
 
 type ProfileForm = {
   name: string;
