@@ -1,6 +1,5 @@
 import { loginUser, registerUser, storeTokens, clearTokens } from '@/api/auth';
 import AuthSplitLayout from '@/components/auth/AuthSplitLayout';
-const FaceRegister = lazy(() => import('@/components/FaceRegister'));
 import {
   Select,
   SelectContent,
@@ -15,6 +14,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+
+const FaceRegister = lazy(() => import('@/components/FaceRegister'));
 
 const benefits = [
   {
