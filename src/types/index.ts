@@ -1,4 +1,4 @@
-export type UserRole = "STUDENT" | "FACULTY" | "ADMIN" | "SUPER_ADMIN";
+export type UserRole = "STUDENT" | "FACULTY" | "STAFF" | "ADMIN" | "SUPER_ADMIN";
 
 export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
 

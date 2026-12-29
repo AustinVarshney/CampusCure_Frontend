@@ -27,6 +27,7 @@ import { useClientPagination } from '@/hooks/useClientPagination';
 const ROLE_STYLES: Record<string, { bg: string; text: string }> = {
   STUDENT: { bg: 'bg-cyan-100 dark:bg-cyan-900/40',   text: 'text-primary dark:text-primary' },
   FACULTY: { bg: 'bg-green-100 dark:bg-green-900/40', text: 'text-green-700 dark:text-green-300' },
+  STAFF: { bg: 'bg-amber-100 dark:bg-amber-900/40', text: 'text-amber-700 dark:text-amber-300' },
   ADMIN:   { bg: 'bg-violet-100 dark:bg-violet-900/40', text: 'text-violet-700 dark:text-violet-300' },
 };
 const APPROVAL_STYLES: Record<string, { bg: string; text: string }> = {
@@ -138,7 +139,7 @@ const AdminUsers = () => {
   });
   const pagination = useClientPagination(filtered, `${search}:${roleFilter ?? ''}`);
 
-  const roleCounts = ['STUDENT', 'FACULTY', 'ADMIN'].reduce((acc, r) => {
+  const roleCounts = ['STUDENT', 'FACULTY', 'STAFF', 'ADMIN'].reduce((acc, r) => {
     acc[r] = visibleUsers.filter((u) => u.role === r).length;
     return acc;
   }, {} as Record<string, number>);
@@ -164,7 +165,7 @@ const AdminUsers = () => {
             >
               All ({visibleUsers.length})
             </button>
-            {['STUDENT', 'FACULTY', 'ADMIN'].map((role) => {
+            {['STUDENT', 'FACULTY', 'STAFF', 'ADMIN'].map((role) => {
               const rs = ROLE_STYLES[role] ?? ROLE_STYLES.STUDENT;
               const active = roleFilter === role;
               return (

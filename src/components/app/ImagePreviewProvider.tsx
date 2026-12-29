@@ -66,7 +66,8 @@ const ImagePreviewProvider = ({ children }: { children: ReactNode }) => {
       >
         <DialogContent
           data-image-preview-dialog
-          className="max-h-[96vh] w-fit max-w-[96vw] overflow-visible border-0 bg-transparent p-0 shadow-none [&>button]:right-2 [&>button]:top-2 [&>button]:z-10 [&>button]:rounded-full [&>button]:bg-black/60 [&>button]:p-2 [&>button]:text-white [&>button]:opacity-100 [&>button]:hover:bg-black/80 [&>button]:hover:text-white"
+          overlayClassName="z-[2100]"
+          className="z-[2101] max-h-[96vh] w-fit max-w-[96vw] overflow-visible border-0 bg-transparent p-0 shadow-none [&>button]:right-2 [&>button]:top-2 [&>button]:z-10 [&>button]:rounded-full [&>button]:bg-black/60 [&>button]:p-2 [&>button]:text-white [&>button]:opacity-100 [&>button]:hover:bg-black/80 [&>button]:hover:text-white"
         >
           {preview && (
             <>

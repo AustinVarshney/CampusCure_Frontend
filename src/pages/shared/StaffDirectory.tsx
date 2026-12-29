@@ -5,10 +5,8 @@
  * with a flooded bathroom can find the plumber rather than filing a complaint
  * and waiting to see where it is routed.
  *
- * Only staff who opted in appear at all. Someone who has not is absent, not
- * listed with their details hidden — listing them would still confirm they
- * work here and in which department, which is more than they agreed to share.
- * Home addresses are never returned by the API, let alone rendered.
+ * All approved, active faculty and staff appear automatically. A manual
+ * opt-in is no longer required. Home addresses are never returned or rendered.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Empty, Input, Segmented, Select, Tag, message } from 'antd';
@@ -23,6 +21,12 @@ import { filterStaffDirectory } from '@/lib/staffDirectoryFilters';
 import { useClientPagination } from '@/hooks/useClientPagination';
 
 type TeachingFilter = 'all' | 'teaching' | 'support';
+
+const toWhatsAppNumber = (phoneNumber: string) => {
+  const digits = phoneNumber.replace(/\D/g, '');
+  if (!digits) return null;
+  return digits.length === 10 ? `91${digits}` : digits;
+};
 
 const StaffDirectory = () => {
   const [staff, setStaff] = useState<StaffDirectoryEntry[]>([]);
@@ -73,7 +77,7 @@ const StaffDirectory = () => {
       <PageShell>
         <PageHeader
           title="Staff directory"
-          description="Teaching and support staff who have chosen to be listed."
+          description="Teaching and support staff across the institution."
           icon={<TeamOutlined />}
         />
 
@@ -119,7 +123,7 @@ const StaffDirectory = () => {
           <Empty
             description={
               staff.length === 0
-                ? 'No staff have listed themselves yet. Staff can opt in from their profile.'
+                ? 'No approved, active faculty or staff are available.'
                 : 'Nobody matches that search.'
             }
           />
@@ -166,12 +170,24 @@ const StaffDirectory = () => {
                   {/* Absent rather than blank when unset: the API returns null
                       for the "Not Set" placeholder registration writes. */}
                   {person.phoneNumber && (
-                    <a
-                      href={`tel:${person.phoneNumber}`}
-                      className="block text-muted-foreground hover:underline"
-                    >
-                      {person.phoneNumber}
-                    </a>
+                    <>
+                      <a
+                        href={`tel:${person.phoneNumber}`}
+                        className="block text-muted-foreground hover:underline"
+                      >
+                        {person.phoneNumber}
+                      </a>
+                      {toWhatsAppNumber(person.phoneNumber) && (
+                        <a
+                          href={`https://wa.me/${toWhatsAppNumber(person.phoneNumber)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-2 inline-flex items-center rounded-md bg-[#25D366] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1fbf5b]"
+                        >
+                          Chat on WhatsApp
+                        </a>
+                      )}
+                    </>
                   )}
                 </div>
               </div>

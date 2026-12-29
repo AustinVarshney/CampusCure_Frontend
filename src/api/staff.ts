@@ -5,11 +5,46 @@
  * flooded bathroom can find the plumber rather than filing a complaint and
  * waiting for it to be routed.
  *
- * Only staff who opted in appear. Someone who has not is ABSENT, not listed
- * with their contact hidden — listing them would still confirm they work here
- * and in which department, which is more than they agreed to.
+ * Every approved, active faculty and staff member is included automatically.
  */
 import { api } from "./auth";
+import { Complaint } from "@/types";
+
+export const getStaffProfile = async () => {
+  const { data } = await api.get("/staff/me");
+  return data.profile;
+};
+
+export const updateStaffProfile = async (profile: {
+  department?: string;
+  branch?: string;
+  phoneNumber?: string;
+  address?: string;
+  staffRole?: string;
+  handlesCategories?: string[];
+  directoryOptIn?: boolean;
+}) => {
+  const { data } = await api.put("/staff/me", profile);
+  return data.profile;
+};
+
+export const assignedStaffComplaints = async (): Promise<Complaint[]> => {
+  const { data } = await api.get("/staff/complaints");
+  return data.complaints;
+};
+
+export const updateStaffComplaintStatus = async (
+  complaintId: string,
+  status: "IN_PROGRESS" | "PENDING_CONFIRMATION",
+  resolutionNote?: string,
+  resolutionAttachmentIds?: string[],
+) => {
+  const { data } = await api.put(
+    `/staff/complaints/${complaintId}/status`,
+    { status, resolutionNote, resolutionAttachmentIds },
+  );
+  return data;
+};
 
 export interface StaffDirectoryEntry {
   id: string;

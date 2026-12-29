@@ -72,6 +72,7 @@ export const APPROVAL_STATUS: Record<ApprovalStatus, Meta> = {
 export const ROLE_LABEL: Record<string, string> = {
   STUDENT: "Student",
   FACULTY: "Faculty",
+  STAFF: "Staff",
   ADMIN: "Administrator",
   SUPER_ADMIN: "Super Admin",
 };

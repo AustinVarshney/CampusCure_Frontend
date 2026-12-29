@@ -175,6 +175,7 @@ export const registerUser = async (
   password: string,
   role: string,
   userID: string,
+  department?: string,
 ) => {
   try {
     const response = await api.post("/auth/register", {
@@ -183,6 +184,7 @@ export const registerUser = async (
       password,
       role,
       userID,
+      department,
     });
     return response.data;
   } catch (error: unknown) {

@@ -10,11 +10,69 @@
  * not download a maths typesetter.
  */
 
+import "katex/dist/katex.min.css";
+import katex from "katex";
+
 export const MATH_SELECTOR = ".math-inline, .math-block";
 
 /** True when a post carries math. Mirrors hasMath() on the server. */
 export const containsMath = (html: string): boolean =>
-  /class="math-(inline|block)"/.test(html);
+  /class=["'][^"']*\bmath-(?:inline|block)\b[^"']*["']/.test(html);
+
+export type MathExpressionKind =
+  | "fraction"
+  | "summation"
+  | "integral"
+  | "square-root"
+  | "power"
+  | "custom";
+
+export interface MathExpressionFields {
+  numerator: string;
+  denominator: string;
+  lowerLimit: string;
+  upperLimit: string;
+  expression: string;
+  variable: string;
+  customLatex: string;
+}
+
+export const buildMathLatex = (
+  kind: MathExpressionKind,
+  fields: MathExpressionFields,
+): string => {
+  const clean = (value: string) => value.trim();
+  const fraction = (top: string, bottom: string) =>
+    `\\frac{${clean(top)}}{${clean(bottom)}}`;
+
+  switch (kind) {
+    case "fraction":
+      return fraction(fields.numerator, fields.denominator);
+    case "summation":
+      return `\\sum_{${clean(fields.variable) || "i"}=${clean(fields.lowerLimit) || "1"}}^{${clean(fields.upperLimit) || "n"}} ${clean(fields.expression)}`;
+    case "integral":
+      {
+        const lower = clean(fields.lowerLimit);
+        const upper = clean(fields.upperLimit);
+        const limits = lower || upper
+          ? `_{${lower}}^{${upper}}`
+          : "";
+        return `\\int${limits} ${clean(fields.expression)}\\,d${clean(fields.variable) || "x"}`;
+      }
+    case "square-root":
+      return `\\sqrt{${clean(fields.expression)}}`;
+    case "power":
+      {
+        const base = clean(fields.expression);
+        const baseLatex = /^[a-zA-Z0-9]+$/.test(base) || /^\\[a-zA-Z]+$/.test(base)
+          ? base
+          : `\\left(${base}\\right)`;
+        return `${baseLatex}^{${clean(fields.upperLimit)}}`;
+      }
+    case "custom":
+      return clean(fields.customLatex);
+  }
+};
 
 const escapeHtmlText = (text: string): string =>
   text
@@ -71,9 +129,11 @@ export const normalizeEscapedMathSpans = (html: string): string => {
   );
 };
 
-let katexPromise: Promise<typeof import("katex")> | null = null;
-
-const loadKatex = () => (katexPromise ??= import("katex"));
+export const normalizeLatexSource = (source: string): string =>
+  decodeMathEntities(source)
+    .replace(/^\s*\$\$?/, "")
+    .replace(/\$\$?\s*$/, "")
+    .trim();
 
 /**
  * Replace every math span's LaTeX source with rendered KaTeX.
@@ -87,11 +147,8 @@ export const renderMathIn = async (root: HTMLElement): Promise<void> => {
   ).filter((span) => span.dataset.rendered !== "true");
 
   if (spans.length === 0) return;
-
-  const katex = (await loadKatex()).default;
-
   for (const span of spans) {
-    const latex = span.textContent ?? "";
+    const latex = normalizeLatexSource(span.textContent ?? "");
 
     try {
       katex.render(latex, span, {

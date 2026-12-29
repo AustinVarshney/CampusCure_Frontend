@@ -10,9 +10,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { TextSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
-import { Tooltip, message } from "antd";
+import { Input, Modal, Select, Tooltip, message } from "antd";
 import {
   Bold,
   Code,
@@ -36,6 +37,12 @@ import {
 import { stripImageMetadata } from "@/lib/stripImageMetadata";
 import { InlineImage } from "./InlineImage";
 import { MathInline } from "./MathInline";
+import { CODE_INDENT, getAutoIndent } from "@/lib/codeEditor";
+import {
+  buildMathLatex,
+  type MathExpressionFields,
+  type MathExpressionKind,
+} from "@/lib/math";
 
 /** The picker offers images only; PDFs belong in the attachment tray. */
 const IMAGE_MIME = ALLOWED_MIME.filter((type) => type.startsWith("image/"));
@@ -94,6 +101,15 @@ export const RichTextEditor = ({
   imageEntity,
 }: Props) => {
   const [uploading, setUploading] = useState(false);
+  const [mathModalOpen, setMathModalOpen] = useState(false);
+  const [mathKind, setMathKind] = useState<MathExpressionKind>("fraction");
+  const [numerator, setNumerator] = useState("");
+  const [denominator, setDenominator] = useState("");
+  const [lowerLimit, setLowerLimit] = useState("");
+  const [upperLimit, setUpperLimit] = useState("");
+  const [mathExpression, setMathExpression] = useState("");
+  const [mathVariable, setMathVariable] = useState("");
+  const [customLatex, setCustomLatex] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Object URLs for previews of fresh uploads, revoked on unmount.
   const previewUrls = useRef<string[]>([]);
@@ -129,14 +145,162 @@ export const RichTextEditor = ({
         class: "cc23-prose focus:outline-none",
         "data-placeholder": placeholder,
       },
+      handleKeyDown: (_view, event) => {
+        const { state } = _view;
+        const { $from } = state.selection;
+        if ($from.parent.type.name !== "codeBlock") return false;
+
+        const parentOffset = $from.parentOffset;
+        const textBeforeCursor = $from.parent.textContent.slice(0, parentOffset);
+        const textAfterCursor = $from.parent.textContent.slice(parentOffset);
+        const fullLine = textBeforeCursor.split("\n").pop() ?? "";
+        const lineIndent = /^[\t ]*/.exec(fullLine)?.[0] ?? "";
+
+        if (event.key === "Tab") {
+          event.preventDefault();
+          if (event.shiftKey) {
+            if (!lineIndent) return true;
+            const removeLength = lineIndent.startsWith("\t")
+              ? 1
+              : Math.min(2, lineIndent.length);
+            const from = $from.start() + textBeforeCursor.length - lineIndent.length;
+            _view.dispatch(
+              state.tr.delete(from, from + removeLength),
+            );
+          } else {
+            _view.dispatch(
+              state.tr.insertText(CODE_INDENT, state.selection.from, state.selection.to),
+            );
+          }
+          return true;
+        }
+
+        if (event.key === "Enter") {
+          event.preventDefault();
+          const { inserted, cursorOffset } = getAutoIndent(
+            textBeforeCursor,
+            textAfterCursor,
+          );
+          const { from, to } = state.selection;
+          const transaction = state.tr.insertText(inserted, from, to);
+          transaction.setSelection(
+            TextSelection.create(transaction.doc, from + cursorOffset),
+          );
+          _view.dispatch(transaction);
+          return true;
+        }
+
+        if (event.key === "Backspace" && state.selection.empty) {
+          const before = textBeforeCursor.at(-1);
+          const after = textAfterCursor.at(0);
+          const pair = before && after && (
+            (before === "(" && after === ")")
+            || (before === "[" && after === "]")
+            || (before === "{" && after === "}")
+            || (before === '"' && after === '"')
+            || (before === "'" && after === "'")
+            || (before === "`" && after === "`")
+          );
+          if (pair) {
+            event.preventDefault();
+            _view.dispatch(
+              state.tr.delete(state.selection.from - 1, state.selection.from + 1),
+            );
+            return true;
+          }
+        }
+
+        if (
+          [")", "]", "}", '"', "'", "`"].includes(event.key)
+          && textAfterCursor.startsWith(event.key)
+        ) {
+          event.preventDefault();
+          _view.dispatch(
+            state.tr.setSelection(
+              TextSelection.create(state.doc, state.selection.from + 1),
+            ),
+          );
+          return true;
+        }
+
+        const pairs: Record<string, string> = {
+          "(": ")",
+          "[": "]",
+          "{": "}",
+          '"': '"',
+          "'": "'",
+          "`": "`",
+        };
+        const closeForKey = pairs[event.key];
+        if (closeForKey) {
+          if ([")", "]", "}"].includes(event.key) && textAfterCursor.startsWith(event.key)) {
+            event.preventDefault();
+            _view.dispatch(
+              state.tr.setSelection(
+                TextSelection.create(state.doc, state.selection.from + 1),
+              ),
+            );
+            return true;
+          }
+
+          if (![")", "]", "}"].includes(event.key)) {
+            event.preventDefault();
+            const { from, to } = state.selection;
+            const transaction = state.tr.insertText(
+              event.key + closeForKey,
+              from,
+              to,
+            );
+            transaction.setSelection(
+              TextSelection.create(transaction.doc, from + 1),
+            );
+            _view.dispatch(transaction);
+            return true;
+          }
+        }
+
+        return false;
+      },
     },
   });
 
   const insertMath = useCallback(() => {
     if (!editor) return;
+    setMathKind("fraction");
+    setNumerator("");
+    setDenominator("");
+    setLowerLimit("");
+    setUpperLimit("");
+    setMathExpression("");
+    setMathVariable("");
+    setCustomLatex("");
+    setMathModalOpen(true);
+  }, [editor]);
 
-    const latex = window.prompt("LaTeX (without $ delimiters)", "\\frac{a}{b}");
-    if (!latex) return;
+  const insertMathFormula = useCallback(() => {
+    if (!editor) return;
+
+    const fields: MathExpressionFields = {
+      numerator,
+      denominator,
+      lowerLimit,
+      upperLimit,
+      expression: mathExpression,
+      variable: mathVariable,
+      customLatex,
+    };
+    const latex = buildMathLatex(mathKind, fields);
+    const missingRequired =
+      (mathKind === "fraction" && (!numerator.trim() || !denominator.trim()))
+      || (mathKind === "summation" && (!upperLimit.trim() || !mathExpression.trim()))
+      || (mathKind === "integral" && (!mathExpression.trim()))
+      || (mathKind === "square-root" && !mathExpression.trim())
+      || (mathKind === "power" && (!mathExpression.trim() || !upperLimit.trim()))
+      || (mathKind === "custom" && !customLatex.trim());
+    if (!latex || missingRequired) {
+      message.error("Please complete the required fields for this expression");
+      return;
+    }
 
     editor
       .chain()
@@ -146,7 +310,18 @@ export const RichTextEditor = ({
         { type: "text", text: " " },
       ])
       .run();
-  }, [editor]);
+    setMathModalOpen(false);
+  }, [
+    editor,
+    mathKind,
+    numerator,
+    denominator,
+    lowerLimit,
+    upperLimit,
+    mathExpression,
+    mathVariable,
+    customLatex,
+  ]);
 
   const setLink = useCallback(() => {
     if (!editor) return;
@@ -329,6 +504,122 @@ export const RichTextEditor = ({
         style={{ minHeight }}
         className="px-3 py-2 text-sm [&_.ProseMirror]:min-h-[inherit] [&_.ProseMirror]:outline-none"
       />
+      <Modal
+        open={mathModalOpen}
+        title="Insert a math expression"
+        onCancel={() => setMathModalOpen(false)}
+        onOk={insertMathFormula}
+        okText="Insert math"
+        destroyOnHidden
+        centered
+      >
+        <div className="space-y-3 pt-1">
+          <label className="mb-1 block text-sm font-medium">Math type</label>
+          <Select<MathExpressionKind>
+            value={mathKind}
+            onChange={(value) => setMathKind(value)}
+            className="w-full"
+            options={[
+              { value: "fraction", label: "Fraction" },
+              { value: "summation", label: "Summation" },
+              { value: "integral", label: "Integral" },
+              { value: "square-root", label: "Square root" },
+              { value: "power", label: "Power / exponent" },
+              { value: "custom", label: "Custom LaTeX" },
+            ]}
+          />
+
+          {mathKind === "fraction" && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-sm font-medium">Numerator *</label>
+                <Input value={numerator} onChange={(event) => setNumerator(event.target.value)} placeholder="e.g. 5 or x + 1" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Denominator *</label>
+                <Input value={denominator} onChange={(event) => setDenominator(event.target.value)} placeholder="e.g. 7 or y - 2" />
+              </div>
+            </div>
+          )}
+
+          {mathKind === "summation" && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-sm font-medium">Variable</label>
+                <Input value={mathVariable} onChange={(event) => setMathVariable(event.target.value)} placeholder="i" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Expression *</label>
+                <Input value={mathExpression} onChange={(event) => setMathExpression(event.target.value)} placeholder="i^2 or 1/i" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Lower limit</label>
+                <Input value={lowerLimit} onChange={(event) => setLowerLimit(event.target.value)} placeholder="1" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Upper limit *</label>
+                <Input value={upperLimit} onChange={(event) => setUpperLimit(event.target.value)} placeholder="n" />
+              </div>
+            </div>
+          )}
+
+          {mathKind === "integral" && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-sm font-medium">Expression *</label>
+                <Input value={mathExpression} onChange={(event) => setMathExpression(event.target.value)} placeholder="x^2 or sin(x)" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Variable</label>
+                <Input value={mathVariable} onChange={(event) => setMathVariable(event.target.value)} placeholder="x" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Lower limit</label>
+                <Input value={lowerLimit} onChange={(event) => setLowerLimit(event.target.value)} placeholder="0" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Upper limit</label>
+                <Input value={upperLimit} onChange={(event) => setUpperLimit(event.target.value)} placeholder="1" />
+              </div>
+            </div>
+          )}
+
+          {mathKind === "square-root" && (
+            <div>
+              <label className="mb-1 block text-sm font-medium">Radicand *</label>
+              <Input value={mathExpression} onChange={(event) => setMathExpression(event.target.value)} placeholder="e.g. x + 1 or 25" />
+            </div>
+          )}
+
+          {mathKind === "power" && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-sm font-medium">Base *</label>
+                <Input value={mathExpression} onChange={(event) => setMathExpression(event.target.value)} placeholder="e.g. x or 2" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Exponent *</label>
+                <Input value={upperLimit} onChange={(event) => setUpperLimit(event.target.value)} placeholder="e.g. 2 or n" />
+              </div>
+            </div>
+          )}
+
+          {mathKind === "custom" && (
+            <div>
+              <label className="mb-1 block text-sm font-medium">LaTeX expression *</label>
+              <Input.TextArea
+                value={customLatex}
+                onChange={(event) => setCustomLatex(event.target.value)}
+                placeholder="e.g. \lim_{x \to 0} \frac{\sin(x)}{x}"
+                autoSize={{ minRows: 2, maxRows: 4 }}
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Enter LaTeX without dollar signs. Examples: \sum, \int, \lim, \sqrt, \frac.
+              </p>
+            </div>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 };

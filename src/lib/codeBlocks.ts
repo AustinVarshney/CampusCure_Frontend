@@ -154,13 +154,57 @@ export const hasCodeBlock = (source: string): boolean =>
  * exactly the cost the lazy-loaded highlighter exists to avoid.
  */
 export const stripCodeBlocks = (source: string): string =>
-  splitCodeBlocks(source)
+  htmlToPlainText(
+    splitCodeBlocks(source)
     .filter((segment): segment is Extract<Segment, { kind: "text" }> =>
       segment.kind === "text",
     )
     .map((segment) => segment.content)
     .join("\n")
+    .trim(),
+  );
+
+const decodeTextEntities = (text: string): string =>
+  text
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'");
+
+const latexToPreviewText = (latex: string): string => {
+  const source = decodeTextEntities(latex).trim();
+  const fraction = /^\\frac\{([^{}]+)\}\{([^{}]+)\}$/.exec(source);
+  if (fraction) return `${fraction[1]} / ${fraction[2]}`;
+
+  return source
+    .replace(/\\sqrt/g, "sqrt")
+    .replace(/[{}]/g, "")
+    .replace(/\\([a-zA-Z]+)/g, "$1")
     .trim();
+};
+
+/** Convert rich-text HTML into readable card-preview text. */
+export const htmlToPlainText = (source: string): string => {
+  if (!source) return "";
+
+  const withMath = source.replace(
+    /<span\b[^>]*class=["'][^"']*\bmath-(?:inline|block)\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi,
+    (_match, latex: string) => latexToPreviewText(latex),
+  );
+
+  return decodeTextEntities(
+    withMath
+      .replace(/<\s*br\s*\/?\s*>/gi, "\n")
+      .replace(/<\/\s*(?:p|div|li|h2|h3|h4|blockquote)\s*>/gi, "\n")
+      .replace(/<[^>]*>/g, "")
+  )
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[^\S\r\n]+/g, " ")
+    .trim();
+};
 
 /**
  * Visible text length of a post body (CC-23).
