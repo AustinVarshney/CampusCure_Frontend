@@ -21,6 +21,7 @@ export interface User {
   role: UserRole;
   approvalStatus?: ApprovalStatus;
   isActive?: boolean;
+  emailNotifications?: boolean;
   hasFaceRegistered?: boolean;
   createdAt?: string;
   updatedAt?: string;

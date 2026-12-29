@@ -39,6 +39,7 @@ const MyComplaints = lazy(() => import("@/pages/student/MyComplaints"));
 const RaiseComplaint = lazy(() => import("@/pages/student/RaiseComplaint"));
 const StudentDashboard = lazy(() => import("@/pages/student/StudentDashboard"));
 const AdminManagement = lazy(() => import("@/pages/superadmin/AdminManagement"));
+const AuditLogPage = lazy(() => import("@/pages/superadmin/AuditLogPage"));
 const SuperAdminDashboard = lazy(() => import("@/pages/superadmin/SuperAdminDashboard"));
 const SuperAdminComplaints = lazy(() => import("@/pages/superadmin/SuperAdminComplaints"));
 const SystemSettings = lazy(() => import("@/pages/superadmin/SystemSettings"));
@@ -160,9 +161,14 @@ const App = () => (
               <Route path="/admin/faculty-performance" element={<FacultyPerformance />} />
               <Route path="/admin/profile" element={<ProfilePage />} />
               <Route path="/admin/directory" element={<StaffDirectory />} />
+            </Route>
+
+            {/* Super-admin tools are kept out of the regular admin route group. */}
+            <Route element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AppLayout /></ProtectedRoute>}>
               <Route path="/superadmin/dashboard" element={<SuperAdminDashboard />} />
               <Route path="/superadmin/complaints" element={<SuperAdminComplaints />} />
               <Route path="/superadmin/admins" element={<AdminManagement />} />
+              <Route path="/superadmin/audit-log" element={<AuditLogPage />} />
               <Route path="/superadmin/settings" element={<SystemSettings />} />
             </Route>
 
