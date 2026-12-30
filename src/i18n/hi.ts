@@ -936,6 +936,13 @@ export const hi: Strings<typeof en> & { nav: Record<string, string> } = {
     answerPlaceholderStudent: 'अपना जवाब यहाँ लिखें…',
     answerPlaceholderFaculty: 'अपना जवाब यहाँ लिखें (कम से कम 10 अक्षर)...',
     submitForReview: 'समीक्षा के लिए भेजें',
+    aiAnswer: 'एआई उत्तर',
+    suggestAiAnswer: 'एआई उत्तर सुझाएँ',
+    aiAnswerFilledTitle: 'एआई उत्तर — भेजने से पहले जाँच लें',
+    aiAnswerFilledDesc:
+      'यह सुझाव एआई द्वारा बनाया गया है। इसे ध्यान से जाँचें और "एआई उत्तर" लेबल के साथ फ़ैकल्टी समीक्षा के लिए भेजें।',
+    aiAnswerGenerated: 'एआई उत्तर सुझाव जोड़ा गया — फ़ैकल्टी समीक्षा के लिए जाँच कर भेजें',
+    aiAnswerError: 'अभी एआई उत्तर नहीं बन सका',
     postAnswer: 'जवाब पोस्ट करें',
     reviewNotice: 'सार्वजनिक होने से पहले फ़ैकल्टी इस जवाब की समीक्षा करेगी।',
     answerMinWarning: 'जवाब कम से कम 10 अक्षरों का होना चाहिए',
