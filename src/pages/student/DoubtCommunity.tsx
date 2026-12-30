@@ -28,7 +28,7 @@ import { motion } from 'framer-motion';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
-import { stripCodeBlocks, plainTextLength } from '@/lib/codeBlocks';
+import { stripCodeBlocks, plainTextLength, htmlToPlainText } from '@/lib/codeBlocks';
 const RichTextEditor = lazy(() => import('@/components/content/RichTextEditor'));
 const RICH_TEXT_FORMAT = 'HTML' as const;
 import { TagChipList } from '@/components/tags/TagChip';
@@ -156,7 +156,7 @@ const DoubtCommunity = () => {
       return;
     }
 
-    const query = `${newDoubt.title} ${newDoubt.description}`.trim();
+    const query = `${newDoubt.title} ${htmlToPlainText(newDoubt.description)}`.trim();
     if (query.length < 8) {
       setSimilarDoubts([]);
       setSimilarSearching(false);
@@ -289,6 +289,47 @@ const DoubtCommunity = () => {
   );
   const topicPagination = useClientPagination(commonTopics, commonWindow);
 
+  const resetAskDoubtForm = () => {
+    setNewDoubt({ title: '', description: '', subject: '', semester: '', labels: [] });
+    setFilterSuggestionsBySubject(true);
+    setDoubtFiles([]);
+    setDoubtUploaderKey((k) => k + 1);
+    setTranscription(null);
+    setSimilarDoubts([]);
+    setSimilarSearching(false);
+    setFormErrors({});
+  };
+
+  const hasAskDoubtDraft = () =>
+    newDoubt.title.trim().length > 0 ||
+    plainTextLength(newDoubt.description) > 0 ||
+    Boolean(newDoubt.subject) ||
+    Boolean(newDoubt.semester) ||
+    newDoubt.labels.length > 0 ||
+    doubtFiles.length > 0 ||
+    transcription !== null;
+
+  const handleCloseAskModal = () => {
+    if (!hasAskDoubtDraft()) {
+      resetAskDoubtForm();
+      setAskModal(false);
+      return;
+    }
+
+    Modal.confirm({
+      title: 'Discard your doubt?',
+      content: 'You have unsaved values in the form. Closing will reset all fields.',
+      okText: 'Discard & Close',
+      okButtonProps: { danger: true },
+      cancelText: 'Keep Editing',
+      centered: true,
+      onOk: () => {
+        resetAskDoubtForm();
+        setAskModal(false);
+      },
+    });
+  };
+
   const handleAsk = async () => {
     const result = doubtSchema.safeParse({ ...newDoubt, semester: Number(newDoubt.semester) || 0 });
     if (!result.success) {
@@ -329,14 +370,7 @@ const DoubtCommunity = () => {
         transcriptionModel: transcription?.model,
       });
       message.success('Your doubt has been posted!');
-      setNewDoubt({ title: '', description: '', subject: '', semester: '', labels: [] });
-      setFilterSuggestionsBySubject(true);
-      setDoubtFiles([]);
-      setDoubtUploaderKey((k) => k + 1);
-      setTranscription(null);
-      setSimilarDoubts([]);
-      setSimilarSearching(false);
-      setFormErrors({});
+      resetAskDoubtForm();
       setAskModal(false);
       fetchDoubts(); // Refresh the list
     } catch {
@@ -693,10 +727,7 @@ const DoubtCommunity = () => {
 
         <Modal
           open={askModal}
-          onCancel={() => {
-            setAskModal(false);
-            setFormErrors({});
-          }}
+          onCancel={handleCloseAskModal}
           title="Ask a Doubt"
           onOk={handleAsk}
           okText="Post Doubt"
