@@ -6,7 +6,8 @@ import {
   SafetyCertificateFilled,
   ThunderboltFilled,
 } from "@ant-design/icons";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
@@ -59,19 +60,35 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const HeroSection = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // GPU-only subtle parallax: each layer shifts vertically at its own speed
+  // while the hero scrolls out of view.
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+  const orbAY = useTransform(scrollYProgress, [0, 1], [0, -70]);
+  const orbBY = useTransform(scrollYProgress, [0, 1], [0, 90]);
+  const previewY = useTransform(scrollYProgress, [0, 1], [0, -34]);
 
   return (
-    <section className="relative flex min-h-[92vh] items-center overflow-hidden pb-20 pt-32 sm:pt-36">
+    <section
+      ref={sectionRef}
+      className="relative flex min-h-[92vh] items-center overflow-hidden pb-20 pt-32 sm:pt-36"
+    >
       {/* Backdrop: grid texture, then two slow-drifting colour washes. All of
           it is decorative and sits behind the content. */}
       <div className="cc-grid" aria-hidden="true" />
-      <div
+      <motion.div
         aria-hidden="true"
-        className="cc-orb cc-animate-float-a -left-32 top-10 h-96 w-96 bg-brand-400/10"
+        style={{ y: orbAY }}
+        className="cc-orb cc-animate-float-a -left-32 top-10 h-96 w-96 bg-brand-400/10 will-change-transform"
       />
-      <div
+      <motion.div
         aria-hidden="true"
-        className="cc-orb cc-animate-float-b -right-24 top-1/3 h-80 w-80 bg-brand-300/6"
+        style={{ y: orbBY }}
+        className="cc-orb cc-animate-float-b -right-24 top-1/3 h-80 w-80 bg-brand-300/6 will-change-transform"
       />
 
       <div className="cc-container relative">
@@ -151,8 +168,9 @@ const HeroSection = () => {
           {/* ── Product preview ──────────────────────────────────────── */}
           <motion.div
             variants={fadeUp}
+            style={{ y: previewY }}
             transition={{ duration: 0.7, ease: EASE }}
-            className="relative mx-auto w-full min-w-0 max-w-lg lg:max-w-none"
+            className="relative mx-auto w-full min-w-0 max-w-lg will-change-transform lg:max-w-none"
           >
             {/* Glow pooled under the panel so it lifts off the page. */}
             <div

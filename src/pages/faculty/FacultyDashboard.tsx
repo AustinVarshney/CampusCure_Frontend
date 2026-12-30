@@ -249,11 +249,15 @@ const FacultyDashboard = () => {
             <div className="text-center py-8"><Spin /></div>
           ) : unresolvedDoubts.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {unresolvedDoubts.map((d) => (
-                <div
+              {unresolvedDoubts.map((d, i) => (
+                <motion.div
                   key={d.id}
                   role="button"
                   tabIndex={0}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.28, delay: Math.min(i, 5) * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                  whileHover={{ y: -2 }}
                   onClick={() => navigate(`/faculty/doubts/${d.id}`)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
@@ -261,7 +265,7 @@ const FacultyDashboard = () => {
                       navigate(`/faculty/doubts/${d.id}`);
                     }
                   }}
-                  className="p-4 rounded-xl border bg-muted/5 hover:border-primary/30 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  className="p-4 rounded-xl border bg-muted/5 hover:border-primary/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <Badge tone="escalate">{d.subject}</Badge>
@@ -279,7 +283,7 @@ const FacultyDashboard = () => {
                       <EyeOutlined /> {d.views}
                     </span>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
           ) : (

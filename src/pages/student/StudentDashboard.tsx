@@ -412,11 +412,14 @@ const StudentDashboard = () => {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {trendingDoubts.length > 0 ? (
-              trendingDoubts.map((d) => (
+              trendingDoubts.map((d, i) => (
                 <motion.div
                   key={d.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.28, delay: Math.min(i, 5) * 0.05, ease: [0.22, 1, 0.36, 1] }}
                   whileHover={{ y: -2 }}
-                  className="cc-doubt-card p-4 rounded-xl border cursor-pointer transition"
+                  className="cc-doubt-card p-4 rounded-xl border cursor-pointer transition-[border-color,box-shadow] duration-200"
                   onClick={() => navigate(`/student/doubts/${d.id}`)}
                 >
                   <div className="flex items-center gap-2 mb-2">

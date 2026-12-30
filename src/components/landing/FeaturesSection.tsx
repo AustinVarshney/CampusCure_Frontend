@@ -7,7 +7,7 @@ import {
   TeamOutlined,
 } from "@ant-design/icons";
 import { motion } from "framer-motion";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 type Feature = {
@@ -63,6 +63,15 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 const FeaturesSection = () => {
   const { t } = useTranslation();
+
+  // Updates CSS custom properties directly on the card node to avoid React
+  // re-renders on every pointer move (zero JS overhead while hovering).
+  const handlePointerMove = (e: MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  };
+
   return (
   <section id="features" className="cc-section">
     <div className="cc-container">
@@ -89,21 +98,32 @@ const FeaturesSection = () => {
         {FEATURES.map((f, i) => (
           <motion.article
             key={f.titleKey}
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
-            transition={{ duration: 0.5, delay: Math.min(i, 4) * 0.07, ease: EASE }}
+            transition={{ duration: 0.45, delay: Math.min(i, 4) * 0.06, ease: EASE }}
+            onMouseMove={handlePointerMove}
             className={
-              "cc-card cc-card--interactive cc-card--accent group p-6 sm:p-7 " +
+              "cc-card cc-card--interactive cc-card--accent group relative overflow-hidden p-6 sm:p-7 " +
               (f.wide ? "lg:col-span-2" : "")
             }
           >
-            <span className={"cc-icon-tile " + (f.tile ?? "")}>{f.icon}</span>
+            {/* Soft cursor-tracked radial glow; opacity-only transition on hover */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100"
+              style={{
+                background:
+                  "radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), hsl(var(--primary) / 0.11), transparent 70%)",
+              }}
+            />
 
-            <h3 className="mt-5 font-display text-lg font-bold tracking-tight">
+            <span className={"cc-icon-tile relative " + (f.tile ?? "")}>{f.icon}</span>
+
+            <h3 className="relative mt-5 font-display text-lg font-bold tracking-tight">
               {t(f.titleKey)}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            <p className="relative mt-2 text-sm leading-relaxed text-muted-foreground">
               {t(f.descKey)}
             </p>
           </motion.article>

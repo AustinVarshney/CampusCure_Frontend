@@ -57,7 +57,7 @@ import {
 } from "@ant-design/icons";
 import { Avatar, Badge, Button, Drawer, Layout, Tooltip } from "antd";
 import { motion } from "framer-motion";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 const { Sider, Content } = Layout;
@@ -366,7 +366,17 @@ const AppLayout = () => {
   const [mobileDrawer, setMobileDrawer] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [badgePulseKey, setBadgePulseKey] = useState(0);
+  const prevUnreadCountRef = useRef(0);
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
+
+  // Trigger a gentle micro-bounce only when new unread notifications arrive.
+  useEffect(() => {
+    if (unreadCount > prevUnreadCountRef.current) {
+      setBadgePulseKey((k) => k + 1);
+    }
+    prevUnreadCountRef.current = unreadCount;
+  }, [unreadCount]);
   const [showAllNotifications, setShowAllNotifications] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { user, logout } = useAuth();
@@ -764,9 +774,17 @@ const AppLayout = () => {
                   type="text"
                   aria-label="Notifications"
                   icon={
-                    <Badge count={unreadCount} size="small" offset={[-2, 4]}>
-                      <BellOutlined style={{ fontSize: 18 }} />
-                    </Badge>
+                    <motion.span
+                      key={badgePulseKey}
+                      initial={badgePulseKey > 0 ? { scale: 1 } : false}
+                      animate={badgePulseKey > 0 ? { scale: [1, 1.24, 0.96, 1] } : undefined}
+                      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                      className="inline-flex will-change-transform"
+                    >
+                      <Badge count={unreadCount} size="small" offset={[-2, 4]}>
+                        <BellOutlined style={{ fontSize: 18 }} />
+                      </Badge>
+                    </motion.span>
                   }
                 />
               </PopoverTrigger>

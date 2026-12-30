@@ -8,8 +8,10 @@ import LandingFooter from "@/components/landing/LandingFooter";
 import LandingNavbar from "@/components/landing/LandingNavbar";
 import StatsSection from "@/components/landing/StatsSection";
 import TestimonialsSection from "@/components/landing/TestimonialsSection";
-import { motion, useScroll, useSpring } from "framer-motion";
+import { ArrowUpOutlined } from "@ant-design/icons";
+import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 /**
  * The public marketing page.
@@ -22,7 +24,9 @@ import { useEffect, useState } from "react";
  * so the rhythm is visible in one place rather than buried in each section.
  */
 const LandingPage = () => {
+  const { t } = useTranslation();
   const [scrolled, setScrolled] = useState(false);
+  const [showTopPill, setShowTopPill] = useState(false);
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 280,
@@ -31,7 +35,11 @@ const LandingPage = () => {
   });
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 60);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 60);
+      setShowTopPill(y > 520);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -57,6 +65,27 @@ const LandingPage = () => {
         <CTASection />
       </main>
       <LandingFooter />
+
+      {/* Scroll-to-top floating pill once scrolled past the hero */}
+      <AnimatePresence>
+        {showTopPill && (
+          <motion.button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            aria-label={t("landing.backToTop")}
+            initial={{ opacity: 0, y: 16, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.92 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.95 }}
+            className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card/90 px-3.5 py-2 text-xs font-semibold text-foreground shadow-[var(--shadow-lg)] backdrop-blur-md transition-colors hover:border-primary/40 hover:text-primary will-change-transform sm:bottom-6 sm:right-6"
+          >
+            <ArrowUpOutlined className="text-[11px]" />
+            <span className="hidden sm:inline">{t("landing.backToTop")}</span>
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

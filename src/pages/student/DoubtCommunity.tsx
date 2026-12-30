@@ -483,40 +483,35 @@ const DoubtCommunity = () => {
           />
         )}
 
-        <div className="flex flex-wrap gap-2 mt-4">
-          <button
-            type="button"
-            onClick={() => changeTab('doubts')}
-            className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-all cursor-pointer ${
-              activeTab === 'doubts'
-                ? 'cc-fill-brand text-white border-transparent'
-                : 'bg-card border-border text-muted-foreground hover:border-foreground/30'
-            }`}
-          >
-            {t('doubtCommunity.tabDoubts')}
-          </button>
-          <button
-            type="button"
-            onClick={() => changeTab('my-doubts')}
-            className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-all cursor-pointer ${
-              activeTab === 'my-doubts'
-                ? 'cc-fill-brand text-white border-transparent'
-                : 'bg-card border-border text-muted-foreground hover:border-foreground/30'
-            }`}
-          >
-            {t('doubtCommunity.tabMyDoubts')}
-          </button>
-          <button
-            type="button"
-            onClick={() => changeTab('subjectwise-doubts')}
-            className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-all cursor-pointer ${
-              activeTab === 'subjectwise-doubts'
-                ? 'cc-fill-brand text-white border-transparent'
-                : 'bg-card border-border text-muted-foreground hover:border-foreground/30'
-            }`}
-          >
-            {t('doubtCommunity.tabSubjectwise')}
-          </button>
+        <div className="isolate flex flex-wrap gap-1.5 mt-4 rounded-2xl border border-border bg-muted/40 p-1 w-fit max-w-full">
+          {([
+            { id: 'doubts' as const, label: t('doubtCommunity.tabDoubts') },
+            { id: 'my-doubts' as const, label: t('doubtCommunity.tabMyDoubts') },
+            { id: 'subjectwise-doubts' as const, label: t('doubtCommunity.tabSubjectwise') },
+          ]).map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => changeTab(tab.id)}
+                className={`relative rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-200 cursor-pointer ${
+                  isActive
+                    ? 'text-white'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="doubt-tab-pill"
+                    className="absolute inset-0 z-0 rounded-xl cc-fill-brand shadow-sm"
+                    transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {activeTab !== 'subjectwise-doubts' && (
@@ -583,25 +578,35 @@ const DoubtCommunity = () => {
                   <h2 className="text-base font-bold text-foreground">{t('doubtCommunity.subjectwiseTitle')}</h2>
                   <p className="text-xs text-muted-foreground mt-0.5">{t('doubtCommunity.subjectwiseSubtitle')}</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="isolate flex flex-wrap gap-1 rounded-xl border border-border bg-muted/40 p-1">
                   {([
                     { value: 'all', label: t('doubtCommunity.windowAll') },
                     { value: '30d', label: t('doubtCommunity.window30d') },
                     { value: '90d', label: t('doubtCommunity.window90d') },
-                  ] as { value: CommonDoubtsWindow; label: string }[]).map((item) => (
-                    <button
-                      key={item.value}
-                      type="button"
-                      onClick={() => setCommonWindow(item.value)}
-                      className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                        commonWindow === item.value
-                          ? 'cc-fill-brand text-white border-transparent'
-                          : 'bg-card border-border text-muted-foreground hover:border-foreground/30'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
+                  ] as { value: CommonDoubtsWindow; label: string }[]).map((item) => {
+                    const isActive = commonWindow === item.value;
+                    return (
+                      <button
+                        key={item.value}
+                        type="button"
+                        onClick={() => setCommonWindow(item.value)}
+                        className={`relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-200 cursor-pointer ${
+                          isActive
+                            ? 'text-white'
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="doubt-window-pill"
+                            className="absolute inset-0 z-0 rounded-lg cc-fill-brand"
+                            transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                          />
+                        )}
+                        <span className="relative z-10">{item.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -626,11 +631,12 @@ const DoubtCommunity = () => {
                     <motion.button
                       key={topic.key}
                       type="button"
-                      initial={{ opacity: 0, y: 16 }}
+                      initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: index * 0.04 }}
+                      transition={{ duration: 0.28, delay: Math.min(index, 6) * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                      whileHover={{ y: -2 }}
                       onClick={() => jumpToFilteredDoubts(topic)}
-                      className="text-left rounded-2xl border bg-card p-4 hover:border-blue-500/40 hover:shadow-md transition-all cursor-pointer"
+                      className="text-left rounded-2xl border bg-card p-4 hover:border-blue-500/40 hover:shadow-md transition-colors cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <h3 className="text-sm font-bold text-foreground truncate">{topic.label}</h3>
@@ -689,7 +695,15 @@ const DoubtCommunity = () => {
               <Empty description={activeTab === 'my-doubts' ? t('doubtCommunity.emptyMyDoubts') : t('doubtCommunity.emptyDoubts')} />
             )}
             {doubtPagination.items.map((doubt, i) => (
-              <motion.div key={doubt.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }} whileHover={{ scale: 1.01, boxShadow: '0 4px 20px rgba(22,119,255,0.08)' }} className="bg-card rounded-2xl border p-5 cursor-pointer transition" onClick={() => navigate(`/student/doubts/${doubt.id}`)}>
+              <motion.div
+                key={doubt.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.26, delay: Math.min(i, 6) * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                whileHover={{ y: -2 }}
+                className="bg-card rounded-2xl border p-5 cursor-pointer transition-[border-color,box-shadow] duration-200 hover:border-primary/35 hover:shadow-[var(--shadow-md)]"
+                onClick={() => navigate(`/student/doubts/${doubt.id}`)}
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1">
                     <h3 className="font-semibold text-foreground text-base">{doubt.title}</h3>
