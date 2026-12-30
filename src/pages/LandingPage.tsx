@@ -1,27 +1,27 @@
-import BenefitsSection from "@/components/landing/BenefitsSection";
+import AIIntelligenceSection from "@/components/landing/AIIntelligenceSection";
 import CTASection from "@/components/landing/CTASection";
 import FAQSection from "@/components/landing/FAQSection";
 import FeaturesSection from "@/components/landing/FeaturesSection";
 import HeroSection from "@/components/landing/HeroSection";
-import HowItWorksSection from "@/components/landing/HowItWorksSection";
+import InteractiveCampusSection from "@/components/landing/InteractiveCampusSection";
 import LandingFooter from "@/components/landing/LandingFooter";
 import LandingNavbar from "@/components/landing/LandingNavbar";
+import RoleExperienceSections from "@/components/landing/RoleExperienceSections";
 import StatsSection from "@/components/landing/StatsSection";
 import TestimonialsSection from "@/components/landing/TestimonialsSection";
+import WorkflowSection from "@/components/landing/WorkflowSection";
 import { ArrowUpOutlined } from "@ant-design/icons";
 import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 /**
- * The public marketing page.
+ * The public AI-powered CampusCure landing page.
  *
- * Section order is deliberate: what it is (hero) -> what it does (features) ->
- * how you use it (how it works) -> why it matters to you specifically
- * (benefits) -> proof (stats, testimonials) -> objections (FAQ) -> ask (CTA).
- *
- * The light/dark band alternation is carried by the `.cc-section--*` modifiers
- * so the rhythm is visible in one place rather than buried in each section.
+ * Section order:
+ * Hero (3D campus) -> AI Intelligence -> Role Experiences (Students / Faculty / Admins)
+ * -> Interactive Campus Map -> Bento Features -> Ecosystem Workflow
+ * -> Proof (Stats, Testimonials) -> FAQ -> Final CTA.
  */
 const LandingPage = () => {
   const { t } = useTranslation();
@@ -51,14 +51,16 @@ const LandingPage = () => {
       <motion.div
         aria-hidden="true"
         style={{ scaleX }}
-        className="fixed inset-x-0 top-0 z-[60] h-[2.5px] origin-left bg-gradient-to-r from-brand-500 via-primary to-brand-400 will-change-transform"
+        className="fixed inset-x-0 top-0 z-[60] h-[2.5px] origin-left bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-500 will-change-transform"
       />
       <LandingNavbar scrolled={scrolled} />
       <main>
         <HeroSection />
+        <AIIntelligenceSection />
+        <RoleExperienceSections />
+        <InteractiveCampusSection />
         <FeaturesSection />
-        <HowItWorksSection />
-        <BenefitsSection />
+        <WorkflowSection />
         <StatsSection />
         <TestimonialsSection />
         <FAQSection />

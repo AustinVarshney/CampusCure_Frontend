@@ -1,57 +1,27 @@
 import {
   ArrowRightOutlined,
   CheckCircleFilled,
-  ClockCircleFilled,
-  MessageFilled,
   SafetyCertificateFilled,
   ThunderboltFilled,
 } from "@ant-design/icons";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { useRef } from "react";
+import { lazy, Suspense, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
+import CampusSceneFallback from "@/components/landing/CampusSceneFallback";
+
+// Lazy-load the Three.js / React Three Fiber bundle so the hero headline and
+// navigation paint immediately while the 3D campus hydrates cleanly.
+const CampusScene = lazy(() => import("@/components/landing/CampusScene"));
 
 const CHIPS = [
-  { key: "landing.chip1", icon: <SafetyCertificateFilled /> },
-  { key: "landing.chip2", icon: <CheckCircleFilled /> },
-  { key: "landing.chip3", icon: <ThunderboltFilled /> },
-];
-
-/** Rows of the preview panel. Illustrative, not live data. */
-const PREVIEW_ROWS = [
-  {
-    titleKey: "landing.previewRow1Title",
-    metaKey: "landing.previewRow1Meta",
-    statusKey: "landing.previewRow1Status",
-    tone: "warning" as const,
-  },
-  {
-    titleKey: "landing.previewRow2Title",
-    metaKey: "landing.previewRow2Meta",
-    statusKey: "landing.previewRow2Status",
-    tone: "success" as const,
-  },
-  {
-    titleKey: "landing.previewRow3Title",
-    metaKey: "landing.previewRow3Meta",
-    statusKey: "landing.previewRow3Status",
-    tone: "success" as const,
-  },
-];
-
-const TONE: Record<"warning" | "success", string> = {
-  warning: "bg-warning/12 text-warning",
-  success: "bg-success/12 text-success",
-};
-
-const PREVIEW_STATS = [
-  { key: "landing.previewOpen", value: "3", icon: <ClockCircleFilled /> },
-  { key: "landing.previewAnswered", value: "12", icon: <MessageFilled /> },
-  { key: "landing.previewResolved", value: "27", icon: <CheckCircleFilled /> },
+  { key: "landing.chip1", icon: <ThunderboltFilled /> },
+  { key: "landing.chip2", icon: <SafetyCertificateFilled /> },
+  { key: "landing.chip3", icon: <CheckCircleFilled /> },
 ];
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 18 },
   show: { opacity: 1, y: 0 },
 };
 
@@ -70,41 +40,40 @@ const HeroSection = () => {
   });
   const orbAY = useTransform(scrollYProgress, [0, 1], [0, -70]);
   const orbBY = useTransform(scrollYProgress, [0, 1], [0, 90]);
-  const previewY = useTransform(scrollYProgress, [0, 1], [0, -34]);
+  const sceneY = useTransform(scrollYProgress, [0, 1], [0, -32]);
 
   return (
     <section
       ref={sectionRef}
-      className="relative flex min-h-[92vh] items-center overflow-hidden pb-20 pt-32 sm:pt-36"
+      className="relative flex min-h-[92vh] items-center overflow-hidden pb-16 pt-28 sm:pb-20 sm:pt-32"
     >
-      {/* Backdrop: grid texture, then two slow-drifting colour washes. All of
-          it is decorative and sits behind the content. */}
+      {/* Backdrop: subtle architectural grid & two soft color washes */}
       <div className="cc-grid" aria-hidden="true" />
       <motion.div
         aria-hidden="true"
         style={{ y: orbAY }}
-        className="cc-orb cc-animate-float-a -left-32 top-10 h-96 w-96 bg-brand-400/10 will-change-transform"
+        className="cc-orb cc-animate-float-a -left-32 top-10 h-96 w-96 bg-cyan-400/12 will-change-transform"
       />
       <motion.div
         aria-hidden="true"
         style={{ y: orbBY }}
-        className="cc-orb cc-animate-float-b -right-24 top-1/3 h-80 w-80 bg-brand-300/6 will-change-transform"
+        className="cc-orb cc-animate-float-b -right-24 top-1/3 h-80 w-80 bg-violet-400/10 will-change-transform"
       />
 
       <div className="cc-container relative">
         <motion.div
           initial="hidden"
           animate="show"
-          transition={{ staggerChildren: 0.09, delayChildren: 0.05 }}
-          className="grid min-w-0 items-center gap-14 lg:grid-cols-[1.05fr_1fr] lg:gap-16"
+          transition={{ staggerChildren: 0.08, delayChildren: 0.04 }}
+          className="grid min-w-0 items-center gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12"
         >
           {/* ── Copy ─────────────────────────────────────────────────── */}
           <div className="min-w-0 text-center lg:text-left">
-            <motion.div variants={fadeUp} transition={{ duration: 0.5, ease: EASE }}>
+            <motion.div variants={fadeUp} transition={{ duration: 0.45, ease: EASE }}>
               <span className="cc-eyebrow">
                 <span className="relative flex h-1.5 w-1.5">
-                  <span className="cc-animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-brand-500 opacity-75" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-600" />
+                  <span className="cc-animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-cyan-500 opacity-75" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-cyan-500" />
                 </span>
                 {t("landing.heroEyebrow")}
               </span>
@@ -112,25 +81,35 @@ const HeroSection = () => {
 
             <motion.h1
               variants={fadeUp}
-              transition={{ duration: 0.6, ease: EASE }}
-              className="cc-display mt-6"
+              transition={{ duration: 0.55, ease: EASE }}
+              className="cc-display mt-5"
             >
               {t("landing.heroTitleBefore")}{" "}
-              <span className="cc-gradient-text">{t("landing.heroTitleAccent")}</span>
+              <span className="bg-gradient-to-r from-blue-600 via-cyan-500 to-violet-500 bg-clip-text text-transparent">
+                {t("landing.heroTitleAccent")}
+              </span>
             </motion.h1>
 
             <motion.p
               variants={fadeUp}
-              transition={{ duration: 0.5, ease: EASE }}
-              className="cc-lede mx-auto mt-6 max-w-xl lg:mx-0"
+              transition={{ duration: 0.45, ease: EASE }}
+              className="mt-3 font-display text-base font-semibold tracking-wide text-primary sm:text-lg"
+            >
+              {t("landing.heroSubtitle")}
+            </motion.p>
+
+            <motion.p
+              variants={fadeUp}
+              transition={{ duration: 0.45, ease: EASE }}
+              className="cc-lede mx-auto mt-4 max-w-xl lg:mx-0"
             >
               {t("landing.heroDesc")}
             </motion.p>
 
             <motion.div
               variants={fadeUp}
-              transition={{ duration: 0.5, ease: EASE }}
-              className="mt-9 flex flex-wrap justify-center gap-3 lg:justify-start"
+              transition={{ duration: 0.45, ease: EASE }}
+              className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start"
             >
               <button
                 onClick={() => navigate("/register")}
@@ -142,7 +121,7 @@ const HeroSection = () => {
               <button
                 onClick={() =>
                   document
-                    .getElementById("features")
+                    .getElementById("ai-intelligence")
                     ?.scrollIntoView({ behavior: "smooth" })
                 }
                 className="cc-btn cc-btn-secondary cc-btn--lg"
@@ -153,94 +132,37 @@ const HeroSection = () => {
 
             <motion.ul
               variants={fadeUp}
-              transition={{ duration: 0.5, ease: EASE }}
-              className="mt-8 flex flex-wrap justify-center gap-2.5 lg:justify-start"
+              transition={{ duration: 0.45, ease: EASE }}
+              className="mt-7 flex flex-wrap justify-center gap-2.5 lg:justify-start"
             >
               {CHIPS.map((chip) => (
                 <li key={chip.key} className="cc-chip">
-                  <span className="text-brand-600">{chip.icon}</span>
+                  <span className="text-cyan-500">{chip.icon}</span>
                   {t(chip.key)}
                 </li>
               ))}
             </motion.ul>
           </div>
 
-          {/* ── Product preview ──────────────────────────────────────── */}
+          {/* ── Interactive 3D Campus Scene (Lazy-Loaded) ─────────────── */}
           <motion.div
             variants={fadeUp}
-            style={{ y: previewY }}
-            transition={{ duration: 0.7, ease: EASE }}
-            className="relative mx-auto w-full min-w-0 max-w-lg will-change-transform lg:max-w-none"
+            style={{ y: sceneY }}
+            transition={{ duration: 0.65, ease: EASE }}
+            className="relative mx-auto w-full min-w-0 max-w-xl will-change-transform lg:max-w-none"
           >
-            {/* Glow pooled under the panel so it lifts off the page. */}
             <div
               aria-hidden="true"
-              className="absolute inset-x-6 bottom-2 h-24 rounded-full bg-brand-600/25 blur-3xl"
+              className="absolute inset-x-8 -bottom-2 h-24 rounded-full bg-cyan-500/20 blur-3xl"
             />
-
-            <motion.div
-              whileHover={{ y: -4 }}
-              transition={{ duration: 0.3, ease: EASE }}
-              className="cc-card relative overflow-hidden shadow-[var(--shadow-xl)]"
-            >
-              {/* Title bar */}
-              <div className="flex items-center gap-2 border-b border-border bg-surface px-4 py-3">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-400/70" />
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/70" />
-                <span className="ml-3 text-xs font-medium text-muted-foreground">
-                  {t("landing.previewTitle")}
-                </span>
-              </div>
-
-              <div className="space-y-4 p-4 sm:p-5">
-                <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3">
-                  {PREVIEW_STATS.map((stat) => (
-                    <div
-                      key={stat.key}
-                      className="min-w-0 rounded-xl border border-border bg-surface p-2.5 sm:p-3"
-                    >
-                      <span className="text-sm text-brand-600">{stat.icon}</span>
-                      <div className="mt-1.5 font-display text-xl font-bold tracking-tight sm:text-2xl">
-                        {stat.value}
-                      </div>
-                      <div className="truncate text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
-                        {t(stat.key)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <ul className="space-y-2">
-                  {PREVIEW_ROWS.map((row, i) => (
-                    <motion.li
-                      key={row.titleKey}
-                      initial={{ opacity: 0, x: 12 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.45, delay: 0.5 + i * 0.12, ease: EASE }}
-                      className="flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-[13px] font-semibold">
-                          {t(row.titleKey)}
-                        </div>
-                        <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                          {t(row.metaKey)}
-                        </div>
-                      </div>
-                      <span
-                        className={
-                          "shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide " +
-                          TONE[row.tone]
-                        }
-                      >
-                        {t(row.statusKey)}
-                      </span>
-                    </motion.li>
-                  ))}
-                </ul>
-              </div>
-            </motion.div>
+            <div className="relative h-[320px] w-full sm:h-[400px] lg:h-[460px]">
+              <Suspense fallback={<CampusSceneFallback />}>
+                <CampusScene />
+              </Suspense>
+            </div>
+            <p className="mt-2.5 text-center text-xs font-medium text-muted-foreground lg:text-right">
+              {t("landing.heroSceneHint")}
+            </p>
           </motion.div>
         </motion.div>
       </div>

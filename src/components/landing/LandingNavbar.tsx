@@ -13,11 +13,11 @@ interface LandingNavbarProps {
 }
 
 const NAV_LINKS = [
+  { key: "landing.navAi", id: "ai-intelligence" },
+  { key: "landing.navBenefits", id: "benefits" },
+  { key: "landing.navCampus", id: "campus-map" },
   { key: "landing.navFeatures", id: "features" },
   { key: "landing.navHowItWorks", id: "how-it-works" },
-  { key: "landing.navBenefits", id: "benefits" },
-  { key: "landing.navTestimonials", id: "testimonials" },
-  { key: "landing.navFaq", id: "faq" },
 ];
 
 const LandingNavbar = ({ scrolled }: LandingNavbarProps) => {

@@ -45,7 +45,11 @@ describe("Hindi translation", () => {
 
   it("actually translates: Hindi strings are written in Devanagari", () => {
     // Allow-list: strings that are legitimately the same in both languages.
-    const sameInBoth = new Set<string>();
+    const sameInBoth = new Set<string>([
+      "landing.rolesStudentMockTitle",
+      "landing.rolesFacultyMockTitle",
+      "landing.rolesAdminMockTitle",
+    ]);
     for (const [path, text] of english) {
       const value = lookup(hi as unknown as Tree, path)!;
       if (sameInBoth.has(path)) continue;
