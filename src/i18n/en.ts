@@ -1123,6 +1123,7 @@ export const en = {
     heroCtaSecondary: 'Discover AI Capabilities',
     heroSceneHint: 'Move pointer to orbit · Click nodes to inspect',
     heroSceneFallback: 'Interactive Campus View',
+    heroAmuNote: 'Built with the spirit of AMU. Designed for the intelligent campuses of tomorrow.',
     chip1: 'AI-assisted learning',
     chip2: 'Smart complaint routing',
     chip3: 'Live campus analytics',

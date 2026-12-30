@@ -2,6 +2,7 @@ import {
   BarChartOutlined,
   BookOutlined,
   CustomerServiceOutlined,
+  ExperimentOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -27,44 +28,56 @@ const HUBS: HubMeta[] = [
   {
     id: "learning",
     title: "Learning Hub",
-    subtitle: "AI-assisted learning & verified doubts",
+    subtitle: "AI-powered learning, personalized assistance & verified doubts",
     icon: <BookOutlined />,
     accent: "text-cyan-500 bg-cyan-500/15",
-    camPos: [-4.6, 3.2, 2.8],
-    target: [-2.2, 0.75, -0.6],
+    camPos: [-5.4, 3.6, 3.2],
+    target: [-2.4, 0.9, -1.1],
   },
   {
     id: "faculty",
     title: "Faculty Hub",
-    subtitle: "Teaching, AI drafts & academic review",
+    subtitle: "Academic management, teaching support & AI drafts",
     icon: <TeamOutlined />,
     accent: "text-violet-500 bg-violet-500/15",
-    camPos: [4.8, 3.3, 2.4],
-    target: [2.1, 0.85, -1.0],
+    camPos: [5.5, 3.7, 2.8],
+    target: [2.4, 1.0, -1.4],
   },
   {
     id: "services",
     title: "Student Services",
-    subtitle: "Complaints, tracking & support",
+    subtitle: "Complaints, support requests & smart routing",
     icon: <CustomerServiceOutlined />,
     accent: "text-emerald-500 bg-emerald-500/15",
-    camPos: [-4.2, 2.8, 5.2],
-    target: [-1.6, 0.55, 1.9],
+    camPos: [-4.8, 3.1, 6.2],
+    target: [-2.0, 0.75, 2.0],
   },
   {
     id: "admin",
     title: "Administration Hub",
-    subtitle: "Campus operations & analytics",
+    subtitle: "Campus operations, SLA oversight & analytics",
     icon: <BarChartOutlined />,
     accent: "text-blue-500 bg-blue-500/15",
-    camPos: [4.6, 3.4, 5.0],
-    target: [1.7, 1.0, 1.6],
+    camPos: [1.8, 4.4, 4.8],
+    target: [0.0, 1.1, -2.2],
+  },
+  {
+    id: "research",
+    title: "Research Center",
+    subtitle: "Knowledge discovery & intelligent research assistance",
+    icon: <ExperimentOutlined />,
+    accent: "text-teal-500 bg-teal-500/15",
+    camPos: [5.6, 3.5, 5.8],
+    target: [2.3, 0.9, 1.8],
   },
 ];
 
-const DEFAULT_CAM_DESKTOP: [number, number, number] = [6.4, 4.9, 6.8];
-const DEFAULT_CAM_MOBILE: [number, number, number] = [7.4, 5.6, 7.8];
-const DEFAULT_TARGET: [number, number, number] = [0, 0.55, 0.15];
+// Slightly elevated architectural perspective showcasing the entire campus
+// while keeping clean sky & gradient scrim behind the left-aligned hero copy.
+const DEFAULT_CAM_DESKTOP: [number, number, number] = [6.9, 5.9, 9.6];
+const DEFAULT_CAM_MOBILE: [number, number, number] = [8.2, 6.8, 10.6];
+const DEFAULT_TARGET_DESKTOP: [number, number, number] = [-1.6, 0.72, -0.55];
+const DEFAULT_TARGET_MOBILE: [number, number, number] = [0, 0.72, -0.45];
 
 const CameraRig = ({
   compact,
@@ -73,9 +86,15 @@ const CameraRig = ({
   compact: boolean;
   activeHub: CampusHubId | null;
 }) => {
-  const currentTarget = useRef(new THREE.Vector3(...DEFAULT_TARGET));
-  const goalPos = useRef(new THREE.Vector3(...DEFAULT_CAM_DESKTOP));
-  const goalTarget = useRef(new THREE.Vector3(...DEFAULT_TARGET));
+  const currentTarget = useRef(
+    new THREE.Vector3(...(compact ? DEFAULT_TARGET_MOBILE : DEFAULT_TARGET_DESKTOP)),
+  );
+  const goalPos = useRef(
+    new THREE.Vector3(...(compact ? DEFAULT_CAM_MOBILE : DEFAULT_CAM_DESKTOP)),
+  );
+  const goalTarget = useRef(
+    new THREE.Vector3(...(compact ? DEFAULT_TARGET_MOBILE : DEFAULT_TARGET_DESKTOP)),
+  );
 
   useFrame((state, delta) => {
     const selected = HUBS.find((h) => h.id === activeHub);
@@ -84,16 +103,17 @@ const CameraRig = ({
       goalTarget.current.set(...selected.target);
     } else {
       const base = compact ? DEFAULT_CAM_MOBILE : DEFAULT_CAM_DESKTOP;
+      const baseTarget = compact ? DEFAULT_TARGET_MOBILE : DEFAULT_TARGET_DESKTOP;
       const t = state.clock.elapsedTime;
       goalPos.current.set(
-        base[0] + state.pointer.x * 0.65 + Math.sin(t * 0.18) * 0.25,
-        base[1] + state.pointer.y * 0.35 + Math.cos(t * 0.15) * 0.12,
+        base[0] + state.pointer.x * 0.75 + Math.sin(t * 0.16) * 0.28,
+        base[1] + state.pointer.y * 0.38 + Math.cos(t * 0.14) * 0.12,
         base[2],
       );
-      goalTarget.current.set(...DEFAULT_TARGET);
+      goalTarget.current.set(...baseTarget);
     }
 
-    const alpha = Math.min(1, delta * 2.8);
+    const alpha = Math.min(1, delta * 2.4);
     state.camera.position.lerp(goalPos.current, alpha);
     currentTarget.current.lerp(goalTarget.current, alpha);
     state.camera.lookAt(currentTarget.current);
@@ -152,46 +172,46 @@ const CampusScene = () => {
     return <CampusSceneFallback />;
   }
 
-  const skyBg = isDark ? "#0b192c" : "#e8eff6";
+  const skyBg = isDark ? "#081426" : "#dfe8f2";
 
   return (
     <WebGLErrorBoundary fallback={<CampusSceneFallback />}>
-      <div
-        className="relative h-full w-full overflow-hidden rounded-3xl border border-border/80 shadow-[0_24px_80px_rgba(7,24,43,0.22)]"
-        style={{ background: skyBg }}
-      >
+      <div className="relative h-full w-full" style={{ background: skyBg }}>
         <Canvas
           shadows="percentage"
           dpr={[1, 1.5]}
           camera={{
             position: isMobile ? DEFAULT_CAM_MOBILE : DEFAULT_CAM_DESKTOP,
-            fov: 35,
+            fov: 38,
           }}
           gl={{ antialias: true, powerPreference: "high-performance" }}
         >
           <color attach="background" args={[skyBg]} />
-          <fog attach="fog" args={[skyBg, 14, 28]} />
+          <fog attach="fog" args={[skyBg, 15, 30]} />
 
-          {/* Balanced architectural daylight / blue-hour dusk lighting */}
           <hemisphereLight
-            args={[isDark ? "#93c5fd" : "#e0f2fe", isDark ? "#1e293b" : "#d6d3d1", isDark ? 0.65 : 0.95]}
+            args={[
+              isDark ? "#93c5fd" : "#e0f2fe",
+              isDark ? "#231e1c" : "#d6caba",
+              isDark ? 0.65 : 0.92,
+            ]}
           />
           <directionalLight
-            position={[9, 13, 8]}
-            intensity={isDark ? 1.15 : 1.75}
-            color={isDark ? "#dbeafe" : "#fff7ed"}
+            position={[10, 14, 9]}
+            intensity={isDark ? 1.15 : 1.72}
+            color={isDark ? "#dbeafe" : "#fff4e0"}
             castShadow
             shadow-mapSize={[1024, 1024]}
-            shadow-camera-left={-6}
-            shadow-camera-right={6}
-            shadow-camera-top={6}
-            shadow-camera-bottom={-6}
+            shadow-camera-left={-8}
+            shadow-camera-right={8}
+            shadow-camera-top={8}
+            shadow-camera-bottom={-8}
             shadow-bias={-0.0004}
           />
           <directionalLight
-            position={[-7, 6, -6]}
-            intensity={isDark ? 0.45 : 0.4}
-            color={isDark ? "#38bdf8" : "#bfdbfe"}
+            position={[-8, 6, -6]}
+            intensity={isDark ? 0.42 : 0.38}
+            color={isDark ? "#22d3ee" : "#bfdbfe"}
           />
 
           <CameraRig compact={isMobile} activeHub={selectedHub} />
@@ -204,7 +224,7 @@ const CampusScene = () => {
           <FloatingElements activeHub={activeHub} compact={isMobile} />
         </Canvas>
 
-        {/* Glassmorphism Contextual Building Info Panel */}
+        {/* Contextual Glassmorphism Building Info Card (high contrast, inside hero bounds) */}
         <AnimatePresence>
           {activeMeta && (
             <motion.div
@@ -213,10 +233,10 @@ const CampusScene = () => {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 6, scale: 0.96 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="pointer-events-none absolute left-4 top-4 flex items-center gap-3 rounded-2xl border border-white/25 bg-card/85 px-3.5 py-2.5 shadow-lg backdrop-blur-md"
+              className="pointer-events-none absolute right-4 top-24 z-20 flex max-w-xs items-center gap-3.5 rounded-2xl border border-border/80 bg-card/92 px-4 py-3 shadow-[var(--shadow-xl)] backdrop-blur-md sm:right-6"
             >
               <span
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base ${activeMeta.accent}`}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base ${activeMeta.accent}`}
               >
                 {activeMeta.icon}
               </span>
@@ -224,7 +244,7 @@ const CampusScene = () => {
                 <p className="text-xs font-bold leading-tight text-foreground">
                   {activeMeta.title}
                 </p>
-                <p className="text-[11px] leading-tight text-muted-foreground">
+                <p className="mt-0.5 text-[11px] font-medium leading-snug text-muted-foreground">
                   {activeMeta.subtitle}
                 </p>
               </div>
@@ -232,8 +252,8 @@ const CampusScene = () => {
           )}
         </AnimatePresence>
 
-        {/* Compact Interactive Building Selector Pills */}
-        <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-1.5">
+        {/* Interactive Campus Location Selector Pills (consistent alignment & contrast) */}
+        <div className="absolute bottom-5 right-4 z-20 flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-end gap-2 sm:right-6">
           {HUBS.map((hub) => {
             const isSelected = selectedHub === hub.id;
             return (
@@ -241,13 +261,13 @@ const CampusScene = () => {
                 key={hub.id}
                 type="button"
                 onClick={() => setSelectedHub(isSelected ? null : hub.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold backdrop-blur-md transition-colors cursor-pointer ${
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[11px] font-semibold shadow-sm backdrop-blur-md transition-colors cursor-pointer ${
                   isSelected
-                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                    : "border-white/20 bg-card/80 text-foreground hover:border-primary/40"
+                    ? "border-primary bg-primary text-primary-foreground shadow-md"
+                    : "border-border/80 bg-card/90 text-foreground hover:border-primary/50 hover:bg-card"
                 }`}
               >
-                {hub.icon}
+                <span className="inline-flex text-xs">{hub.icon}</span>
                 <span className="hidden sm:inline">{hub.title}</span>
               </button>
             );

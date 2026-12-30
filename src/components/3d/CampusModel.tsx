@@ -12,32 +12,97 @@ interface CampusModelProps {
 }
 
 const TREE_SPECS: { pos: [number, number, number]; scale: number; tint: string }[] = [
-  { pos: [-1.15, 0, -2.15], scale: 1.05, tint: "#4a6b4e" },
-  { pos: [0.85, 0, -2.25], scale: 0.92, tint: "#5b7d55" },
-  { pos: [-3.55, 0, 0.95], scale: 1.15, tint: "#3f5f47" },
-  { pos: [3.65, 0, 0.35], scale: 1.0, tint: "#52754f" },
-  { pos: [-0.35, 0, 2.75], scale: 0.95, tint: "#4b6f50" },
-  { pos: [0.55, 0, 2.85], scale: 0.82, tint: "#5d8058" },
-  { pos: [-3.25, 0, -2.1], scale: 0.88, tint: "#4c6e50" },
-  { pos: [3.45, 0, -2.05], scale: 0.9, tint: "#456549" },
+  { pos: [-1.45, 0, -2.05], scale: 1.05, tint: "#3f6343" },
+  { pos: [1.55, 0, -2.15], scale: 1.0, tint: "#4e744e" },
+  { pos: [-4.15, 0, 0.35], scale: 1.18, tint: "#3a5a3d" },
+  { pos: [4.25, 0, 0.15], scale: 1.12, tint: "#486b47" },
+  { pos: [-0.85, 0, 3.35], scale: 0.95, tint: "#446845" },
+  { pos: [1.15, 0, 3.45], scale: 0.9, tint: "#51774f" },
+  { pos: [-4.1, 0, -2.65], scale: 0.98, tint: "#3e5f41" },
+  { pos: [4.05, 0, -2.65], scale: 0.95, tint: "#426544" },
+  { pos: [0.35, 0, -4.35], scale: 1.12, tint: "#39563c" },
+  { pos: [-2.1, 0, -4.15], scale: 0.96, tint: "#4a6f49" },
+  { pos: [-5.6, 0, -1.4], scale: 1.15, tint: "#3d5e41" },
+  { pos: [5.5, 0, -1.8], scale: 1.08, tint: "#456847" },
+  { pos: [5.3, 0, 1.9], scale: 1.02, tint: "#3e5e40" },
+  { pos: [-5.4, 0, 2.2], scale: 1.06, tint: "#4a6e4a" },
+];
+
+/** Background academic skyline silhouettes for authentic campus depth. */
+const DISTANT_BUILDINGS: { pos: [number, number, number]; size: [number, number, number]; tone: "sand" | "cream" | "glass" }[] = [
+  { pos: [-5.6, 0, -5.2], size: [2.8, 1.65, 1.6], tone: "sand" },
+  { pos: [-2.1, 0, -6.4], size: [3.2, 2.05, 1.7], tone: "cream" },
+  { pos: [2.2, 0, -6.1], size: [2.9, 1.85, 1.6], tone: "sand" },
+  { pos: [5.8, 0, -5.1], size: [2.6, 2.2, 1.8], tone: "glass" },
+  { pos: [6.8, 0, -1.4], size: [1.8, 1.55, 2.6], tone: "sand" },
+  { pos: [-6.8, 0, -0.8], size: [1.7, 1.45, 2.4], tone: "cream" },
+  { pos: [6.4, 0, 3.2], size: [2.1, 1.35, 1.8], tone: "cream" },
 ];
 
 const BOLLARDS: [number, number, number][] = [
-  [-1.35, 0, 0.95],
-  [1.35, 0, 0.95],
-  [-1.35, 0, -0.75],
-  [1.35, 0, -0.75],
-  [0, 0, 1.55],
-  [0, 0, -1.25],
+  [-1.35, 0, 1.15],
+  [1.35, 0, 1.15],
+  [-1.35, 0, -0.65],
+  [1.35, 0, -0.65],
+  [0, 0, 2.1],
+  [0, 0, -1.55],
 ];
 
 const WALKER_CONFIG = [
-  { radiusX: 1.55, radiusZ: 1.25, speed: 0.22, phase: 0.2, coat: "#334155", pants: "#1e293b" },
-  { radiusX: 1.72, radiusZ: 1.42, speed: -0.18, phase: 2.4, coat: "#8c6d53", pants: "#27272a" },
-  { radiusX: 1.48, radiusZ: 1.32, speed: 0.2, phase: 4.5, coat: "#3f556e", pants: "#1f2937" },
+  { radiusX: 1.65, radiusZ: 1.35, speed: 0.2, phase: 0.3, coat: "#334155", pants: "#1e293b" },
+  { radiusX: 1.82, radiusZ: 1.52, speed: -0.17, phase: 2.5, coat: "#8c6d53", pants: "#27272a" },
+  { radiusX: 1.52, radiusZ: 1.4, speed: 0.18, phase: 4.4, coat: "#0f766e", pants: "#1f2937" },
+  { radiusX: 2.15, radiusZ: 1.65, speed: -0.15, phase: 1.1, coat: "#1e3a5f", pants: "#0f172a" },
+  { radiusX: 2.4, radiusZ: 1.85, speed: 0.13, phase: 3.3, coat: "#6b4f3a", pants: "#27272a" },
 ];
 
-/** Realistic multi-layered deciduous tree (never a primitive cone). */
+/** Builds a genuine extruded Bab-e-Syed style facade with real pointed archway openings. */
+function createBabESyedGeometry(): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-1.35, 0);
+  shape.lineTo(1.35, 0);
+  shape.lineTo(1.35, 1.15);
+  // Subtle stepped central parapet
+  shape.lineTo(0.7, 1.15);
+  shape.lineTo(0.62, 1.52);
+  shape.lineTo(-0.62, 1.52);
+  shape.lineTo(-0.7, 1.15);
+  shape.lineTo(-1.35, 1.15);
+  shape.closePath();
+
+  // Grand central cupped/pointed arch opening
+  const centerArch = new THREE.Path();
+  centerArch.moveTo(-0.34, 0);
+  centerArch.lineTo(-0.34, 0.72);
+  centerArch.quadraticCurveTo(-0.28, 1.06, 0, 1.18);
+  centerArch.quadraticCurveTo(0.28, 1.06, 0.34, 0.72);
+  centerArch.lineTo(0.34, 0);
+  centerArch.closePath();
+  shape.holes.push(centerArch);
+
+  // Flanking lower symmetrical secondary arches
+  [-0.92, 0.92].forEach((cx) => {
+    const side = new THREE.Path();
+    side.moveTo(cx - 0.19, 0);
+    side.lineTo(cx - 0.19, 0.5);
+    side.quadraticCurveTo(cx - 0.15, 0.72, cx, 0.8);
+    side.quadraticCurveTo(cx + 0.15, 0.72, cx + 0.19, 0.5);
+    side.lineTo(cx + 0.19, 0);
+    side.closePath();
+    shape.holes.push(side);
+  });
+
+  const geom = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.38,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.015,
+    bevelSegments: 2,
+  });
+  geom.center();
+  return geom;
+}
+
 const DeciduousTree = ({
   position,
   scale,
@@ -48,37 +113,65 @@ const DeciduousTree = ({
   tint: string;
 }) => (
   <group position={position} scale={scale}>
-    {/* Tapered trunk */}
-    <mesh position={[0, 0.28, 0]} castShadow>
-      <cylinderGeometry args={[0.04, 0.065, 0.56, 7]} />
-      <meshStandardMaterial color="#5c4632" roughness={0.92} />
+    <mesh position={[0, 0.3, 0]} castShadow>
+      <cylinderGeometry args={[0.042, 0.068, 0.6, 7]} />
+      <meshStandardMaterial color="#59412e" roughness={0.92} />
     </mesh>
-    {/* Subtle secondary branches */}
-    <mesh position={[0.06, 0.48, 0.04]} rotation={[0.3, 0, -0.5]}>
-      <cylinderGeometry args={[0.015, 0.025, 0.26, 5]} />
-      <meshStandardMaterial color="#5c4632" roughness={0.92} />
-    </mesh>
-    {/* Clustered organic canopy */}
-    <mesh position={[0, 0.72, 0]} castShadow>
-      <icosahedronGeometry args={[0.28, 1]} />
-      <meshStandardMaterial color={tint} roughness={0.86} />
-    </mesh>
-    <mesh position={[0.16, 0.64, 0.1]} castShadow>
-      <icosahedronGeometry args={[0.2, 1]} />
+    <mesh position={[0, 0.78, 0]} castShadow>
+      <icosahedronGeometry args={[0.3, 1]} />
       <meshStandardMaterial color={tint} roughness={0.88} />
     </mesh>
-    <mesh position={[-0.14, 0.66, -0.1]} castShadow>
-      <icosahedronGeometry args={[0.22, 1]} />
-      <meshStandardMaterial color="#587a53" roughness={0.88} />
+    <mesh position={[0.17, 0.68, 0.1]} castShadow>
+      <icosahedronGeometry args={[0.21, 1]} />
+      <meshStandardMaterial color={tint} roughness={0.88} />
     </mesh>
-    <mesh position={[0.04, 0.86, -0.06]} castShadow>
-      <icosahedronGeometry args={[0.18, 1]} />
-      <meshStandardMaterial color="#67895f" roughness={0.88} />
+    <mesh position={[-0.16, 0.7, -0.09]} castShadow>
+      <icosahedronGeometry args={[0.22, 1]} />
+      <meshStandardMaterial color="#4e734c" roughness={0.88} />
+    </mesh>
+    <mesh position={[0.04, 0.92, -0.05]} castShadow>
+      <icosahedronGeometry args={[0.19, 1]} />
+      <meshStandardMaterial color="#5e855a" roughness={0.88} />
     </mesh>
   </group>
 );
 
-/** Appropriately scaled human figure with believable proportions (~0.32m maquette scale). */
+const Chhatri = ({
+  position,
+  scale = 1,
+  domeColor,
+  pillarColor,
+}: {
+  position: [number, number, number];
+  scale?: number;
+  domeColor: string;
+  pillarColor: string;
+}) => (
+  <group position={position} scale={scale}>
+    {[0, 1, 2, 3].map((i) => {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      return (
+        <mesh key={i} position={[Math.cos(a) * 0.11, 0.12, Math.sin(a) * 0.11]} castShadow>
+          <cylinderGeometry args={[0.018, 0.02, 0.24, 6]} />
+          <meshStandardMaterial color={pillarColor} roughness={0.7} />
+        </mesh>
+      );
+    })}
+    <mesh position={[0, 0.24, 0]} castShadow>
+      <cylinderGeometry args={[0.18, 0.16, 0.04, 12]} />
+      <meshStandardMaterial color={pillarColor} roughness={0.68} />
+    </mesh>
+    <mesh position={[0, 0.27, 0]} castShadow>
+      <sphereGeometry args={[0.14, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+      <meshStandardMaterial color={domeColor} roughness={0.48} />
+    </mesh>
+    <mesh position={[0, 0.44, 0]}>
+      <coneGeometry args={[0.018, 0.09, 6]} />
+      <meshStandardMaterial color="#d4af37" metalness={0.75} roughness={0.25} />
+    </mesh>
+  </group>
+);
+
 const HumanFigure = ({
   coat,
   pants = "#1f2937",
@@ -95,31 +188,27 @@ const HumanFigure = ({
   withBackpack?: boolean;
 }) => (
   <group position={position} rotation={[0, rotationY, 0]}>
-    {/* Legs */}
-    <mesh position={[-0.028, seated ? 0.07 : 0.085, seated ? 0.04 : 0]} rotation={[seated ? Math.PI / 2 : 0, 0, 0]} castShadow>
-      <capsuleGeometry args={[0.019, 0.11, 3, 6]} />
+    <mesh position={[-0.026, seated ? 0.068 : 0.085, seated ? 0.04 : 0]} rotation={[seated ? Math.PI / 2 : 0, 0, 0]} castShadow>
+      <capsuleGeometry args={[0.018, 0.11, 3, 6]} />
       <meshStandardMaterial color={pants} roughness={0.85} />
     </mesh>
-    <mesh position={[0.028, seated ? 0.07 : 0.085, seated ? 0.04 : 0]} rotation={[seated ? Math.PI / 2 : 0, 0, 0]} castShadow>
-      <capsuleGeometry args={[0.019, 0.11, 3, 6]} />
+    <mesh position={[0.026, seated ? 0.068 : 0.085, seated ? 0.04 : 0]} rotation={[seated ? Math.PI / 2 : 0, 0, 0]} castShadow>
+      <capsuleGeometry args={[0.018, 0.11, 3, 6]} />
       <meshStandardMaterial color={pants} roughness={0.85} />
     </mesh>
-    {/* Torso */}
-    <mesh position={[0, seated ? 0.165 : 0.215, 0]} castShadow>
-      <capsuleGeometry args={[0.042, 0.11, 4, 8]} />
+    <mesh position={[0, seated ? 0.16 : 0.21, 0]} castShadow>
+      <capsuleGeometry args={[0.04, 0.11, 4, 8]} />
       <meshStandardMaterial color={coat} roughness={0.78} />
     </mesh>
-    {/* Optional backpack */}
     {withBackpack && (
-      <mesh position={[0, 0.215, -0.05]} castShadow>
-        <boxGeometry args={[0.068, 0.1, 0.036]} />
+      <mesh position={[0, 0.21, -0.048]} castShadow>
+        <boxGeometry args={[0.064, 0.095, 0.034]} />
         <meshStandardMaterial color="#374151" roughness={0.8} />
       </mesh>
     )}
-    {/* Head */}
-    <mesh position={[0, seated ? 0.275 : 0.325, 0]} castShadow>
-      <sphereGeometry args={[0.036, 10, 10]} />
-      <meshStandardMaterial color="#e0b89c" roughness={0.7} />
+    <mesh position={[0, seated ? 0.27 : 0.318, 0]} castShadow>
+      <sphereGeometry args={[0.035, 10, 10]} />
+      <meshStandardMaterial color="#d8ab8c" roughness={0.7} />
     </mesh>
   </group>
 );
@@ -131,9 +220,15 @@ const CampusModel = ({
   onHoverHub,
 }: CampusModelProps) => {
   const textures = useMemo(() => createCampusTextures(), []);
+  const babESyedGeom = useMemo(() => createBabESyedGeometry(), []);
   const walkerRefs = useRef<(THREE.Group | null)[]>([]);
 
-  useEffect(() => () => textures.dispose(), [textures]);
+  useEffect(() => {
+    return () => {
+      textures.dispose();
+      babESyedGeom.dispose();
+    };
+  }, [textures, babESyedGeom]);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -142,18 +237,20 @@ const CampusModel = ({
       if (!g) return;
       const a = t * w.speed + w.phase;
       const x = Math.cos(a) * w.radiusX;
-      const z = Math.sin(a) * w.radiusZ + 0.15;
+      const z = Math.sin(a) * w.radiusZ + 0.25;
       const dx = -Math.sin(a) * w.radiusX * w.speed;
       const dz = Math.cos(a) * w.radiusZ * w.speed;
-      g.position.set(x, Math.abs(Math.sin(t * 4.5 + idx)) * 0.012, z);
+      g.position.set(x, Math.abs(Math.sin(t * 4.5 + idx)) * 0.01, z);
       g.rotation.y = Math.atan2(dx, dz);
     });
   });
 
+  const archTex = isDark ? textures.archedFacadeDark : textures.archedFacadeLight;
   const glassTex = isDark ? textures.facadeGlassDark : textures.facadeGlassLight;
-  const slabColor = isDark ? "#c8cdd4" : "#f1efe9";
-  const accentSlab = (id: CampusHubId) =>
-    activeHub === id ? (isDark ? "#38bdf8" : "#0284c7") : slabColor;
+  const creamColor = isDark ? "#ded5c0" : "#f5efe2";
+  const sandstoneColor = isDark ? "#8b4538" : "#a65443";
+  const highlightTint = (id: CampusHubId, base: string) =>
+    activeHub === id ? (isDark ? "#38bdf8" : "#0284c7") : base;
 
   const stopAndSelect = (id: CampusHubId) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -171,257 +268,285 @@ const CampusModel = ({
 
   return (
     <group onPointerMissed={() => onSelectHub(null)}>
-      {/* ── Architectural Site Base & Lawn ─────────────────────── */}
-      <mesh position={[0, -0.18, 0]} receiveShadow>
-        <boxGeometry args={[8.8, 0.36, 7.2]} />
-        <meshStandardMaterial color={isDark ? "#18202c" : "#d8d3c9"} roughness={0.85} />
+      {/* ── Expansive University Grounds & Horizon Plane ────────── */}
+      <mesh position={[0, -0.22, 0]} receiveShadow>
+        <boxGeometry args={[28, 0.44, 24]} />
+        <meshStandardMaterial color={isDark ? "#121a24" : "#d8d1c4"} roughness={0.95} />
       </mesh>
-      <mesh position={[0, 0.005, 0]} receiveShadow>
-        <boxGeometry args={[8.5, 0.02, 6.9]} />
-        <meshStandardMaterial map={textures.grass} roughness={0.95} color={isDark ? "#73866c" : "#9db192"} />
-      </mesh>
-
-      {/* Main travertine courtyard plaza */}
-      <mesh position={[0, 0.02, 0.15]} receiveShadow>
-        <cylinderGeometry args={[2.15, 2.22, 0.03, 48]} />
-        <meshStandardMaterial map={textures.paving} roughness={0.78} color={isDark ? "#a5a096" : "#ebe6dc"} />
+      <mesh position={[0, 0.004, 0]} receiveShadow>
+        <boxGeometry args={[27.5, 0.02, 23.5]} />
+        <meshStandardMaterial map={textures.grass} roughness={0.96} color={isDark ? "#5d7355" : "#89a17e"} />
       </mesh>
 
-      {/* Cross architectural stone walkways */}
-      <mesh position={[0, 0.018, 0.15]} receiveShadow>
-        <boxGeometry args={[7.6, 0.02, 0.72]} />
-        <meshStandardMaterial map={textures.paving} roughness={0.8} color={isDark ? "#9e988e" : "#e5dfd4"} />
+      {/* Main avenue roads & radial sandstone walkways */}
+      <mesh position={[0, 0.016, 4.1]} receiveShadow>
+        <boxGeometry args={[24, 0.02, 1.35]} />
+        <meshStandardMaterial color={isDark ? "#262e39" : "#b8b2a7"} roughness={0.9} />
       </mesh>
-      <mesh position={[0, 0.018, 0.15]} receiveShadow>
-        <boxGeometry args={[0.72, 0.02, 6.2]} />
-        <meshStandardMaterial map={textures.paving} roughness={0.8} color={isDark ? "#9e988e" : "#e5dfd4"} />
+      <mesh position={[0, 0.02, 0.25]} receiveShadow>
+        <cylinderGeometry args={[2.35, 2.42, 0.03, 48]} />
+        <meshStandardMaterial map={textures.paving} roughness={0.8} color={isDark ? "#a99882" : "#eadfce"} />
+      </mesh>
+      <mesh position={[0, 0.018, 0.25]} receiveShadow>
+        <boxGeometry args={[14, 0.02, 0.85]} />
+        <meshStandardMaterial map={textures.paving} roughness={0.82} color={isDark ? "#9f8f7a" : "#e5d9c6"} />
+      </mesh>
+      <mesh position={[0, 0.018, 0.25]} receiveShadow>
+        <boxGeometry args={[0.85, 0.02, 11.5]} />
+        <meshStandardMaterial map={textures.paving} roughness={0.82} color={isDark ? "#9f8f7a" : "#e5d9c6"} />
       </mesh>
 
-      {/* ── Central AI Intelligence Hub (Architectural Water Courtyard) ── */}
-      <group position={[0, 0, 0.15]}>
-        {/* Shallow reflective pool */}
-        <mesh position={[0, 0.032, 0]} receiveShadow>
-          <cylinderGeometry args={[0.88, 0.88, 0.015, 48]} />
+      {/* Central Courtyard Reflecting Pool */}
+      <group position={[0, 0, 0.25]}>
+        <mesh position={[0, 0.038, 0]} receiveShadow>
+          <cylinderGeometry args={[0.98, 0.98, 0.016, 48]} />
+          <meshStandardMaterial color={isDark ? "#0d324d" : "#2f7496"} metalness={0.8} roughness={0.12} />
+        </mesh>
+        <mesh position={[0, 0.062, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[1.1, 1.13, 0.045, 48, 1, true]} />
+          <meshStandardMaterial map={textures.creamPlaster} roughness={0.74} color={creamColor} />
+        </mesh>
+        <mesh position={[0, 0.14, 0]} castShadow>
+          <cylinderGeometry args={[0.14, 0.22, 0.18, 16]} />
+          <meshStandardMaterial map={textures.creamPlaster} roughness={0.68} color={creamColor} />
+        </mesh>
+        <mesh position={[0, 0.26, 0]}>
+          <sphereGeometry args={[0.075, 16, 16]} />
+          <meshStandardMaterial color="#38bdf8" emissive="#22d3ee" emissiveIntensity={isDark ? 0.95 : 0.45} roughness={0.12} />
+        </mesh>
+      </group>
+
+      {/* ── Distant Campus Skyline (Multi-layer depth) ──────────── */}
+      {DISTANT_BUILDINGS.map((db, i) => (
+        <mesh key={i} position={[db.pos[0], db.size[1] / 2, db.pos[2]]} castShadow receiveShadow>
+          <boxGeometry args={db.size} />
           <meshStandardMaterial
-            color={isDark ? "#0d2942" : "#3a6e92"}
-            metalness={0.78}
-            roughness={0.14}
+            map={
+              db.tone === "glass"
+                ? glassTex
+                : db.tone === "sand"
+                  ? textures.redSandstone
+                  : textures.creamPlaster
+            }
+            color={
+              db.tone === "sand"
+                ? isDark ? "#6b3830" : "#b57464"
+                : db.tone === "cream"
+                  ? isDark ? "#b8b0a0" : "#e9e0cf"
+                  : "#ffffff"
+            }
+            roughness={0.78}
           />
         </mesh>
-        {/* Stone coping rim */}
-        <mesh position={[0, 0.055, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[1.02, 1.05, 0.04, 48, 1, true]} />
-          <meshStandardMaterial map={textures.concrete} roughness={0.72} color={slabColor} />
-        </mesh>
-        {/* Minimalist glass canopy on slender columns */}
-        {[0, 1, 2, 3, 4, 5].map((i) => {
-          const a = (i / 6) * Math.PI * 2;
-          return (
-            <mesh key={i} position={[Math.cos(a) * 0.56, 0.34, Math.sin(a) * 0.56]} castShadow>
-              <cylinderGeometry args={[0.02, 0.022, 0.58, 8]} />
-              <meshStandardMaterial color={isDark ? "#94a3b8" : "#64748b"} metalness={0.7} roughness={0.3} />
-            </mesh>
-          );
-        })}
-        <mesh position={[0, 0.64, 0]} castShadow>
-          <cylinderGeometry args={[0.68, 0.62, 0.045, 36]} />
-          <meshPhysicalMaterial
-            color={isDark ? "#1e3a5f" : "#cfe5f5"}
-            transmission={0.55}
-            opacity={0.86}
-            transparent
-            roughness={0.15}
-            metalness={0.1}
-          />
-        </mesh>
-        {/* Subtle luminous central water column */}
-        <mesh position={[0, 0.28, 0]}>
-          <cylinderGeometry args={[0.08, 0.11, 0.48, 24]} />
-          <meshStandardMaterial
-            color="#38bdf8"
-            emissive="#38bdf8"
-            emissiveIntensity={isDark ? 0.9 : 0.4}
-            transparent
-            opacity={0.75}
-            roughness={0.1}
-          />
-        </mesh>
-      </group>
+      ))}
 
-      {/* ── 1. LEARNING HUB (Modern Cantilevered Glass Library) ─── */}
+      {/* ── 1. ADMINISTRATION HUB (Heritage Dome Complex) ───────── */}
       <group
-        position={[-2.45, 0, -0.75]}
-        onClick={stopAndSelect("learning")}
-        onPointerOver={stopAndHover("learning")}
-        onPointerOut={clearHover}
-      >
-        {/* Stone plinth */}
-        <mesh position={[0, 0.06, 0]} receiveShadow>
-          <boxGeometry args={[2.1, 0.12, 1.75]} />
-          <meshStandardMaterial map={textures.concrete} roughness={0.75} color={slabColor} />
-        </mesh>
-        {/* Ground floor recessed glass reading hall */}
-        <mesh position={[0, 0.4, 0]} castShadow receiveShadow>
-          <boxGeometry args={[1.82, 0.56, 1.48]} />
-          <meshStandardMaterial map={glassTex} roughness={0.18} metalness={0.45} />
-        </mesh>
-        {/* Mid slab overhang */}
-        <mesh position={[0.08, 0.72, 0.06]} castShadow receiveShadow>
-          <boxGeometry args={[2.16, 0.1, 1.78]} />
-          <meshStandardMaterial map={textures.concrete} roughness={0.62} color={accentSlab("learning")} />
-        </mesh>
-        {/* Cantilevered upper glazed floor */}
-        <mesh position={[0.12, 1.04, 0.06]} castShadow receiveShadow>
-          <boxGeometry args={[1.96, 0.54, 1.56]} />
-          <meshStandardMaterial map={glassTex} roughness={0.16} metalness={0.5} />
-        </mesh>
-        {/* Warm cedar vertical sun-louvers on front facade */}
-        {[-0.65, -0.45, -0.25, -0.05, 0.15, 0.35].map((lx, i) => (
-          <mesh key={i} position={[lx, 1.04, 0.87]} castShadow>
-            <boxGeometry args={[0.035, 0.54, 0.09]} />
-            <meshStandardMaterial map={textures.timber} roughness={0.75} />
-          </mesh>
-        ))}
-        {/* Roof canopy + skylight penthouse */}
-        <mesh position={[0.08, 1.36, 0.04]} castShadow receiveShadow>
-          <boxGeometry args={[2.22, 0.1, 1.84]} />
-          <meshStandardMaterial map={textures.concrete} roughness={0.6} color={accentSlab("learning")} />
-        </mesh>
-        <mesh position={[-0.1, 1.48, -0.1]} castShadow>
-          <boxGeometry args={[0.95, 0.16, 0.75]} />
-          <meshStandardMaterial map={glassTex} roughness={0.2} metalness={0.4} />
-        </mesh>
-      </group>
-
-      {/* ── 2. FACULTY HUB (Stepped Academic & Classroom Block) ──── */}
-      <group
-        position={[2.35, 0, -1.15]}
-        onClick={stopAndSelect("faculty")}
-        onPointerOver={stopAndHover("faculty")}
-        onPointerOut={clearHover}
-      >
-        <mesh position={[0, 0.06, 0]} receiveShadow>
-          <boxGeometry args={[2.2, 0.12, 1.8]} />
-          <meshStandardMaterial map={textures.concrete} roughness={0.75} color={slabColor} />
-        </mesh>
-        {/* Main concrete frame core */}
-        <mesh position={[0, 0.78, -0.12]} castShadow receiveShadow>
-          <boxGeometry args={[1.95, 1.32, 1.35]} />
-          <meshStandardMaterial map={glassTex} roughness={0.18} metalness={0.42} />
-        </mesh>
-        {/* Horizontal architectural brise-soleil floor bands */}
-        {[0.46, 0.92, 1.46].map((fy, i) => (
-          <mesh key={i} position={[0, fy, -0.02]} castShadow receiveShadow>
-            <boxGeometry args={[2.12, 0.085, 1.62]} />
-            <meshStandardMaterial
-              map={textures.concrete}
-              roughness={0.64}
-              color={i === 2 ? accentSlab("faculty") : slabColor}
-            />
-          </mesh>
-        ))}
-        {/* Side timber accent wing */}
-        <mesh position={[-0.86, 0.78, 0.25]} castShadow receiveShadow>
-          <boxGeometry args={[0.38, 1.36, 0.92]} />
-          <meshStandardMaterial map={textures.timber} roughness={0.74} />
-        </mesh>
-        {/* Rooftop terrace planters */}
-        <mesh position={[0.45, 1.54, 0.2]} castShadow>
-          <boxGeometry args={[0.85, 0.08, 0.42]} />
-          <meshStandardMaterial map={textures.grass} roughness={0.95} />
-        </mesh>
-      </group>
-
-      {/* ── 3. STUDENT SERVICES (Glass Atrium & Timber Pergola) ──── */}
-      <group
-        position={[-1.85, 0, 2.05]}
-        onClick={stopAndSelect("services")}
-        onPointerOver={stopAndHover("services")}
-        onPointerOut={clearHover}
-      >
-        {/* Timber deck */}
-        <mesh position={[0, 0.05, 0]} receiveShadow>
-          <boxGeometry args={[2.25, 0.1, 1.45]} />
-          <meshStandardMaterial map={textures.timber} roughness={0.82} />
-        </mesh>
-        {/* Low-slung glass collaboration atrium */}
-        <mesh position={[-0.45, 0.46, -0.08]} castShadow receiveShadow>
-          <boxGeometry args={[1.22, 0.72, 1.05]} />
-          <meshStandardMaterial map={glassTex} roughness={0.16} metalness={0.48} />
-        </mesh>
-        {/* Roof slab extending as pergola over outdoor laptop zone */}
-        <mesh position={[0.05, 0.86, -0.05]} castShadow receiveShadow>
-          <boxGeometry args={[2.18, 0.09, 1.28]} />
-          <meshStandardMaterial map={textures.concrete} roughness={0.62} color={accentSlab("services")} />
-        </mesh>
-        {/* Slender steel columns supporting terrace overhang */}
-        {[0.92, 0.92].map((cx, i) => (
-          <mesh key={i} position={[cx, 0.45, i === 0 ? -0.52 : 0.42]} castShadow>
-            <cylinderGeometry args={[0.032, 0.032, 0.78, 8]} />
-            <meshStandardMaterial color={isDark ? "#94a3b8" : "#475569"} metalness={0.75} roughness={0.28} />
-          </mesh>
-        ))}
-        {/* Outdoor collaboration table + student with laptop */}
-        <mesh position={[0.58, 0.24, 0.08]} castShadow>
-          <boxGeometry args={[0.48, 0.035, 0.28]} />
-          <meshStandardMaterial map={textures.timber} roughness={0.7} />
-        </mesh>
-        <mesh position={[0.58, 0.285, 0.06]} rotation={[-0.25, 0, 0]}>
-          <boxGeometry args={[0.11, 0.075, 0.008]} />
-          <meshStandardMaterial color="#cbd5e1" emissive="#7dd3fc" emissiveIntensity={0.45} />
-        </mesh>
-        <HumanFigure coat="#475569" position={[0.58, 0.1, 0.28]} rotationY={Math.PI} seated />
-      </group>
-
-      {/* ── 4. ADMINISTRATION HUB (Modern Glass Headquarters) ────── */}
-      <group
-        position={[1.85, 0, 1.75]}
+        position={[0, 0, -2.55]}
         onClick={stopAndSelect("admin")}
         onPointerOver={stopAndHover("admin")}
         onPointerOut={clearHover}
       >
-        <mesh position={[0, 0.06, 0]} receiveShadow>
-          <boxGeometry args={[1.95, 0.12, 1.65]} />
-          <meshStandardMaterial map={textures.concrete} roughness={0.74} color={slabColor} />
+        <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
+          <boxGeometry args={[4.1, 0.24, 2.05]} />
+          <meshStandardMaterial map={textures.redSandstone} roughness={0.78} color={sandstoneColor} />
         </mesh>
-        {/* Towering curtain-wall glass volume */}
-        <mesh position={[0, 1.0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[1.58, 1.76, 1.24]} />
-          <meshStandardMaterial map={glassTex} roughness={0.14} metalness={0.55} />
+        <mesh position={[0, 0.86, -0.05]} castShadow receiveShadow>
+          <boxGeometry args={[3.5, 1.24, 1.48]} />
+          <meshStandardMaterial map={archTex} roughness={0.66} />
         </mesh>
-        {/* Structural concrete core ribs */}
-        {[-0.81, 0.81].map((rx, i) => (
-          <mesh key={i} position={[rx, 1.0, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.12, 1.8, 1.3]} />
-            <meshStandardMaterial map={textures.concrete} roughness={0.68} color={slabColor} />
-          </mesh>
+        <mesh position={[0, 1.52, -0.05]} castShadow>
+          <boxGeometry args={[3.66, 0.12, 1.62]} />
+          <meshStandardMaterial map={textures.creamPlaster} roughness={0.65} color={highlightTint("admin", creamColor)} />
+        </mesh>
+        <mesh position={[0, 1.58, -0.08]} castShadow>
+          <cylinderGeometry args={[0.66, 0.68, 0.36, 28]} />
+          <meshStandardMaterial map={textures.creamPlaster} roughness={0.62} color={creamColor} />
+        </mesh>
+        <mesh position={[0, 1.78, -0.08]} castShadow>
+          <sphereGeometry args={[0.66, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+          <meshStandardMaterial map={textures.creamPlaster} roughness={0.45} color={creamColor} />
+        </mesh>
+        <mesh position={[0, 2.52, -0.08]}>
+          <coneGeometry args={[0.045, 0.26, 8]} />
+          <meshStandardMaterial color="#d4af37" metalness={0.8} roughness={0.25} />
+        </mesh>
+        {[-1.12, 1.12].map((dx, i) => (
+          <group key={i} position={[dx, 1.58, -0.08]}>
+            <mesh position={[0, 0.1, 0]} castShadow>
+              <cylinderGeometry args={[0.38, 0.4, 0.2, 20]} />
+              <meshStandardMaterial map={textures.creamPlaster} roughness={0.62} color={creamColor} />
+            </mesh>
+            <mesh position={[0, 0.22, 0]} castShadow>
+              <sphereGeometry args={[0.38, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.6]} />
+              <meshStandardMaterial map={textures.creamPlaster} roughness={0.45} color={creamColor} />
+            </mesh>
+            <mesh position={[0, 0.66, 0]}>
+              <coneGeometry args={[0.03, 0.16, 6]} />
+              <meshStandardMaterial color="#d4af37" metalness={0.8} roughness={0.25} />
+            </mesh>
+          </group>
         ))}
-        {/* Crown slab */}
-        <mesh position={[0, 1.92, 0]} castShadow receiveShadow>
-          <boxGeometry args={[1.76, 0.1, 1.4]} />
-          <meshStandardMaterial map={textures.concrete} roughness={0.6} color={accentSlab("admin")} />
-        </mesh>
-        {/* Illuminated lobby dashboard screen visible at ground level */}
-        <mesh position={[0, 0.32, 0.635]}>
-          <planeGeometry args={[0.78, 0.28]} />
-          <meshStandardMaterial
-            color="#0f172a"
-            emissive="#38bdf8"
-            emissiveIntensity={isDark ? 0.85 : 0.45}
-          />
-        </mesh>
-        {/* Admin figure interacting near lobby */}
-        <HumanFigure coat="#1e3a5f" position={[0.25, 0.12, 0.78]} rotationY={Math.PI} />
+        {[-1.85, 1.85].map((mx, i) => (
+          <group key={i} position={[mx, 0.24, 0.65]}>
+            <mesh position={[0, 1.05, 0]} castShadow>
+              <cylinderGeometry args={[0.1, 0.13, 2.1, 12]} />
+              <meshStandardMaterial map={textures.redSandstone} roughness={0.76} color={sandstoneColor} />
+            </mesh>
+            <Chhatri position={[0, 2.1, 0]} scale={0.75} domeColor={creamColor} pillarColor={creamColor} />
+          </group>
+        ))}
+        <HumanFigure coat="#1e3a5f" position={[0.18, 0.24, 0.88]} rotationY={0} />
       </group>
 
-      {/* ── Architectural Timber Benches & Warm Bollard Lights ───── */}
+      {/* ── 2. LEARNING HUB (Flat Front + Famous Curved Apsidal Rear) ── */}
+      <group
+        position={[-2.85, 0, -1.25]}
+        onClick={stopAndSelect("learning")}
+        onPointerOver={stopAndHover("learning")}
+        onPointerOut={clearHover}
+      >
+        <mesh position={[0, 0.08, 0]} receiveShadow>
+          <boxGeometry args={[2.55, 0.16, 1.85]} />
+          <meshStandardMaterial map={textures.creamPlaster} roughness={0.75} color={creamColor} />
+        </mesh>
+        {/* Flat symmetrical front hall */}
+        <mesh position={[0, 0.72, 0.1]} castShadow receiveShadow>
+          <boxGeometry args={[2.25, 1.12, 1.32]} />
+          <meshStandardMaterial map={archTex} roughness={0.68} />
+        </mesh>
+        {/* Strachey Hall's signature curved semi-circular rear apse */}
+        <mesh position={[0, 0.72, -0.56]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.92, 0.92, 1.12, 24, 1, false, Math.PI, Math.PI]} />
+          <meshStandardMaterial map={archTex} roughness={0.68} />
+        </mesh>
+        <mesh position={[0, 1.32, 0]} castShadow>
+          <boxGeometry args={[2.42, 0.11, 1.56]} />
+          <meshStandardMaterial map={textures.creamPlaster} roughness={0.65} color={highlightTint("learning", creamColor)} />
+        </mesh>
+        <mesh position={[0, 1.62, 0.1]} castShadow>
+          <boxGeometry args={[0.72, 0.56, 0.72]} />
+          <meshStandardMaterial map={textures.redSandstone} roughness={0.72} color={sandstoneColor} />
+        </mesh>
+        <Chhatri position={[0, 1.9, 0.1]} scale={1.08} domeColor={creamColor} pillarColor={creamColor} />
+        <Chhatri position={[-0.95, 1.38, 0.56]} scale={0.68} domeColor={creamColor} pillarColor={sandstoneColor} />
+        <Chhatri position={[0.95, 1.38, 0.56]} scale={0.68} domeColor={creamColor} pillarColor={sandstoneColor} />
+      </group>
+
+      {/* ── 3. FACULTY HUB (Tall Arched Gate + Academic Wing) ───── */}
+      <group
+        position={[2.75, 0, -1.65]}
+        onClick={stopAndSelect("faculty")}
+        onPointerOver={stopAndHover("faculty")}
+        onPointerOut={clearHover}
+      >
+        <mesh position={[0, 0.08, 0]} receiveShadow>
+          <boxGeometry args={[2.65, 0.16, 1.85]} />
+          <meshStandardMaterial map={textures.creamPlaster} roughness={0.76} color={creamColor} />
+        </mesh>
+        <mesh position={[0, 0.78, 0]} castShadow receiveShadow>
+          <boxGeometry args={[2.32, 1.24, 1.48]} />
+          <meshStandardMaterial map={archTex} roughness={0.68} />
+        </mesh>
+        <mesh position={[0, 0.72, 0.76]} castShadow>
+          <boxGeometry args={[0.92, 1.12, 0.14]} />
+          <meshStandardMaterial map={textures.redSandstone} roughness={0.72} color={sandstoneColor} />
+        </mesh>
+        {/* Clock face detail reminiscent of Victoria Gate vertical tower */}
+        <mesh position={[0, 1.14, 0.84]}>
+          <circleGeometry args={[0.14, 24]} />
+          <meshStandardMaterial color="#f8f4e8" emissive={isDark ? "#fde68a" : "#000000"} emissiveIntensity={isDark ? 0.5 : 0} />
+        </mesh>
+        <mesh position={[0, 1.44, 0]} castShadow>
+          <boxGeometry args={[2.46, 0.12, 1.62]} />
+          <meshStandardMaterial map={textures.creamPlaster} roughness={0.65} color={highlightTint("faculty", creamColor)} />
+        </mesh>
+        {[-1.12, 1.12].map((tx, i) => (
+          <group key={i} position={[tx, 0.16, 0.7]}>
+            <mesh position={[0, 0.78, 0]} castShadow>
+              <cylinderGeometry args={[0.16, 0.18, 1.56, 8]} />
+              <meshStandardMaterial map={textures.redSandstone} roughness={0.74} color={sandstoneColor} />
+            </mesh>
+            <Chhatri position={[0, 1.56, 0]} scale={0.76} domeColor={creamColor} pillarColor={creamColor} />
+          </group>
+        ))}
+        <HumanFigure coat="#312e81" position={[-0.25, 0.16, 0.94]} rotationY={0.2} />
+      </group>
+
+      {/* ── 4. STUDENT SERVICES (Authentic Extruded Bab-e-Syed Gateway) ── */}
+      <group
+        position={[-2.25, 0, 2.25]}
+        onClick={stopAndSelect("services")}
+        onPointerOver={stopAndHover("services")}
+        onPointerOut={clearHover}
+      >
+        <mesh position={[0, 0.05, 0]} receiveShadow>
+          <boxGeometry args={[2.95, 0.1, 1.7]} />
+          <meshStandardMaterial map={textures.paving} roughness={0.82} color={isDark ? "#b29c82" : "#e9dac2"} />
+        </mesh>
+        {/* Genuine extruded red-sandstone cupped arch portal */}
+        <mesh geometry={babESyedGeom} position={[0, 0.86, -0.25]} castShadow receiveShadow>
+          <meshStandardMaterial map={textures.redSandstone} roughness={0.74} color={sandstoneColor} />
+        </mesh>
+        {/* White sandstone crowning trim */}
+        <mesh position={[0, 1.64, -0.25]} castShadow>
+          <boxGeometry args={[1.38, 0.09, 0.44]} />
+          <meshStandardMaterial map={textures.creamPlaster} roughness={0.62} color={highlightTint("services", creamColor)} />
+        </mesh>
+        <Chhatri position={[-1.08, 1.48, -0.25]} scale={0.62} domeColor={creamColor} pillarColor={creamColor} />
+        <Chhatri position={[1.08, 1.48, -0.25]} scale={0.62} domeColor={creamColor} pillarColor={creamColor} />
+        {/* Collaboration table + students */}
+        <mesh position={[0.45, 0.24, 0.42]} castShadow>
+          <boxGeometry args={[0.5, 0.036, 0.3]} />
+          <meshStandardMaterial map={textures.timber} roughness={0.75} />
+        </mesh>
+        <mesh position={[0.45, 0.29, 0.4]} rotation={[-0.25, 0, 0]}>
+          <boxGeometry args={[0.12, 0.08, 0.008]} />
+          <meshStandardMaterial color="#cbd5e1" emissive="#38bdf8" emissiveIntensity={0.5} />
+        </mesh>
+        <HumanFigure coat="#0f766e" position={[0.45, 0.1, 0.62]} rotationY={Math.PI} seated />
+        <HumanFigure coat="#475569" position={[-0.45, 0.1, 0.46]} rotationY={1.1} withBackpack />
+      </group>
+
+      {/* ── 5. RESEARCH CENTER (Modern Glass + Red Sandstone Fins) ─ */}
+      <group
+        position={[2.65, 0, 1.95]}
+        onClick={stopAndSelect("research")}
+        onPointerOver={stopAndHover("research")}
+        onPointerOut={clearHover}
+      >
+        <mesh position={[0, 0.06, 0]} receiveShadow>
+          <boxGeometry args={[2.35, 0.12, 1.75]} />
+          <meshStandardMaterial map={textures.creamPlaster} roughness={0.75} color={creamColor} />
+        </mesh>
+        <mesh position={[0, 0.86, 0]} castShadow receiveShadow>
+          <boxGeometry args={[1.95, 1.48, 1.38]} />
+          <meshStandardMaterial map={glassTex} roughness={0.16} metalness={0.52} />
+        </mesh>
+        {[-0.86, -0.43, 0, 0.43, 0.86].map((fx, i) => (
+          <mesh key={i} position={[fx, 0.86, 0.72]} castShadow>
+            <boxGeometry args={[0.075, 1.5, 0.14]} />
+            <meshStandardMaterial map={textures.redSandstone} roughness={0.72} color={sandstoneColor} />
+          </mesh>
+        ))}
+        <mesh position={[0, 1.65, 0]} castShadow>
+          <boxGeometry args={[2.18, 0.1, 1.56]} />
+          <meshStandardMaterial map={textures.creamPlaster} roughness={0.62} color={highlightTint("research", creamColor)} />
+        </mesh>
+        <mesh position={[0, 1.76, 0]} castShadow>
+          <boxGeometry args={[1.25, 0.14, 0.82]} />
+          <meshStandardMaterial color="#0f2f57" emissive="#22d3ee" emissiveIntensity={isDark ? 0.35 : 0.12} roughness={0.2} />
+        </mesh>
+      </group>
+
+      {/* ── Benches, Warm Bollard Lamps, Trees & Human Activity ─── */}
       {[
-        { pos: [-1.1, 0.09, 1.38] as [number, number, number], rot: 0.4 },
-        { pos: [1.05, 0.09, -0.95] as [number, number, number], rot: -0.5 },
+        { pos: [-1.18, 0.08, 1.48] as [number, number, number], rot: 0.35 },
+        { pos: [1.18, 0.08, -0.85] as [number, number, number], rot: -0.45 },
       ].map((b, i) => (
         <mesh key={i} position={b.pos} rotation={[0, b.rot, 0]} castShadow>
-          <boxGeometry args={[0.42, 0.075, 0.14]} />
-          <meshStandardMaterial map={textures.timber} roughness={0.78} />
+          <boxGeometry args={[0.44, 0.075, 0.14]} />
+          <meshStandardMaterial map={textures.timber} roughness={0.8} />
         </mesh>
       ))}
 
@@ -432,30 +557,19 @@ const CampusModel = ({
             <meshStandardMaterial color={isDark ? "#334155" : "#475569"} metalness={0.6} roughness={0.3} />
           </mesh>
           <mesh position={[0, 0.22, 0]}>
-            <sphereGeometry args={[0.026, 8, 8]} />
-            <meshStandardMaterial
-              color="#fef3c7"
-              emissive="#f59e0b"
-              emissiveIntensity={isDark ? 1.4 : 0.35}
-            />
+            <sphereGeometry args={[0.028, 8, 8]} />
+            <meshStandardMaterial color="#fef3c7" emissive="#f59e0b" emissiveIntensity={isDark ? 1.4 : 0.35} />
           </mesh>
         </group>
       ))}
 
-      {/* ── Landscaped Deciduous Trees ─────────────────────────── */}
       {TREE_SPECS.map((tr, i) => (
         <DeciduousTree key={i} position={tr.pos} scale={tr.scale} tint={tr.tint} />
       ))}
 
-      {/* ── Living Human Presence ──────────────────────────────── */}
-      {/* Two students conversing outside Learning Hub */}
-      <HumanFigure coat="#2f4858" position={[-1.42, 0.03, 0.28]} rotationY={1.1} withBackpack />
-      <HumanFigure coat="#7c5c4b" position={[-1.18, 0.03, 0.38]} rotationY={-1.9} />
+      <HumanFigure coat="#2f4858" position={[-1.45, 0.03, 0.18]} rotationY={1.1} withBackpack />
+      <HumanFigure coat="#8b5a42" position={[-1.2, 0.03, 0.3]} rotationY={-1.9} />
 
-      {/* Faculty figure outside Faculty Hub glazed entrance */}
-      <HumanFigure coat="#312e81" position={[1.38, 0.03, -0.35]} rotationY={-2.3} />
-
-      {/* Students walking smoothly along courtyard pathways */}
       {WALKER_CONFIG.map((w, i) => (
         <group
           key={i}
