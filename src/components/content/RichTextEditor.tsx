@@ -47,6 +47,32 @@ import {
 /** The picker offers images only; PDFs belong in the attachment tray. */
 const IMAGE_MIME = ALLOWED_MIME.filter((type) => type.startsWith("image/"));
 
+const looksLikeHtml = (text: string): boolean => /<\/?[a-z][\s\S]*>/i.test(text);
+
+const escapeHtml = (text: string): string =>
+  text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+/**
+ * Normalize externally supplied content for TipTap.
+ *
+ * Plain text (for example from CC-50 image transcription) would otherwise have
+ * its newlines collapsed inside HTML parsing. Convert line breaks into `<p>`
+ * blocks safely while leaving existing HTML untouched.
+ */
+const toEditorContent = (raw: string): string => {
+  if (!raw) return "";
+  if (looksLikeHtml(raw)) return raw;
+  return raw
+    .split(/\r?\n/)
+    .map((line) => `<p>${escapeHtml(line)}</p>`)
+    .join("");
+};
+
 interface Props {
   value: string;
   onChange: (html: string) => void;
@@ -113,6 +139,10 @@ export const RichTextEditor = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Object URLs for previews of fresh uploads, revoked on unmount.
   const previewUrls = useRef<string[]>([]);
+  // Track the last HTML emitted by TipTap so external updates (e.g. CC-50
+  // image transcription or form reset) sync in without resetting the cursor
+  // during normal typing.
+  const lastEmittedRef = useRef<string>(value);
 
   useEffect(
     () => () => previewUrls.current.forEach((url) => URL.revokeObjectURL(url)),
@@ -137,9 +167,13 @@ export const RichTextEditor = ({
         HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" },
       }),
     ],
-    content: value,
+    content: toEditorContent(value),
     editable: !disabled,
-    onUpdate: ({ editor: instance }) => onChange(instance.getHTML()),
+    onUpdate: ({ editor: instance }) => {
+      const html = instance.getHTML();
+      lastEmittedRef.current = html;
+      onChange(html);
+    },
     editorProps: {
       attributes: {
         class: "cc23-prose focus:outline-none",
@@ -263,6 +297,22 @@ export const RichTextEditor = ({
       },
     },
   });
+
+  useEffect(() => {
+    if (!editor) return;
+    if (value === lastEmittedRef.current) return;
+
+    const nextContent = toEditorContent(value);
+    if (nextContent !== editor.getHTML()) {
+      editor.commands.setContent(nextContent, { emitUpdate: false });
+    }
+    lastEmittedRef.current = value;
+  }, [editor, value]);
+
+  useEffect(() => {
+    if (!editor) return;
+    editor.setEditable(!disabled);
+  }, [editor, disabled]);
 
   const insertMath = useCallback(() => {
     if (!editor) return;
