@@ -86,7 +86,7 @@ const HeroSection = () => {
             <motion.div variants={fadeUp} transition={{ duration: 0.5, ease: EASE }}>
               <span className="cc-eyebrow">
                 <span className="relative flex h-1.5 w-1.5">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-brand-500 opacity-75 animation:cc-pulse-ring_2s_ease-out_infinite" />
+                  <span className="cc-animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-brand-500 opacity-75" />
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-600" />
                 </span>
                 {t("landing.heroEyebrow")}
@@ -160,7 +160,11 @@ const HeroSection = () => {
               className="absolute inset-x-6 bottom-2 h-24 rounded-full bg-brand-600/25 blur-3xl"
             />
 
-            <div className="cc-card relative overflow-hidden shadow-var(--shadow-xl)">
+            <motion.div
+              whileHover={{ y: -4 }}
+              transition={{ duration: 0.3, ease: EASE }}
+              className="cc-card relative overflow-hidden shadow-[var(--shadow-xl)]"
+            >
               {/* Title bar */}
               <div className="flex items-center gap-2 border-b border-border bg-surface px-4 py-3">
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-400/70" />
@@ -218,7 +222,7 @@ const HeroSection = () => {
                   ))}
                 </ul>
               </div>
-            </div>
+            </motion.div>
           </motion.div>
         </motion.div>
       </div>

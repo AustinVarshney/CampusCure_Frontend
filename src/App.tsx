@@ -11,6 +11,7 @@ import { StyleProvider } from "@ant-design/cssinjs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App as AntdApp, ConfigProvider } from "antd";
 import { ThemeProvider, useTheme } from "next-themes";
+import { MotionConfig } from "framer-motion";
 import { lazy, Suspense, useMemo, type ReactNode } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
@@ -77,6 +78,7 @@ const ThemedAntdProvider = ({ children }: { children: ReactNode }) => {
 };
 
 const App = () => (
+  <MotionConfig reducedMotion="user">
   <ThemeProvider
     attribute="class"
     defaultTheme="system"
@@ -183,6 +185,7 @@ const App = () => (
       </QueryClientProvider>
     </ThemedAntdProvider>
   </ThemeProvider>
+  </MotionConfig>
 );
 
 export default App;

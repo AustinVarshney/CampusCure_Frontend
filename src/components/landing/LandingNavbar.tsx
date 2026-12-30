@@ -70,23 +70,50 @@ const LandingNavbar = ({ scrolled }: LandingNavbarProps) => {
   };
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-3 sm:pt-4">
+    <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-4 sm:pt-3.5">
       <motion.nav
-        initial={{ y: -24, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ y: -20, opacity: 0 }}
+        animate={{
+          y: scrolled && !mobileMenu ? -3 : 0,
+          scale: scrolled && !mobileMenu ? 0.92 : 1,
+          opacity: 1,
+        }}
+        transition={{
+          type: "spring",
+          stiffness: 340,
+          damping: 32,
+          mass: 0.8,
+        }}
+        style={{ transformOrigin: "top center" }}
         className={cn(
-          "w-full max-w-5xl rounded-2xl transition-[background-color,box-shadow,border-color] duration-300",
-          "border backdrop-blur-xl",
-          scrolled || mobileMenu
-            ? "border-border bg-card/85 shadow-[var(--shadow-md)]"
-            : "border-transparent bg-card/50 shadow-none",
+          "relative w-full max-w-5xl will-change-transform",
+          scrolled && !mobileMenu ? "rounded-full" : "rounded-2xl",
         )}
       >
-        <div className="flex h-15 min-w-0 items-center justify-between gap-2 px-4 sm:gap-4 sm:px-5">
+        {/* Separate compositor-only surface layer so scroll only animates
+            opacity + transform (no max-width/height/padding/font-size reflow
+            and no backdrop-blur repaint storm). */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-0 -z-10 border border-border/80 bg-card/85 shadow-[var(--shadow-md)] backdrop-blur-md transition-opacity duration-300 ease-out",
+            scrolled && !mobileMenu ? "rounded-full" : "rounded-2xl",
+            scrolled || mobileMenu ? "opacity-100" : "opacity-0",
+          )}
+        />
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-0 -z-10 border border-transparent bg-card/45 backdrop-blur-sm transition-opacity duration-300 ease-out",
+            scrolled && !mobileMenu ? "rounded-full" : "rounded-2xl",
+            scrolled || mobileMenu ? "opacity-0" : "opacity-100",
+          )}
+        />
+
+        <div className="flex h-14 min-w-0 items-center justify-between gap-2 px-4 sm:gap-4 sm:px-5">
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="rounded-xl outline-none"
+            className="shrink-0 rounded-xl outline-none"
             aria-label={t("landing.backToTop")}
           >
             <Wordmark size="sm" />
@@ -100,7 +127,7 @@ const LandingNavbar = ({ scrolled }: LandingNavbarProps) => {
                   key={link.id}
                   onClick={() => scrollTo(link.id)}
                   className={cn(
-                    "relative rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                    "relative whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200",
                     active
                       ? "text-foreground"
                       : "text-muted-foreground hover:text-foreground",
@@ -111,11 +138,11 @@ const LandingNavbar = ({ scrolled }: LandingNavbarProps) => {
                   {active && (
                     <motion.span
                       layoutId="nav-active-pill"
-                      className="absolute inset-0 -z-10 rounded-lg bg-accent"
+                      className="absolute inset-0 -z-10 rounded-full bg-accent"
                       transition={{
                         type: "spring",
-                        stiffness: 420,
-                        damping: 34,
+                        stiffness: 440,
+                        damping: 36,
                       }}
                     />
                   )}
@@ -125,26 +152,26 @@ const LandingNavbar = ({ scrolled }: LandingNavbarProps) => {
             })}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <LanguageSwitcher />
             <ThemeToggle />
 
             <button
               onClick={() => navigate("/login")}
-              className="cc-btn cc-btn-ghost cc-btn--sm hidden sm:inline-flex"
+              className="cc-btn cc-btn-ghost cc-btn--sm hidden !rounded-full sm:inline-flex"
             >
               {t("landing.logIn")}
             </button>
             <button
               onClick={() => navigate("/register")}
-              className="cc-btn cc-btn-primary cc-btn--sm hidden sm:inline-flex"
+              className="cc-btn cc-btn-primary cc-btn--sm hidden !rounded-full sm:inline-flex"
             >
               {t("landing.getStarted")}
             </button>
 
             <button
               onClick={() => setMobileMenu((open) => !open)}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-accent lg:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors duration-200 hover:bg-accent lg:hidden"
               aria-label={mobileMenu ? t("landing.closeMenu") : t("landing.openMenu")}
               aria-expanded={mobileMenu}
             >

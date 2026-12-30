@@ -56,6 +56,7 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import { Avatar, Badge, Button, Drawer, Layout, Tooltip } from "antd";
+import { motion } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
@@ -582,10 +583,18 @@ const AppLayout = () => {
                         : "text-sidebar-foreground hover:bg-accent/60 hover:text-accent-foreground",
                     )}
                   >
-                    {/* Indicator bar rather than a filled row, so the active
-                        item stays legible against the tinted background. */}
+                    {/* Sliding indicator bar so navigating between sections
+                        feels fluid rather than snapping. */}
                     {active && (
-                      <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-sidebar-primary" />
+                      <motion.span
+                        layoutId="sidebar-active-indicator"
+                        className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-sidebar-primary"
+                        transition={{
+                          type: "spring",
+                          stiffness: 460,
+                          damping: 36,
+                        }}
+                      />
                     )}
                     <span
                       className={cn(

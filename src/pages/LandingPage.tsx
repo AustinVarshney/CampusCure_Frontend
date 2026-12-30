@@ -8,6 +8,7 @@ import LandingFooter from "@/components/landing/LandingFooter";
 import LandingNavbar from "@/components/landing/LandingNavbar";
 import StatsSection from "@/components/landing/StatsSection";
 import TestimonialsSection from "@/components/landing/TestimonialsSection";
+import { motion, useScroll, useSpring } from "framer-motion";
 import { useEffect, useState } from "react";
 
 /**
@@ -22,9 +23,15 @@ import { useEffect, useState } from "react";
  */
 const LandingPage = () => {
   const [scrolled, setScrolled] = useState(false);
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 280,
+    damping: 36,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => setScrolled(window.scrollY > 60);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -32,6 +39,12 @@ const LandingPage = () => {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+      {/* Subtle scroll-progress hairline driven purely by GPU scaleX */}
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX }}
+        className="fixed inset-x-0 top-0 z-[60] h-[2.5px] origin-left bg-gradient-to-r from-brand-500 via-primary to-brand-400 will-change-transform"
+      />
       <LandingNavbar scrolled={scrolled} />
       <main>
         <HeroSection />
