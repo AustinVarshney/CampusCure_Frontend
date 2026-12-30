@@ -249,6 +249,8 @@ export interface Answer {
   upvotes: number;
   isVerified: boolean;
   isAccepted: boolean;
+  /** True when the answer was generated/assisted by AI. */
+  aiAssisted?: boolean;
   isUpvotedByUser?: boolean;
   /** CC-21. Private to the caller; no count is ever exposed. */
   isBookmarkedByUser?: boolean;

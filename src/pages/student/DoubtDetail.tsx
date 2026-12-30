@@ -1,4 +1,4 @@
-import { deleteAnswer as deleteStudentAnswer, deleteDoubt, editAnswer as editStudentAnswer, editDoubt, getDoubtById, markAnswerAsAccepted, postAnswer, upvoteAnswer, upvoteDoubt as upvoteStudentDoubt } from '@/api/student';
+import { deleteAnswer as deleteStudentAnswer, deleteDoubt, editAnswer as editStudentAnswer, editDoubt, getDoubtById, markAnswerAsAccepted, postAnswer, suggestAiAnswer, upvoteAnswer, upvoteDoubt as upvoteStudentDoubt } from '@/api/student';
 import PageTransition from '@/components/animated/PageTransition';
 import { Badge } from "@/components/app/PageShell";
 import { DOUBT_STATUS } from "@/lib/statusStyles";
@@ -13,9 +13,10 @@ import {
   EyeOutlined,
   HistoryOutlined,
   LikeOutlined,
-  MessageOutlined
+  MessageOutlined,
+  RobotOutlined
 } from '@ant-design/icons';
-import { Avatar, Button, Card, Empty, Input, message, Modal, Tag, Tooltip } from 'antd';
+import { Alert, Avatar, Button, Card, Empty, Input, message, Modal, Tag, Tooltip } from 'antd';
 import { motion } from 'framer-motion';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -50,6 +51,8 @@ const DoubtDetail = () => {
   const [answerFiles, setAnswerFiles] = useState<string[]>([]);
   const [answerUploaderKey, setAnswerUploaderKey] = useState(0);
   const [answerSubmitting, setAnswerSubmitting] = useState(false);
+  const [aiSuggestLoading, setAiSuggestLoading] = useState(false);
+  const [isAiAnswer, setIsAiAnswer] = useState(false);
   const [editingAnswerId, setEditingAnswerId] = useState<string | null>(null);
   const [editedAnswerText, setEditedAnswerText] = useState('');
   const [savingAnswerId, setSavingAnswerId] = useState<string | null>(null);
@@ -106,6 +109,71 @@ const DoubtDetail = () => {
     }
   };
 
+  const escapeHtml = (text: string) =>
+    text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+  // Converts plain-text AI suggestions (numbered sections + bullet lines)
+  // into clean, XSS-safe HTML so newlines and bullets never collapse into
+  // a single wall of text when submitted as HTML.
+  const formatSuggestionToHtml = (raw: string): string => {
+    const lines = raw.replace(/\r\n/g, '\n').split('\n');
+    const blocks: string[] = [];
+    let listItems: string[] = [];
+
+    const flushList = () => {
+      if (listItems.length > 0) {
+        blocks.push(`<ul>${listItems.map((item) => `<li>${item}</li>`).join('')}</ul>`);
+        listItems = [];
+      }
+    };
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) {
+        flushList();
+        continue;
+      }
+
+      const bulletMatch = line.match(/^(?:[•\-*]|\u2022)\s+(.*)$/);
+      if (bulletMatch) {
+        listItems.push(escapeHtml(bulletMatch[1]));
+        continue;
+      }
+
+      flushList();
+
+      const numberedMatch = line.match(/^(\d+[.)])\s+(.*)$/);
+      if (numberedMatch) {
+        blocks.push(`<p><strong>${escapeHtml(numberedMatch[1])} ${escapeHtml(numberedMatch[2])}</strong></p>`);
+      } else {
+        blocks.push(`<p>${escapeHtml(line)}</p>`);
+      }
+    }
+
+    flushList();
+    return blocks.join('');
+  };
+
+  const handleSuggestAiAnswer = async () => {
+    if (!id) return;
+    try {
+      setAiSuggestLoading(true);
+      const result = await suggestAiAnswer(id);
+      setAnswerText(formatSuggestionToHtml(result.content));
+      setIsAiAnswer(true);
+      message.success(t('doubtDetail.aiAnswerGenerated'));
+    } catch (error) {
+      message.error(
+        error instanceof Error ? error.message : t('doubtDetail.aiAnswerError'),
+      );
+    } finally {
+      setAiSuggestLoading(false);
+    }
+  };
+
   const handlePostAnswer = async () => {
     if (!id) return;
     // CC-23: measure the writing, not the markup.
@@ -116,10 +184,17 @@ const DoubtDetail = () => {
 
     try {
       setAnswerSubmitting(true);
-      await postAnswer(id, answerText.trim(), answerFiles, RICH_TEXT_FORMAT);
+      await postAnswer(
+        id,
+        answerText.trim(),
+        answerFiles,
+        RICH_TEXT_FORMAT,
+        isAiAnswer,
+      );
       message.success(t('doubtDetail.answerSubmitted'));
       setAnswerText('');
       setAnswerFiles([]);
+      setIsAiAnswer(false);
       setAnswerUploaderKey((k) => k + 1);
       fetchDoubt();
     } catch (error) {
@@ -485,6 +560,9 @@ const DoubtDetail = () => {
                                 <span className="text-muted-foreground">{t('doubtDetail.edited')}</span>
                               </Tooltip>
                             )}
+                            {answer.aiAssisted && (
+                              <Tag color="purple" icon={<RobotOutlined />}>{t('doubtDetail.aiAnswer')}</Tag>
+                            )}
                             {answer.isVerified && (
                               <Tag color="blue">{t('doubtDetail.verified')}</Tag>
                             )}
@@ -559,7 +637,27 @@ const DoubtDetail = () => {
 
         {canPostAnswer && (
           <Card className="rounded-2xl">
-            <h3 className="text-lg font-semibold mb-3">{t('doubtDetail.yourAnswer')}</h3>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg font-semibold mb-0">{t('doubtDetail.yourAnswer')}</h3>
+              <Button
+                icon={<RobotOutlined />}
+                onClick={handleSuggestAiAnswer}
+                loading={aiSuggestLoading}
+                disabled={answerSubmitting}
+              >
+                {t('doubtDetail.suggestAiAnswer')}
+              </Button>
+            </div>
+            {isAiAnswer && (
+              <Alert
+                type="info"
+                showIcon
+                icon={<RobotOutlined />}
+                className="mb-3 rounded-xl"
+                message={t('doubtDetail.aiAnswerFilledTitle')}
+                description={t('doubtDetail.aiAnswerFilledDesc')}
+              />
+            )}
             {/* CC-23: produces HTML; the SERVER sanitises it on write. */}
             <Suspense fallback={<Skeleton className="h-[220px] w-full rounded-md" />}>
               <RichTextEditor

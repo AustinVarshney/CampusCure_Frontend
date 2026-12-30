@@ -464,12 +464,14 @@ export const postAnswer = async (
   content: string,
   attachmentIds?: string[],
   contentFormat?: "TEXT" | "HTML",
+  aiAssisted?: boolean,
 ) => {
   try {
     const response = await api.post(`/students/doubts/${doubtId}/answers`, {
       content,
       attachmentIds,
       contentFormat,
+      aiAssisted,
     });
     return response.data;
   } catch (e: unknown) {
@@ -485,6 +487,38 @@ export const postAnswer = async (
       "error" in e.response.data
         ? String((e.response.data as { error: string }).error)
         : "Failed to post answer";
+    throw new Error(message);
+  }
+};
+
+export interface StudentAiAnswerSuggestion {
+  content: string;
+  model?: string;
+  grounded?: boolean;
+}
+
+/** Generate an AI-suggested answer for a student to review & submit as an AI Answer. */
+export const suggestAiAnswer = async (
+  doubtId: string,
+): Promise<StudentAiAnswerSuggestion> => {
+  try {
+    const response = await api.post(
+      `/students/doubts/${doubtId}/ai-suggest-answer`,
+    );
+    return response.data;
+  } catch (e: unknown) {
+    const message =
+      e &&
+      typeof e === "object" &&
+      "response" in e &&
+      e.response &&
+      typeof e.response === "object" &&
+      "data" in e.response &&
+      e.response.data &&
+      typeof e.response.data === "object" &&
+      "error" in e.response.data
+        ? String((e.response.data as { error: string }).error)
+        : "Failed to generate AI answer suggestion";
     throw new Error(message);
   }
 };

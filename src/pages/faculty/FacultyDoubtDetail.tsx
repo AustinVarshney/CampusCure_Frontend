@@ -475,6 +475,9 @@ const FacultyDoubtDetail = () => {
                                 <span className="text-muted-foreground">{t('doubtDetail.edited')}</span>
                               </Tooltip>
                             )}
+                            {answer.aiAssisted && (
+                              <Tag color="purple" icon={<RobotOutlined />}>{t('doubtDetail.aiAnswer')}</Tag>
+                            )}
                             {answer.isVerified && (
                               <Tag color="blue" icon={<SafetyOutlined />}>{t('doubtDetail.verified')}</Tag>
                             )}
