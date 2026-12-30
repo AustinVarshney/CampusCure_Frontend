@@ -21,6 +21,7 @@ import {
 import { Modal, Switch, message } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import PaginationControls from '@/components/app/PaginationControls';
 import { useClientPagination } from '@/hooks/useClientPagination';
 
@@ -39,6 +40,7 @@ const APPROVAL_STYLES: Record<string, { bg: string; text: string }> = {
 const isSuperAdminUser = (user: User) => user.role === 'SUPER_ADMIN';
 
 const AdminUsers = () => {
+  const { t } = useTranslation();
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
@@ -57,7 +59,7 @@ const AdminUsers = () => {
       setUsers(data);
     } catch (e: unknown) {
       console.error("Error fetching users:", e);
-      message.error(e instanceof Error ? e.message : 'Failed to fetch users');
+      message.error(e instanceof Error ? e.message : t('adminUsers.fetchError'));
     } finally {
       setLoadingUsers(false);
     }
@@ -70,28 +72,26 @@ const AdminUsers = () => {
   const handleToggleActive = async (userId: string, currentStatus: boolean) => {
     try {
       await toggleUserActiveStatus(userId, !currentStatus);
-      message.success(`User ${!currentStatus ? 'activated' : 'deactivated'} successfully`);
+      message.success(!currentStatus ? t('adminUsers.activated') : t('adminUsers.deactivated'));
       // Refresh user list
       await fetchUsers();
     } catch (e: unknown) {
-      message.error(e instanceof Error ? e.message : 'Failed to update user status');
+      message.error(e instanceof Error ? e.message : t('adminUsers.statusError'));
     }
   };
 
   const handleResetTwoFactor = (target: User) => {
     Modal.confirm({
-      title: `Reset two-step verification for ${target.name || target.userID}?`,
-      content:
-        'Only do this after confirming their identity in person. It removes their authenticator ' +
-        'and recovery codes and signs them out everywhere. The reset is recorded in the audit log.',
-      okText: 'Reset',
+      title: t('adminUsers.reset2faTitle', { name: target.name || target.userID }),
+      content: t('adminUsers.reset2faContent'),
+      okText: t('adminUsers.reset2faOk'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await resetUserTwoFactor(target.id);
-          message.success('Two-step verification reset. They can sign in with their password.');
+          message.success(t('adminUsers.reset2faSuccess'));
         } catch (e: unknown) {
-          message.error(e instanceof Error ? e.message : 'Reset failed');
+          message.error(e instanceof Error ? e.message : t('adminUsers.reset2faError'));
         }
       },
     });
@@ -99,20 +99,20 @@ const AdminUsers = () => {
 
   const handleApprovalStatusUpdate = async () => {
     if (!selectedUser || !newApprovalStatus) {
-      message.error('Please select an approval status');
+      message.error(t('adminUsers.selectApproval'));
       return;
     }
 
     setUpdating(true);
     try {
       await updateUserApprovalStatus(selectedUser.id, newApprovalStatus);
-      message.success('User approval status updated successfully');
+      message.success(t('adminUsers.approvalUpdated'));
       setApprovalModalOpen(false);
       setNewApprovalStatus('');
       // Refresh user list
       await fetchUsers();
     } catch (e: unknown) {
-      message.error(e instanceof Error ? e.message : 'Failed to update approval status');
+      message.error(e instanceof Error ? e.message : t('adminUsers.approvalError'));
     } finally {
       setUpdating(false);
     }
@@ -120,7 +120,7 @@ const AdminUsers = () => {
 
   const openApprovalModal = (user: User) => {
     if (isSuperAdminUser(user)) {
-      message.info('Super admin details are hidden from this view');
+      message.info(t('adminUsers.superAdminHidden'));
       return;
     }
 
@@ -150,8 +150,8 @@ const AdminUsers = () => {
         <PageHeader
           variant="hero"
           icon={<TeamOutlined />}
-          title="User Management"
-          description={`${visibleUsers.length} accounts on the platform`}
+          title={t('adminUsers.title')}
+          description={t('adminUsers.accountCount', { count: visibleUsers.length })}
         />
 
         {/* Role strip + search row */}
@@ -163,11 +163,19 @@ const AdminUsers = () => {
                 !roleFilter ? 'bg-foreground text-background border-foreground shadow-sm' : 'bg-card text-muted-foreground border-border hover:border-foreground/30'
               }`}
             >
-              All ({visibleUsers.length})
+              {t('adminUsers.allCount', { count: visibleUsers.length })}
             </button>
             {['STUDENT', 'FACULTY', 'STAFF', 'ADMIN'].map((role) => {
               const rs = ROLE_STYLES[role] ?? ROLE_STYLES.STUDENT;
               const active = roleFilter === role;
+              const roleLabel =
+                role === 'STUDENT'
+                  ? t('adminUsers.roleStudent')
+                  : role === 'FACULTY'
+                    ? t('adminUsers.roleFaculty')
+                    : role === 'STAFF'
+                      ? t('adminUsers.roleStaff')
+                      : t('adminUsers.roleAdmin');
               return (
                 <button
                   key={role}
@@ -176,7 +184,7 @@ const AdminUsers = () => {
                     active ? `${rs.bg} ${rs.text} border-current shadow-sm` : 'bg-card text-muted-foreground border-border hover:border-foreground/30'
                   }`}
                 >
-                  {role} ({roleCounts[role] ?? 0})
+                  {roleLabel} ({roleCounts[role] ?? 0})
                 </button>
               );
             })}
@@ -186,7 +194,7 @@ const AdminUsers = () => {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search users..."
+              placeholder={t('adminUsers.searchPlaceholder')}
               className="w-full rounded-xl border border-border bg-card pl-9 pr-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-3 focus:ring-brand-500/16 focus:border-brand-500"
             />
           </div>
@@ -219,7 +227,7 @@ const AdminUsers = () => {
             <div className="h-14 w-14 rounded-2xl bg-muted flex items-center justify-center mb-3">
               <UserOutlined className="text-2xl text-muted-foreground" />
             </div>
-            <p className="text-sm font-semibold text-foreground">No users found</p>
+            <p className="text-sm font-semibold text-foreground">{t('adminUsers.empty')}</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -236,7 +244,7 @@ const AdminUsers = () => {
                   whileHover={{ x: 3 }}
                   onClick={() => {
                     if (isSuperAdminUser(u)) {
-                      message.info('Super admin details are hidden from this view');
+                      message.info(t('adminUsers.superAdminHidden'));
                       return;
                     }
                     setPanelUser(u);
@@ -256,7 +264,7 @@ const AdminUsers = () => {
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${rs.bg} ${rs.text}`}>{u.role}</span>
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${as_.bg} ${as_.text}`}>{u.approvalStatus}</span>
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${u.isActive ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-muted text-muted-foreground dark:bg-slate-500 dark:text-white'}`}>
-                      {u.isActive ? 'Active' : 'Inactive'}
+                      {u.isActive ? t('adminUsers.active') : t('adminUsers.inactive')}
                     </span>
                   </div>
                 </motion.div>
@@ -291,7 +299,7 @@ const AdminUsers = () => {
                 className="fixed bg-card right-0 top-0 h-full w-full max-w-md border-l border-border shadow-2xl z-50 overflow-y-auto"
               >
                 <div className="sticky top-0 bg-card/90 backdrop-blur-sm border-b border-border px-6 py-4 flex items-center justify-between">
-                  <h2 className="font-bold text-foreground text-base">User Details</h2>
+                  <h2 className="font-bold text-foreground text-base">{t('adminUsers.detailsTitle')}</h2>
                   <button
                     onClick={() => setPanelUser(null)}
                     className="h-8 w-8 rounded-xl bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0"
@@ -316,18 +324,18 @@ const AdminUsers = () => {
                     {(() => { const rs = ROLE_STYLES[panelUser.role] ?? ROLE_STYLES.STUDENT; return <span className={`rounded-full px-3 py-1 text-xs font-semibold ${rs.bg} ${rs.text}`}>{panelUser.role}</span>; })()}
                     {(() => { const as_ = APPROVAL_STYLES[panelUser.approvalStatus ?? 'PENDING']; return <span className={`rounded-full px-3 py-1 text-xs font-semibold ${as_.bg} ${as_.text}`}>{panelUser.approvalStatus}</span>; })()}
                     <span className={`rounded-full px-3 py-1 text-xs font-semibold ${panelUser.isActive ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-muted text-muted-foreground dark:bg-slate-800 dark:text-muted-foreground'}`}>
-                      {panelUser.isActive ? 'Active' : 'Inactive'}
+                      {panelUser.isActive ? t('adminUsers.active') : t('adminUsers.inactive')}
                     </span>
                   </div>
 
                   {/* Info grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="rounded-xl border border-border bg-muted/30 p-3">
-                      <p className="text-xs text-muted-foreground mb-1">Email</p>
+                      <p className="text-xs text-muted-foreground mb-1">{t('adminUsers.email')}</p>
                       <p className="text-sm font-medium text-foreground break-all">{panelUser.email}</p>
                     </div>
                     <div className="rounded-xl border border-border bg-muted/30 p-3">
-                      <p className="text-xs text-muted-foreground mb-1">Created</p>
+                      <p className="text-xs text-muted-foreground mb-1">{t('adminUsers.created')}</p>
                       <p className="text-sm font-medium text-foreground">{panelUser.createdAt ? new Date(panelUser.createdAt).toLocaleDateString() : 'N/A'}</p>
                     </div>
                   </div>
@@ -335,8 +343,8 @@ const AdminUsers = () => {
                   {/* Toggle active */}
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-border bg-muted/30 p-4">
                     <div>
-                      <p className="text-sm font-semibold text-foreground">Account Active</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">Enable or disable this user's access</p>
+                      <p className="text-sm font-semibold text-foreground">{t('adminUsers.accountActive')}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{t('adminUsers.accountActiveDesc')}</p>
                     </div>
                     <Switch
                       checked={panelUser.isActive || false}
@@ -344,8 +352,8 @@ const AdminUsers = () => {
                         await handleToggleActive(panelUser.id, panelUser.isActive || false);
                         setPanelUser(null);
                       }}
-                      checkedChildren="On"
-                      unCheckedChildren="Off"
+                      checkedChildren={t('adminUsers.on')}
+                      unCheckedChildren={t('adminUsers.off')}
                     />
                   </div>
 
@@ -354,7 +362,7 @@ const AdminUsers = () => {
                     onClick={() => { openApprovalModal(panelUser); }}
                     className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl cc-fill-brand text-white text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
                   >
-                    Change Approval Status
+                    {t('adminUsers.changeApproval')}
                   </button>
 
                   {/* CC-62: lockout recovery, SUPER_ADMIN only (the server
@@ -364,7 +372,7 @@ const AdminUsers = () => {
                       onClick={() => handleResetTwoFactor(panelUser)}
                       className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive/10 transition-colors cursor-pointer"
                     >
-                      Reset two-step verification
+                      {t('adminUsers.reset2faButton')}
                     </button>
                   )}
                 </div>
@@ -376,32 +384,32 @@ const AdminUsers = () => {
         {/* Change Approval Status Modal */}
         <Modal
           centered
-          title="Change Approval Status"
+          title={t('adminUsers.changeApproval')}
           open={approvalModalOpen}
           onCancel={() => { setApprovalModalOpen(false); setNewApprovalStatus(''); }}
           onOk={handleApprovalStatusUpdate}
-          okText="Update Status"
+          okText={t('adminUsers.updateStatus')}
           confirmLoading={updating}
           okButtonProps={{ className: 'rounded-lg' }}
         >
           {selectedUser && (
             <div className="space-y-4 pt-2">
               <p className="text-sm text-muted-foreground">
-                Updating approval for <span className="font-semibold text-foreground">{selectedUser.name}</span>
+                {t('adminUsers.updatingFor')} <span className="font-semibold text-foreground">{selectedUser.name}</span>
               </p>
               <div>
-                <label className="block text-sm font-medium mb-2">New Approval Status</label>
+                <label className="block text-sm font-medium mb-2">{t('adminUsers.newApprovalLabel')}</label>
                 <Select
                   value={newApprovalStatus}
                   onValueChange={setNewApprovalStatus}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select an approval status" />
+                    <SelectValue placeholder={t('adminUsers.approvalPlaceholder')} />
                   </SelectTrigger>
                   <SelectContent className="z-1100">
-                    <SelectItem value="PENDING">Pending</SelectItem>
-                    <SelectItem value="APPROVED">Approved</SelectItem>
-                    <SelectItem value="REJECTED">Rejected</SelectItem>
+                    <SelectItem value="PENDING">{t('adminUsers.approvalPending')}</SelectItem>
+                    <SelectItem value="APPROVED">{t('adminUsers.approvalApproved')}</SelectItem>
+                    <SelectItem value="REJECTED">{t('adminUsers.approvalRejected')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

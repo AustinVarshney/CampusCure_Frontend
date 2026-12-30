@@ -6,7 +6,9 @@ import { Complaint, Doubt } from '@/types';
 import { ArrowRightOutlined, CheckCircleOutlined, ClockCircleOutlined, CommentOutlined, EyeOutlined, ExclamationCircleOutlined, FileTextOutlined, FireOutlined, LikeOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useLabels } from '@/i18n';
 
 const CountUp = ({ end, delay = 0 }: { end: number; delay?: number }) => {
   const [count, setCount] = useState(0);
@@ -54,6 +56,8 @@ interface StudentProfile {
 }
 
 const StudentDashboard = () => {
+  const { t } = useTranslation();
+  const labels = useLabels();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [complaints, setComplaints] = useState<Complaint[]>([]);
@@ -99,22 +103,22 @@ const StudentDashboard = () => {
 
   const stats = [
     {
-      label: 'Total Complaints Raised', value: totalComplaints,
+      label: t('studentDashboard.totalComplaints'), value: totalComplaints,
       icon: <FileTextOutlined />,
       tile: 'cc-icon-tile',
     },
     {
-      label: 'Active Complaints', value: activeComplaints,
+      label: t('studentDashboard.activeComplaints'), value: activeComplaints,
       icon: <ExclamationCircleOutlined />,
       tile: 'cc-icon-tile cc-icon-tile--amber',
     },
     {
-      label: 'Doubts Asked', value: totalDoubts,
+      label: t('studentDashboard.doubtsAsked'), value: totalDoubts,
       icon: <QuestionCircleOutlined />,
       tile: 'cc-icon-tile cc-icon-tile--violet',
     },
     {
-      label: 'Doubts Resolved', value: resolvedDoubts,
+      label: t('studentDashboard.doubtsResolved'), value: resolvedDoubts,
       icon: <CheckCircleOutlined />,
       tile: 'cc-icon-tile cc-icon-tile--emerald',
     },
@@ -165,22 +169,22 @@ const StudentDashboard = () => {
                 {initials}
               </div>
               <div>
-                <p className="text-brand-100/75 text-sm font-medium tracking-wide">Welcome back</p>
+                <p className="text-brand-100/75 text-sm font-medium tracking-wide">{t('studentDashboard.welcomeBack')}</p>
                 <h1 className="text-2xl font-bold text-white">{user?.name}</h1>
                 <div className="flex flex-wrap items-center gap-2 mt-1.5">
                   {profile?.enrollmentNumber && (
                     <span className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-brand-100 ring-1 ring-white/10">
-                      Enrollment No. :{profile.enrollmentNumber}
+                      {t('studentDashboard.enrollmentNo', { value: profile.enrollmentNumber })}
                     </span>
                   )}
                   {profile?.department && (
                     <span className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-brand-100 ring-1 ring-white/10">
-                      Department : {profile.department}
+                      {t('studentDashboard.department', { value: profile.department })}
                     </span>
                   )}
                   {profile?.semester && (
                     <span className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-brand-100 ring-1 ring-white/10">
-                      Sem {profile.semester}
+                      {t('studentDashboard.sem', { semester: profile.semester })}
                     </span>
                   )}
                 </div>
@@ -193,13 +197,13 @@ const StudentDashboard = () => {
                 onClick={() => navigate('/student/complaints/new')}
                 className="flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/20 transition-colors cursor-pointer"
               >
-                <FileTextOutlined /> Raise Complaint
+                <FileTextOutlined /> {t('studentDashboard.raiseComplaint')}
               </button>
               <button
                 onClick={() => navigate('/student/doubts')}
                 className="flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand-900 hover:bg-brand-50 transition-colors cursor-pointer shadow-lg shadow-brand-950/25"
               >
-                <QuestionCircleOutlined /> Ask a Doubt
+                <QuestionCircleOutlined /> {t('studentDashboard.askDoubt')}
               </button>
             </div>
           </div>
@@ -302,13 +306,13 @@ const StudentDashboard = () => {
           >
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <ClockCircleOutlined className="text-primary" /> Recent Complaints
+                <ClockCircleOutlined className="text-primary" /> {t('studentDashboard.recentComplaints')}
               </h3>
               <button
                 onClick={() => navigate('/student/complaints')}
                 className="flex items-center gap-1 text-xs font-medium text-primary hover:text-primary transition-colors cursor-pointer"
               >
-                View All <ArrowRightOutlined style={{ fontSize: 10 }} />
+                {t('studentDashboard.viewAll')} <ArrowRightOutlined style={{ fontSize: 10 }} />
               </button>
             </div>
             <div className="space-y-2.5">
@@ -327,7 +331,7 @@ const StudentDashboard = () => {
                         <div className={`shrink-0 ${dotClass(s.tone)}`} />
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-foreground truncate">{c.title}</p>
-                          <p className="text-xs text-muted-foreground">Room {c.classroomNumber} · Block {c.block}</p>
+                          <p className="text-xs text-muted-foreground">{t('common.roomBlock', { room: c.classroomNumber, block: c.block })}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0 ml-2">
@@ -337,7 +341,7 @@ const StudentDashboard = () => {
                           </span>
                         )}
                         <span className={badgeClass(s.tone)}>
-                          {s.label}
+                          {labels.status(c.status, s.label)}
                         </span>
                       </div>
                     </motion.div>
@@ -348,13 +352,13 @@ const StudentDashboard = () => {
                   <div className="h-16 w-16 rounded-2xl bg-accent dark:bg-cyan-950/30 flex items-center justify-center mb-4">
                     <FileTextOutlined className="text-3xl text-primary" />
                   </div>
-                  <h4 className="text-base font-semibold text-foreground mb-1">No Complaints Yet</h4>
-                  <p className="text-sm text-muted-foreground mb-4">Start by raising your first complaint</p>
+                  <h4 className="text-base font-semibold text-foreground mb-1">{t('studentDashboard.noComplaintsTitle')}</h4>
+                  <p className="text-sm text-muted-foreground mb-4">{t('studentDashboard.noComplaintsDesc')}</p>
                   <button
                     onClick={() => navigate('/student/complaints/new')}
                     className="flex items-center gap-2 rounded-xl cc-fill-brand px-4 py-2 text-sm font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
                   >
-                    <FileTextOutlined /> Raise a Complaint
+                    <FileTextOutlined /> {t('studentDashboard.raiseAComplaint')}
                   </button>
                 </div>
               )}
@@ -397,13 +401,13 @@ const StudentDashboard = () => {
         >
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <FireOutlined className="text-orange-500" /> Trending Doubts
+              <FireOutlined className="text-orange-500" /> {t('studentDashboard.trendingDoubts')}
             </h3>
             <button
               onClick={() => navigate('/student/doubts')}
               className="flex items-center gap-1 text-xs font-medium text-primary hover:text-primary transition-colors cursor-pointer"
             >
-              View All <ArrowRightOutlined style={{ fontSize: 10 }} />
+              {t('studentDashboard.viewAll')} <ArrowRightOutlined style={{ fontSize: 10 }} />
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -418,7 +422,7 @@ const StudentDashboard = () => {
                   <div className="flex items-center gap-2 mb-2">
                     <span className="cc-badge cc-tone-progress">{d.subject}</span>
                     <span className={badgeClass(DOUBT_STATUS[d.status]?.tone ?? "neutral")}>
-                      {DOUBT_STATUS[d.status]?.label ?? d.status}
+                      {t(`doubtStatus.${d.status}`, { defaultValue: DOUBT_STATUS[d.status]?.label ?? d.status })}
                     </span>
                   </div>
                   <p className="text-sm font-medium text-foreground line-clamp-2">{d.title}</p>
@@ -440,13 +444,13 @@ const StudentDashboard = () => {
                 <div className="h-16 w-16 rounded-2xl bg-accent dark:bg-cyan-950/30 flex items-center justify-center mb-4">
                   <QuestionCircleOutlined className="text-3xl text-primary" />
                 </div>
-                <h4 className="text-base font-semibold text-foreground mb-1">No Doubts Yet</h4>
-                <p className="text-sm text-muted-foreground mb-4">Have a question? Ask the community!</p>
+                <h4 className="text-base font-semibold text-foreground mb-1">{t('studentDashboard.noDoubtsTitle')}</h4>
+                <p className="text-sm text-muted-foreground mb-4">{t('studentDashboard.noDoubtsDesc')}</p>
                 <button
                   onClick={() => navigate('/student/doubts')}
                   className="flex items-center gap-2 rounded-xl bg-linear-to-r from-cyan-600 to-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer shadow-md shadow-violet-600/20"
                 >
-                  <QuestionCircleOutlined /> Ask a Doubt
+                  <QuestionCircleOutlined /> {t('studentDashboard.askDoubt')}
                 </button>
               </div>
             )}

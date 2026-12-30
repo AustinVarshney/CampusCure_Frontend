@@ -18,6 +18,7 @@ import {
 import { Avatar, Button, Card, Empty, Input, message, Modal, Tag, Tooltip } from 'antd';
 import { motion } from 'framer-motion';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PostBody } from '@/components/content/PostBody';
 import { TagChipList } from '@/components/tags/TagChip';
@@ -35,6 +36,7 @@ const { TextArea } = Input;
 const approvalColors: Record<string, string> = { PENDING: 'gold', APPROVED: 'green', REJECTED: 'red' };
 
 const DoubtDetail = () => {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -61,12 +63,12 @@ const DoubtDetail = () => {
       setDoubt(data);
       setEditedDoubt({ title: data.title, description: data.description });
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to fetch doubt details');
+      message.error(error instanceof Error ? error.message : t('doubtDetail.fetchError'));
       navigate('/student/doubts');
     } finally {
       setLoading(false);
     }
-  }, [id, navigate]);
+  }, [id, navigate, t]);
 
   useEffect(() => {
     void fetchDoubt();
@@ -77,7 +79,7 @@ const DoubtDetail = () => {
       await upvoteAnswer(answerId);
       fetchDoubt(); // Refresh to update counts and upvote status
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to toggle upvote');
+      message.error(error instanceof Error ? error.message : t('doubtDetail.answerUpvoteError'));
     }
   };
 
@@ -88,7 +90,7 @@ const DoubtDetail = () => {
       await upvoteStudentDoubt(id);
       await fetchDoubt();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to toggle doubt upvote');
+      message.error(error instanceof Error ? error.message : t('doubtDetail.upvoteToggleError'));
     } finally {
       setDoubtUpvoteLoading(false);
     }
@@ -100,7 +102,7 @@ const DoubtDetail = () => {
       await markAnswerAsAccepted(id, answerId);
       fetchDoubt();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to toggle answer acceptance');
+      message.error(error instanceof Error ? error.message : t('doubtDetail.acceptToggleError'));
     }
   };
 
@@ -108,20 +110,20 @@ const DoubtDetail = () => {
     if (!id) return;
     // CC-23: measure the writing, not the markup.
     if (plainTextLength(answerText) < 10) {
-      message.warning('Answer must be at least 10 characters long');
+      message.warning(t('doubtDetail.answerMinWarning'));
       return;
     }
 
     try {
       setAnswerSubmitting(true);
       await postAnswer(id, answerText.trim(), answerFiles, RICH_TEXT_FORMAT);
-      message.success('Answer submitted for faculty review');
+      message.success(t('doubtDetail.answerSubmitted'));
       setAnswerText('');
       setAnswerFiles([]);
       setAnswerUploaderKey((k) => k + 1);
       fetchDoubt();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to submit answer');
+      message.error(error instanceof Error ? error.message : t('doubtDetail.answerSubmitError'));
     } finally {
       setAnswerSubmitting(false);
     }
@@ -130,19 +132,19 @@ const DoubtDetail = () => {
   const handleEditMyAnswer = async (answerId: string) => {
     // CC-23: measure the writing, not the markup.
     if (plainTextLength(editedAnswerText) < 10) {
-      message.warning('Answer must be at least 10 characters long');
+      message.warning(t('doubtDetail.answerMinWarning'));
       return;
     }
 
     try {
       setSavingAnswerId(answerId);
       await editStudentAnswer(answerId, editedAnswerText.trim());
-      message.success('Answer updated successfully');
+      message.success(t('doubtDetail.answerUpdated'));
       setEditingAnswerId(null);
       setEditedAnswerText('');
       fetchDoubt();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to update answer');
+      message.error(error instanceof Error ? error.message : t('doubtDetail.answerUpdateError'));
     } finally {
       setSavingAnswerId(null);
     }
@@ -150,17 +152,17 @@ const DoubtDetail = () => {
 
   const handleDeleteMyAnswer = async (answerId: string) => {
     Modal.confirm({
-      title: 'Delete Answer',
-      content: 'Are you sure you want to delete this answer?',
-      okText: 'Delete',
+      title: t('doubtDetail.deleteAnswerTitle'),
+      content: t('doubtDetail.deleteAnswerContent'),
+      okText: t('doubtDetail.deleteConfirm'),
       okType: 'danger',
       onOk: async () => {
         try {
           await deleteStudentAnswer(answerId);
-          message.success('Answer deleted successfully');
+          message.success(t('doubtDetail.answerDeleted'));
           fetchDoubt();
         } catch (error) {
-          message.error(error instanceof Error ? error.message : 'Failed to delete answer');
+          message.error(error instanceof Error ? error.message : t('doubtDetail.answerDeleteError'));
         }
       },
     });
@@ -169,7 +171,7 @@ const DoubtDetail = () => {
   const handleEditDoubt = async () => {
     if (!id) return;
     if (!editedDoubt.title.trim() || plainTextLength(editedDoubt.description) === 0) {
-      message.warning('Title and description are required');
+      message.warning(t('doubtDetail.titleDescRequired'));
       return;
     }
 
@@ -178,28 +180,28 @@ const DoubtDetail = () => {
         title: editedDoubt.title,
         description: editedDoubt.description,
       });
-      message.success('Doubt updated successfully');
+      message.success(t('doubtDetail.doubtUpdated'));
       setEditMode(false);
       fetchDoubt();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to update doubt');
+      message.error(error instanceof Error ? error.message : t('doubtDetail.doubtUpdateError'));
     }
   };
 
   const handleDeleteDoubt = async () => {
     if (!id) return;
     Modal.confirm({
-      title: 'Delete Doubt',
-      content: 'Are you sure you want to delete this doubt? This action cannot be undone.',
-      okText: 'Delete',
+      title: t('doubtDetail.deleteDoubtTitle'),
+      content: t('doubtDetail.deleteDoubtContent'),
+      okText: t('doubtDetail.deleteConfirm'),
       okType: 'danger',
       onOk: async () => {
         try {
           await deleteDoubt(id);
-          message.success('Doubt deleted successfully');
+          message.success(t('doubtDetail.doubtDeleted'));
           navigate('/student/doubts');
         } catch (error) {
-          message.error(error instanceof Error ? error.message : 'Failed to delete doubt');
+          message.error(error instanceof Error ? error.message : t('doubtDetail.doubtDeleteError'));
         }
       },
     });
@@ -211,9 +213,9 @@ const DoubtDetail = () => {
     const diffMs = now.getTime() - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
 
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffMins < 1440) return `${Math.floor(diffMins / 60)}h ago`;
-    if (diffMins < 10080) return `${Math.floor(diffMins / 1440)}d ago`;
+    if (diffMins < 60) return t('doubtDetail.minsAgo', { count: diffMins });
+    if (diffMins < 1440) return t('doubtDetail.hoursAgo', { count: Math.floor(diffMins / 60) });
+    if (diffMins < 10080) return t('doubtDetail.daysAgo', { count: Math.floor(diffMins / 1440) });
     return date.toLocaleDateString();
   };
 
@@ -252,7 +254,7 @@ const DoubtDetail = () => {
   if (!doubt) {
     return (
       <PageTransition>
-        <Empty description="Doubt not found" />
+        <Empty description={t('doubtDetail.notFound')} />
       </PageTransition>
     );
   }
@@ -267,7 +269,7 @@ const DoubtDetail = () => {
     <PageTransition>
       <div className="space-y-6">
         <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/student/doubts')}>
-          Back to Community
+          {t('doubtDetail.backToCommunity')}
         </Button>
 
         <Card className="rounded-2xl">
@@ -276,7 +278,7 @@ const DoubtDetail = () => {
               <Input
                 value={editedDoubt.title}
                 onChange={(e) => setEditedDoubt({ ...editedDoubt, title: e.target.value })}
-                placeholder="Doubt title"
+                placeholder={t('doubtDetail.titlePlaceholder')}
                 className="text-lg"
               />
               {/* CC-23: an HTML doubt is edited in the editor that wrote it. */}
@@ -285,7 +287,7 @@ const DoubtDetail = () => {
                   <RichTextEditor
                     value={editedDoubt.description}
                     onChange={(html) => setEditedDoubt((p) => ({ ...p, description: html }))}
-                    placeholder="Doubt description"
+                    placeholder={t('doubtDetail.descPlaceholder')}
                     imageEntity="DOUBT"
                   />
                 </Suspense>
@@ -294,13 +296,13 @@ const DoubtDetail = () => {
                   value={editedDoubt.description}
                   onChange={(e) => setEditedDoubt({ ...editedDoubt, description: e.target.value })}
                   rows={6}
-                  placeholder="Doubt description"
+                  placeholder={t('doubtDetail.descPlaceholder')}
                 />
               )}
               <div className="flex gap-2">
-                <Button type="primary" onClick={handleEditDoubt}>Save Changes</Button>
+                <Button type="primary" onClick={handleEditDoubt}>{t('doubtDetail.saveChanges')}</Button>
                 <Button onClick={() => { setEditMode(false); setEditedDoubt({ title: doubt.title, description: doubt.description }); }}>
-                  Cancel
+                  {t('common.cancel')}
                 </Button>
               </div>
             </div>
@@ -309,7 +311,7 @@ const DoubtDetail = () => {
               <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-start mb-4">
                 <h1 className="text-2xl font-bold text-foreground wrap-break-word">{doubt.title}</h1>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={(DOUBT_STATUS[doubt.status] ?? DOUBT_STATUS.OPEN).tone}>{(DOUBT_STATUS[doubt.status] ?? DOUBT_STATUS.OPEN).label}</Badge>
+                  <Badge tone={(DOUBT_STATUS[doubt.status] ?? DOUBT_STATUS.OPEN).tone}>{t(`doubtStatus.${doubt.status}`, { defaultValue: (DOUBT_STATUS[doubt.status] ?? DOUBT_STATUS.OPEN).label })}</Badge>
                   {/* CC-21: private save. No count is shown, deliberately. */}
                   <BookmarkButton
                     doubtId={doubt.id}
@@ -323,8 +325,8 @@ const DoubtDetail = () => {
                   />
                   {isDoubtOwner && (
                     <>
-                      <Button icon={<EditOutlined />} size="small" onClick={() => setEditMode(true)}>Edit</Button>
-                      <Button icon={<DeleteOutlined />} size="small" danger onClick={handleDeleteDoubt}>Delete</Button>
+                      <Button icon={<EditOutlined />} size="small" onClick={() => setEditMode(true)}>{t('doubtDetail.edit')}</Button>
+                      <Button icon={<DeleteOutlined />} size="small" danger onClick={handleDeleteDoubt}>{t('doubtDetail.delete')}</Button>
                     </>
                   )}
                 </div>
@@ -340,7 +342,7 @@ const DoubtDetail = () => {
 
               <div className="flex gap-2 mb-4 flex-wrap">
                 <Badge tone="escalate">{doubt.subject}</Badge>
-                <Tag>Sem {doubt.semester}</Tag>
+                <Tag>{t('doubtDetail.sem', { semester: doubt.semester })}</Tag>
                 {/* CC-20: clicking a tag returns to the community filtered by it. */}
                 <TagChipList
                   labels={doubt.labels}
@@ -352,9 +354,9 @@ const DoubtDetail = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground pt-4 border-t">
-                <span className="flex items-center gap-1"><EyeOutlined /> {doubt.views} views</span>
-                <span className="flex items-center gap-1"><MessageOutlined /> {doubt.answerCount} answers</span>
-                <Tooltip title="Upvote this doubt">
+                <span className="flex items-center gap-1"><EyeOutlined /> {t('doubtDetail.views', { count: doubt.views })}</span>
+                <span className="flex items-center gap-1"><MessageOutlined /> {t('doubtDetail.answersCount', { count: doubt.answerCount })}</span>
+                <Tooltip title={t('doubtDetail.upvoteDoubt')}>
                   <Button
                     icon={<LikeOutlined />}
                     type={doubt.isUpvotedByUser ? 'primary' : 'default'}
@@ -366,10 +368,10 @@ const DoubtDetail = () => {
                     {doubt.upVoteCount}
                   </Button>
                 </Tooltip>
-                <span>Posted by {doubt.postedBy.name || doubt.postedBy.userID}</span>
+                <span>{t('doubtDetail.postedBy', { name: doubt.postedBy.name || doubt.postedBy.userID })}</span>
                 <span>{formatDate(doubt.createdAt)}</span>
                 {doubt.editHistory && doubt.editHistory.length > 0 && (
-                  <Tooltip title={`Edited ${doubt.editHistory.length} time(s)`}>
+                  <Tooltip title={t('doubtDetail.editedTimes', { count: doubt.editHistory.length })}>
                     <HistoryOutlined className="text-orange-500" />
                   </Tooltip>
                 )}
@@ -379,10 +381,14 @@ const DoubtDetail = () => {
         </Card>
 
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold">{sortedAnswers.length} Answer{sortedAnswers.length !== 1 ? 's' : ''}</h2>
+          <h2 className="text-xl font-semibold">
+            {sortedAnswers.length === 1
+              ? t('doubtDetail.answerHeadingOne', { count: sortedAnswers.length })
+              : t('doubtDetail.answerHeadingMany', { count: sortedAnswers.length })}
+          </h2>
 
           {sortedAnswers.length === 0 ? (
-            <Empty description="No faculty answers yet" />
+            <Empty description={t('doubtDetail.noFacultyAnswers')} />
           ) : (
             sortedAnswers.map((answer, i) => {
               const isMyAnswer = Boolean(user && answer.answeredBy.id === user.id);
@@ -411,7 +417,7 @@ const DoubtDetail = () => {
                             <RichTextEditor
                               value={editedAnswerText}
                               onChange={setEditedAnswerText}
-                              placeholder="Update your answer"
+                              placeholder={t('doubtDetail.updateAnswerPlaceholder')}
                               imageEntity="ANSWER"
                             />
                           </Suspense>
@@ -420,7 +426,7 @@ const DoubtDetail = () => {
                             value={editedAnswerText}
                             onChange={(e) => setEditedAnswerText(e.target.value)}
                             rows={5}
-                            placeholder="Update your answer"
+                            placeholder={t('doubtDetail.updateAnswerPlaceholder')}
                             maxLength={2000}
                             showCount
                           />
@@ -431,7 +437,7 @@ const DoubtDetail = () => {
                             loading={savingAnswerId === answer.id}
                             onClick={() => handleEditMyAnswer(answer.id)}
                           >
-                            Save Changes
+                            {t('doubtDetail.saveChanges')}
                           </Button>
                           <Button
                             onClick={() => {
@@ -439,7 +445,7 @@ const DoubtDetail = () => {
                               setEditedAnswerText('');
                             }}
                           >
-                            Cancel
+                            {t('common.cancel')}
                           </Button>
                         </div>
                       </div>
@@ -450,7 +456,7 @@ const DoubtDetail = () => {
                           <AttachmentList
                             attachments={withoutInlineImages(answer.attachments, answer.content)}
                           />
-                          <Tooltip title="Upvote this answer">
+                          <Tooltip title={t('doubtDetail.upvoteAnswer')}>
                             <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
                               <Button
                                 icon={<LikeOutlined />}
@@ -468,28 +474,28 @@ const DoubtDetail = () => {
                             <span className="font-medium wrap-break-word">
                               {answer.answeredBy.name || answer.answeredBy.userID}
                               &nbsp;&nbsp;&nbsp;
-                              {answer.answeredBy.role === 'FACULTY' && <Tag color="gold" className="ml-2">Faculty</Tag>}
+                              {answer.answeredBy.role === 'FACULTY' && <Tag color="gold" className="ml-2">{t('doubtDetail.facultyTag')}</Tag>}
                               {/* CC-25: reputation beside the author is where
                                   it helps a reader weigh the answer. */}
                               <AuthorReputation reputation={answer.answeredBy.reputation} />
                             </span>
                             <span>{formatDate(answer.createdAt)}</span>
                             {answer.editHistory && answer.editHistory.length > 0 && (
-                              <Tooltip title={`Edited ${answer.editHistory.length} time(s)`}>
-                                <span className="text-muted-foreground">edited</span>
+                              <Tooltip title={t('doubtDetail.editedTimes', { count: answer.editHistory.length })}>
+                                <span className="text-muted-foreground">{t('doubtDetail.edited')}</span>
                               </Tooltip>
                             )}
                             {answer.isVerified && (
-                              <Tag color="blue">Verified</Tag>
+                              <Tag color="blue">{t('doubtDetail.verified')}</Tag>
                             )}
                             {answer.approvalStatus !== 'APPROVED' && (
                               <Tag color={approvalColors[answer.approvalStatus] || 'gold'}>
-                                {answer.approvalStatus === 'PENDING' ? 'Pending Review' : 'Rejected'}
+                                {answer.approvalStatus === 'PENDING' ? t('doubtDetail.pendingReview') : t('doubtDetail.rejected')}
                               </Tag>
                             )}
                             {answer.moderatedBy && (
                               <span>
-                                Moderated by {answer.moderatedBy.name || answer.moderatedBy.userID}
+                                {t('doubtDetail.moderatedBy', { name: answer.moderatedBy.name || answer.moderatedBy.userID })}
                                 {answer.moderatedAt ? ` · ${formatDate(answer.moderatedAt)}` : ''}
                               </span>
                             )}
@@ -504,7 +510,7 @@ const DoubtDetail = () => {
                                   setEditedAnswerText(answer.content);
                                 }}
                               >
-                                Edit
+                                {t('doubtDetail.edit')}
                               </Button>
                             )}
                             {canDeleteMyPendingAnswer && (
@@ -514,11 +520,11 @@ const DoubtDetail = () => {
                                 danger
                                 onClick={() => handleDeleteMyAnswer(answer.id)}
                               >
-                                Delete
+                                {t('doubtDetail.delete')}
                               </Button>
                             )}
                             {isDoubtOwner && (
-                              <Tooltip title={answer.isAccepted ? "Unaccept this answer" : "Mark as accepted answer"}>
+                              <Tooltip title={answer.isAccepted ? t('doubtDetail.unacceptAnswer') : t('doubtDetail.markAccepted')}>
                                 <Button
                                   icon={<CheckCircleOutlined />}
                                   type={answer.isAccepted ? 'primary' : 'default'}
@@ -528,18 +534,18 @@ const DoubtDetail = () => {
                               </Tooltip>
                             )}
                             {answer.isAccepted && (
-                              <Tag color="green" icon={<CheckCircleOutlined />}>Accepted</Tag>
+                              <Tag color="green" icon={<CheckCircleOutlined />}>{t('doubtDetail.accepted')}</Tag>
                             )}
                           </div>
                         </div>
                         {showApprovedNoteToEveryone && (
                           <div className="rounded-lg bg-accent px-3 py-2 text-xs text-blue-800">
-                            <span className="font-medium">Faculty Note:</span> {answer.moderationNote}
+                            <span className="font-medium">{t('doubtDetail.facultyNote')}</span> {answer.moderationNote}
                           </div>
                         )}
                         {showRejectedNoteToOwner && (
                           <div className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
-                            <span className="font-medium">Faculty Note:</span> {answer.moderationNote}
+                            <span className="font-medium">{t('doubtDetail.facultyNote')}</span> {answer.moderationNote}
                           </div>
                         )}
                       </div>
@@ -553,13 +559,13 @@ const DoubtDetail = () => {
 
         {canPostAnswer && (
           <Card className="rounded-2xl">
-            <h3 className="text-lg font-semibold mb-3">Your Answer</h3>
+            <h3 className="text-lg font-semibold mb-3">{t('doubtDetail.yourAnswer')}</h3>
             {/* CC-23: produces HTML; the SERVER sanitises it on write. */}
             <Suspense fallback={<Skeleton className="h-[220px] w-full rounded-md" />}>
               <RichTextEditor
                 value={answerText}
                 onChange={setAnswerText}
-                placeholder="Write your answer here…"
+                placeholder={t('doubtDetail.answerPlaceholderStudent')}
                 disabled={answerSubmitting}
                 imageEntity="ANSWER"
               />
@@ -575,10 +581,10 @@ const DoubtDetail = () => {
 
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Button onClick={handlePostAnswer} loading={answerSubmitting} disabled={plainTextLength(answerText) < 10}>
-                Submit for Review
+                {t('doubtDetail.submitForReview')}
               </Button>
               <span className="text-xs text-muted-foreground">
-                Faculty will review this answer before it becomes public.
+                {t('doubtDetail.reviewNotice')}
               </span>
             </div>
           </Card>

@@ -5,6 +5,7 @@ import {
   MailOutlined,
   TwitterOutlined,
 } from "@ant-design/icons";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 const SOCIALS = [
@@ -22,26 +23,27 @@ const scrollTo = (id: string) => () =>
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
 const LandingFooter = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const year = new Date().getFullYear();
 
   const groups = {
-    Product: [
-      { label: "Features", action: scrollTo("features") },
-      { label: "How it works", action: scrollTo("how-it-works") },
-      { label: "Benefits", action: scrollTo("benefits") },
-      { label: "Testimonials", action: scrollTo("testimonials") },
+    [t("landing.footerProduct")]: [
+      { label: t("landing.navFeatures"), action: scrollTo("features") },
+      { label: t("landing.navHowItWorks"), action: scrollTo("how-it-works") },
+      { label: t("landing.navBenefits"), action: scrollTo("benefits") },
+      { label: t("landing.navTestimonials"), action: scrollTo("testimonials") },
     ],
-    Platform: [
-      { label: "Student portal", action: () => navigate("/login") },
-      { label: "Faculty portal", action: () => navigate("/login") },
-      { label: "Admin portal", action: () => navigate("/login") },
-      { label: "Create an account", action: () => navigate("/register") },
+    [t("landing.footerPlatform")]: [
+      { label: t("landing.footerStudentPortal"), action: () => navigate("/login") },
+      { label: t("landing.footerFacultyPortal"), action: () => navigate("/login") },
+      { label: t("landing.footerAdminPortal"), action: () => navigate("/login") },
+      { label: t("landing.footerCreateAccount"), action: () => navigate("/register") },
     ],
-    Legal: [
-      { label: "Privacy policy", action: () => {} },
-      { label: "Terms of service", action: () => {} },
-      { label: "Cookie policy", action: () => {} },
+    [t("landing.footerLegal")]: [
+      { label: t("landing.footerPrivacy"), action: () => {} },
+      { label: t("landing.footerTerms"), action: () => {} },
+      { label: t("landing.footerCookies"), action: () => {} },
     ],
   };
 
@@ -50,11 +52,10 @@ const LandingFooter = () => {
       <div className="cc-container py-14">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2">
-            <Wordmark size="lg" tagline="Campus Operations" />
+            <Wordmark size="lg" tagline={t("landing.footerTagline")} />
 
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-muted-foreground">
-              One workspace for campus complaints and academic doubts — with the
-              reporting to show what actually got fixed.
+              {t("landing.footerDesc")}
             </p>
 
             <div className="mt-6 flex gap-2">
@@ -94,10 +95,10 @@ const LandingFooter = () => {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-border pt-7 sm:flex-row">
           <p className="text-sm text-muted-foreground">
-            &copy; {year} CampusCure. All rights reserved.
+            {t("landing.footerCopyright", { year })}
           </p>
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            Built for campus communities
+            {t("landing.footerBuilt")}
           </p>
         </div>
       </div>

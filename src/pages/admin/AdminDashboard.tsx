@@ -14,6 +14,7 @@ import { Progress, Spin } from "antd";
 import { motion } from "framer-motion";
 import { Users } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import {
   Area,
@@ -54,6 +55,7 @@ const CountUp = ({ end, delay = 0 }: { end: number; delay?: number }) => {
 };
 
 const AdminDashboard = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const isMobile = useIsMobile();
@@ -73,7 +75,7 @@ const AdminDashboard = () => {
       } catch (err) {
         console.error("Failed to fetch dashboard:", err);
         setError(
-          err instanceof Error ? err.message : "Failed to fetch dashboard data",
+          err instanceof Error ? err.message : t("adminDashboard.fetchError"),
         );
       } finally {
         setLoading(false);
@@ -98,7 +100,7 @@ const AdminDashboard = () => {
       <PageTransition>
         <div className="space-y-6">
           <h1 className="text-2xl font-bold text-foreground">
-            Admin Dashboard
+            {t("adminDashboard.title")}
           </h1>
           <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-red-600">
             {error}
@@ -135,28 +137,28 @@ const AdminDashboard = () => {
 
   const statsDisplay = [
     {
-      label: "Total Complaints",
+      label: t("adminDashboard.totalComplaints"),
       value: stats.totalComplaints,
       icon: <FileTextOutlined />,
       iconColor: "text-primary dark:text-primary",
       lightBg: "bg-accent dark:bg-cyan-900/30",
     },
     {
-      label: "Resolved",
+      label: t("adminDashboard.resolved"),
       value: stats.resolvedComplaints,
       icon: <CheckCircleOutlined />,
       iconColor: "text-green-600 dark:text-green-400",
       lightBg: "bg-green-50 dark:bg-green-900/30",
     },
     {
-      label: "Pending",
+      label: t("adminDashboard.pending"),
       value: stats.raisedComplaints,
       icon: <ClockCircleOutlined />,
       iconColor: "text-orange-600 dark:text-orange-400",
       lightBg: "bg-orange-50 dark:bg-orange-900/30",
     },
     {
-      label: "Total Doubts",
+      label: t("adminDashboard.totalDoubts"),
       value: stats.totalDoubts,
       icon: <TeamOutlined />,
       iconColor: "text-violet-600 dark:text-violet-400",
@@ -183,10 +185,10 @@ const AdminDashboard = () => {
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-white">
-                  Admin Dashboard
+                  {t("adminDashboard.title")}
                 </h1>
                 <p className="text-brand-100/75 text-xs">
-                  Welcome back, {user?.name}
+                  {t("adminDashboard.welcomeBack", { name: user?.name ?? "" })}
                 </p>
               </div>
             </div>
@@ -195,13 +197,13 @@ const AdminDashboard = () => {
                 onClick={() => navigate('/admin/complaints')}
                 className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-brand-900 shadow-lg shadow-brand-950/25 transition-colors hover:bg-brand-50"
               >
-                <FileTextOutlined /> Manage Complaints
+                <FileTextOutlined /> {t("adminDashboard.manageComplaints")}
               </button>
               <button
                 onClick={() => navigate('/admin/users')}
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-white/20 bg-white/10 backdrop-blur-sm text-white text-sm font-medium hover:bg-white/20 transition-colors cursor-pointer"
               >
-                <TeamOutlined /> Manage Users
+                <TeamOutlined /> {t("adminDashboard.manageUsers")}
               </button>
             </div>
           </div>
@@ -258,11 +260,13 @@ const AdminDashboard = () => {
                   size={140}
                 />
                 <p className="text-sm font-medium text-foreground mt-3">
-                  Resolution Rate
+                  {t("adminDashboard.resolutionRate")}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {stats.resolvedComplaints} of {stats.totalComplaints}{" "}
-                  complaints
+                  {t("adminDashboard.resolvedRatio", {
+                    resolved: stats.resolvedComplaints,
+                    total: stats.totalComplaints,
+                  })}
                 </p>
               </>
             ) : (
@@ -271,10 +275,10 @@ const AdminDashboard = () => {
                   <BarChartOutlined className="text-2xl text-muted-foreground" />
                 </div>
                 <p className="text-sm font-medium text-foreground">
-                  No Complaints Yet
+                  {t("adminDashboard.noComplaintsYet")}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Resolution rate will appear once complaints are filed
+                  {t("adminDashboard.resolutionHint")}
                 </p>
               </div>
             )}
@@ -288,7 +292,7 @@ const AdminDashboard = () => {
             className="dashboard-card lg:col-span-2"
           >
             <h3 className="font-semibold text-foreground mb-4">
-              Monthly Trends
+              {t("adminDashboard.monthlyTrends")}
             </h3>
             {hasMonthlyTrendData ? (
               <ResponsiveContainer width="100%" height={isMobile ? 200 : 220}>
@@ -346,11 +350,10 @@ const AdminDashboard = () => {
                   <RiseOutlined className="text-2xl text-muted-foreground" />
                 </div>
                 <p className="text-sm font-medium text-foreground">
-                  No Trend Data Available
+                  {t("adminDashboard.noTrendData")}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
-                  Monthly complaint trends will be displayed here as data
-                  accumulates over time
+                  {t("adminDashboard.trendHint")}
                 </p>
               </div>
             )}
@@ -365,7 +368,7 @@ const AdminDashboard = () => {
             transition={{ delay: 0.5 }}
             className="dashboard-card"
           >
-            <h3 className="font-semibold text-foreground mb-4">By Category</h3>
+            <h3 className="font-semibold text-foreground mb-4">{t("adminDashboard.byCategory")}</h3>
             {hasCategoryData ? (
               <>
                 <ResponsiveContainer width="100%" height={isMobile ? 220 : 240}>
@@ -408,10 +411,10 @@ const AdminDashboard = () => {
                   <FileTextOutlined className="text-2xl text-muted-foreground" />
                 </div>
                 <p className="text-sm font-medium text-foreground">
-                  No Category Data
+                  {t("adminDashboard.noCategoryData")}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
-                  Complaint distribution by category will appear here
+                  {t("adminDashboard.categoryHint")}
                 </p>
               </div>
             )}
@@ -424,7 +427,7 @@ const AdminDashboard = () => {
             className="dashboard-card border-2"
           >
             <h3 className="font-semibold text-foreground mb-4">
-              By Department
+              {t("adminDashboard.byDepartment")}
             </h3>
             {hasDepartmentData ? (
               <ResponsiveContainer width="100%" height={isMobile ? 250 : 280}>
@@ -436,7 +439,7 @@ const AdminDashboard = () => {
                     strokeDasharray="3 3"
                     stroke="hsl(214 20% 91%)"
                   />
-                  <XAxis type="number" tick={{ fontSize: isMobile ? 11 : 12 }}  label={{ value: 'Count', position: 'insideBottom', offset: -15, fontSize: 15 }}/>
+                  <XAxis type="number" tick={{ fontSize: isMobile ? 11 : 12 }}  label={{ value: t("adminDashboard.countAxis"), position: 'insideBottom', offset: -15, fontSize: 15 }}/>
                   <YAxis
                     dataKey="dept"
                     type="category"
@@ -465,10 +468,10 @@ const AdminDashboard = () => {
                   <TeamOutlined className="text-2xl text-muted-foreground" />
                 </div>
                 <p className="text-sm font-medium text-foreground">
-                  No Department Data
+                  {t("adminDashboard.noDeptData")}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
-                  Complaint distribution by department will appear here
+                  {t("adminDashboard.deptHint")}
                 </p>
               </div>
             )}

@@ -5,37 +5,40 @@ import {
   UserAddOutlined,
 } from "@ant-design/icons";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
 const STEPS = [
   {
     icon: <UserAddOutlined />,
-    title: "Sign up",
-    desc: "Create an account as a student, faculty member or administrator. Your role decides what you land on.",
+    titleKey: "landing.step1Title",
+    descKey: "landing.step1Desc",
     tile: "",
   },
   {
     icon: <FormOutlined />,
-    title: "Submit & track",
-    desc: "Report a complaint or ask a doubt. Both stay visible on your dashboard from the moment you post them.",
+    titleKey: "landing.step2Title",
+    descKey: "landing.step2Desc",
     tile: "cc-icon-tile--violet",
   },
   {
     icon: <SearchOutlined />,
-    title: "Review & assign",
-    desc: "Administrators triage what comes in and hand it to the faculty or facilities team that can actually fix it.",
+    titleKey: "landing.step3Title",
+    descKey: "landing.step3Desc",
     tile: "cc-icon-tile--amber",
   },
   {
     icon: <CheckCircleOutlined />,
-    title: "Resolved",
-    desc: "You are notified the moment your complaint closes or your doubt gets a verified answer.",
+    titleKey: "landing.step4Title",
+    descKey: "landing.step4Desc",
     tile: "cc-icon-tile--emerald",
   },
 ];
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-const HowItWorksSection = () => (
+const HowItWorksSection = () => {
+  const { t } = useTranslation();
+  return (
   <section id="how-it-works" className="cc-section cc-section--muted">
     <div className="cc-container">
       <motion.div
@@ -45,13 +48,12 @@ const HowItWorksSection = () => (
         transition={{ duration: 0.55, ease: EASE }}
         className="cc-section-head"
       >
-        <span className="cc-eyebrow">How it works</span>
+        <span className="cc-eyebrow">{t("landing.howEyebrow")}</span>
         <h2 className="cc-h2">
-          From signup to <span className="cc-gradient-text">resolution</span>
+          {t("landing.howTitleBefore")} <span className="cc-gradient-text">{t("landing.howTitleAccent")}</span>
         </h2>
         <p className="cc-lede">
-          Four steps, and the same four steps whether it is a broken projector
-          or a question about database indexes.
+          {t("landing.howDesc")}
         </p>
       </motion.div>
 
@@ -67,7 +69,7 @@ const HowItWorksSection = () => (
         <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((step, i) => (
             <motion.li
-              key={step.title}
+              key={step.titleKey}
               initial={{ opacity: 0, y: 26 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
@@ -85,13 +87,13 @@ const HowItWorksSection = () => (
 
               <div className="mt-5">
                 <span className="font-mono text-xs font-semibold tracking-widest text-muted-foreground">
-                  STEP {String(i + 1).padStart(2, "0")}
+                  {t("landing.stepPrefix", { num: String(i + 1).padStart(2, "0") })}
                 </span>
                 <h3 className="mt-2 font-display text-lg font-bold tracking-tight">
-                  {step.title}
+                  {t(step.titleKey)}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {step.desc}
+                  {t(step.descKey)}
                 </p>
               </div>
             </motion.li>
@@ -100,6 +102,7 @@ const HowItWorksSection = () => (
       </div>
     </div>
   </section>
-);
+  );
+};
 
 export default HowItWorksSection;

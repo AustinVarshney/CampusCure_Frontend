@@ -7,6 +7,7 @@ import { PlusOutlined, SafetyCertificateOutlined, ReloadOutlined, UserOutlined }
 import { Avatar, Button, Form, Input, message, Modal, Spin, Switch, Table, Tag, Tooltip } from 'antd';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import PaginationControls from '@/components/app/PaginationControls';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 import { useClientPagination } from '@/hooks/useClientPagination';
@@ -28,7 +29,14 @@ const permissionFields: Array<{ field: PermKey; label: string }> = [
 ];
 
 const AdminManagement = () => {
+  const { t } = useTranslation();
   const isMobile = useIsMobile();
+  const permissionLabels: Record<PermKey, string> = {
+    manageUsers: t('adminManagement.permUsers'),
+    manageComplaints: t('adminManagement.permComplaints'),
+    manageDoubts: t('adminManagement.permDoubts'),
+    viewAnalytics: t('adminManagement.permAnalytics'),
+  };
   const [admins, setAdmins] = useState<AdminProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<Record<string, boolean>>({});
@@ -43,7 +51,7 @@ const AdminManagement = () => {
       const data = await getSuperAdminStats();
       setAdmins(data.adminProfiles);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : 'Failed to load admins');
+      message.error(err instanceof Error ? err.message : t('adminManagement.loadError'));
     } finally {
       setLoading(false);
     }
@@ -55,12 +63,12 @@ const AdminManagement = () => {
     setRegistering(true);
     try {
       await registerUser(values.name.trim(), values.email.trim(), values.password, 'ADMIN', values.userID.trim());
-      message.success('Admin account created. Approve it from Manage Users when ready.');
+      message.success(t('adminManagement.createSuccess'));
       setRegistrationOpen(false);
       registrationForm.resetFields();
       await fetchAdmins();
     } catch (err) {
-      message.error(err instanceof Error ? err.message : 'Failed to create admin account');
+      message.error(err instanceof Error ? err.message : t('adminManagement.createError'));
     } finally {
       setRegistering(false);
     }
@@ -75,13 +83,13 @@ const AdminManagement = () => {
     setSaving((prev) => ({ ...prev, [savingKey]: true }));
     try {
       await updateAdminPermissions(adminId, { [field]: value });
-      message.success('Permission updated');
+      message.success(t('adminManagement.permUpdated'));
     } catch (err) {
       // Revert on error
       setAdmins((prev) =>
         prev.map((a) => (a.id === adminId ? { ...a, [field]: !value } : a)),
       );
-      message.error(err instanceof Error ? err.message : 'Failed to update permission');
+      message.error(err instanceof Error ? err.message : t('adminManagement.permError'));
     } finally {
       setSaving((prev) => ({ ...prev, [savingKey]: false }));
     }
@@ -95,7 +103,7 @@ const AdminManagement = () => {
       const savingKey = `${record.id}-${field}`;
       const isSuper = record.adminLevel === 'SUPER';
       return (
-        <Tooltip title={isSuper ? 'Super admins have all permissions' : undefined}>
+        <Tooltip title={isSuper ? t('adminManagement.superHasAll') : undefined}>
           <Switch
             checked={record[field]}
             loading={saving[savingKey]}
@@ -110,7 +118,7 @@ const AdminManagement = () => {
 
   const columns = [
     {
-      title: 'Admin',
+      title: t('adminManagement.colAdmin'),
       key: 'name',
       render: (_: unknown, record: AdminProfile) => (
         <div className="flex items-center gap-2">
@@ -125,19 +133,19 @@ const AdminManagement = () => {
       ),
     },
     {
-      title: 'Level',
+      title: t('adminManagement.colLevel'),
       key: 'level',
       render: (_: unknown, record: AdminProfile) => (
         <Tag color={record.adminLevel === 'SUPER' ? 'gold' : 'blue'}>{record.adminLevel}</Tag>
       ),
     },
     {
-      title: 'Status',
+      title: t('adminManagement.colStatus'),
       key: 'status',
       render: (_: unknown, record: AdminProfile) => (
         <div className="flex flex-col gap-1">
           <Tag color={record.user.isActive ? 'green' : 'red'} className="text-[10px]">
-            {record.user.isActive ? 'Active' : 'Inactive'}
+            {record.user.isActive ? t('adminManagement.active') : t('adminManagement.inactive')}
           </Tag>
           <Tag color={record.user.approvalStatus === 'APPROVED' ? 'green' : record.user.approvalStatus === 'PENDING' ? 'orange' : 'red'} className="text-[10px]">
             {record.user.approvalStatus}
@@ -146,27 +154,27 @@ const AdminManagement = () => {
       ),
     },
     {
-      title: 'Depts',
+      title: t('adminManagement.colDepts'),
       key: 'depts',
       responsive: ['lg' as const],
       render: (_: unknown, record: AdminProfile) => (
         <span className="text-sm text-muted-foreground">
-          {record.assignedDepartments.length > 0 ? record.assignedDepartments.join(', ') : 'All'}
+          {record.assignedDepartments.length > 0 ? record.assignedDepartments.join(', ') : t('adminManagement.allDepts')}
         </span>
       ),
     },
     {
-      title: 'Activity',
+      title: t('adminManagement.colActivity'),
       key: 'activity',
       responsive: ['lg' as const],
       render: (_: unknown, record: AdminProfile) => (
         <div className="text-xs text-muted-foreground space-y-0.5">
-          <div>{record.complaintsAssigned} assigned</div>
-          <div>{record.complaintsClosed} closed</div>
+          <div>{t('adminManagement.assignedCount', { count: record.complaintsAssigned })}</div>
+          <div>{t('adminManagement.closedCount', { count: record.complaintsClosed })}</div>
         </div>
       ),
     },
-    ...permissionFields.map(({ field, label }) => permSwitch(field, label)),
+    ...permissionFields.map(({ field }) => permSwitch(field, permissionLabels[field])),
   ];
 
   return (
@@ -174,22 +182,22 @@ const AdminManagement = () => {
       <PageShell>
         <PageHeader
           icon={<SafetyCertificateOutlined />}
-          title="Admin Management"
-          description="Approve, review and manage administrator accounts"
+          title={t('adminManagement.title')}
+          description={t('adminManagement.description')}
           actions={
             <div className="flex flex-wrap gap-2">
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setRegistrationOpen(true)}>
-                Register Admin
+                {t('adminManagement.registerAdmin')}
               </Button>
               <Button icon={<ReloadOutlined />} onClick={fetchAdmins} loading={loading}>
-                Refresh
+                {t('adminManagement.refresh')}
               </Button>
             </div>
           }
         />
 
         <Modal
-          title="Register Admin"
+          title={t('adminManagement.modalTitle')}
           open={registrationOpen}
           onCancel={() => {
             if (!registering) {
@@ -198,13 +206,13 @@ const AdminManagement = () => {
             }
           }}
           onOk={() => registrationForm.submit()}
-          okText="Create admin"
+          okText={t('adminManagement.modalOk')}
           confirmLoading={registering}
           cancelButtonProps={{ disabled: registering }}
           destroyOnHidden
         >
           <p className="mb-4 text-sm text-muted-foreground">
-            Create an administrator account on behalf of a staff member. The account will remain pending until approved from Manage Users.
+            {t('adminManagement.modalDesc')}
           </p>
           <Form
             form={registrationForm}
@@ -213,33 +221,33 @@ const AdminManagement = () => {
             requiredMark={false}
           >
             <Form.Item
-              label="Full name"
+              label={t('adminManagement.fullName')}
               name="name"
-              rules={[{ required: true, whitespace: true, message: "Enter the admin's full name" }]}
+              rules={[{ required: true, whitespace: true, message: t('adminManagement.fullNameReq') }]}
             >
               <Input autoComplete="name" />
             </Form.Item>
             <Form.Item
-              label="Email address"
+              label={t('adminManagement.email')}
               name="email"
               rules={[
-                { required: true, whitespace: true, message: 'Enter an email address' },
-                { type: 'email', message: 'Enter a valid email address' },
+                { required: true, whitespace: true, message: t('adminManagement.emailReq') },
+                { type: 'email', message: t('adminManagement.emailInvalid') },
               ]}
             >
               <Input type="email" autoComplete="email" />
             </Form.Item>
             <Form.Item
-              label="Admin ID"
+              label={t('adminManagement.adminId')}
               name="userID"
-              rules={[{ required: true, whitespace: true, message: 'Enter an admin ID' }]}
+              rules={[{ required: true, whitespace: true, message: t('adminManagement.adminIdReq') }]}
             >
               <Input autoComplete="off" />
             </Form.Item>
             <Form.Item
-              label="Temporary password"
+              label={t('adminManagement.tempPassword')}
               name="password"
-              rules={[{ required: true, message: 'Enter a temporary password' }]}
+              rules={[{ required: true, message: t('adminManagement.tempPasswordReq') }]}
             >
               <Input.Password autoComplete="new-password" />
             </Form.Item>
@@ -260,7 +268,7 @@ const AdminManagement = () => {
             {isMobile ? (
               <div className="space-y-3 p-3">
                 {admins.length === 0 ? (
-                  <div className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">No admin profiles found.</div>
+                  <div className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{t('adminManagement.empty')}</div>
                 ) : (
                   pagination.items.map((record) => {
                     const isSuper = record.adminLevel === 'SUPER';
@@ -281,7 +289,7 @@ const AdminManagement = () => {
 
                         <div className="flex flex-wrap gap-1.5">
                           <Tag color={record.user.isActive ? 'green' : 'red'} className="text-[10px]">
-                            {record.user.isActive ? 'Active' : 'Inactive'}
+                            {record.user.isActive ? t('adminManagement.active') : t('adminManagement.inactive')}
                           </Tag>
                           <Tag color={record.user.approvalStatus === 'APPROVED' ? 'green' : record.user.approvalStatus === 'PENDING' ? 'orange' : 'red'} className="text-[10px]">
                             {record.user.approvalStatus}
@@ -289,16 +297,16 @@ const AdminManagement = () => {
                         </div>
 
                         <div className="text-xs text-muted-foreground space-y-1">
-                          <p>Depts: {record.assignedDepartments.length > 0 ? record.assignedDepartments.join(', ') : 'All'}</p>
-                          <p>Activity: {record.complaintsAssigned} assigned, {record.complaintsClosed} closed</p>
+                          <p>{t('adminManagement.deptsLabel', { value: record.assignedDepartments.length > 0 ? record.assignedDepartments.join(', ') : t('adminManagement.allDepts') })}</p>
+                          <p>{t('adminManagement.activityLabel', { assigned: record.complaintsAssigned, closed: record.complaintsClosed })}</p>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2">
-                          {permissionFields.map(({ field, label }) => {
+                          {permissionFields.map(({ field }) => {
                             const savingKey = `${record.id}-${field}`;
                             return (
                               <div key={field} className="flex items-center justify-between rounded-lg border px-2 py-1.5">
-                                <span className="text-xs font-medium">{label}</span>
+                                <span className="text-xs font-medium">{permissionLabels[field]}</span>
                                 <Switch
                                   checked={record[field]}
                                   loading={saving[savingKey]}
@@ -311,7 +319,7 @@ const AdminManagement = () => {
                           })}
                         </div>
 
-                        {isSuper && <p className="text-[11px] text-muted-foreground">Super admins have all permissions.</p>}
+                        {isSuper && <p className="text-[11px] text-muted-foreground">{t('adminManagement.superHasAll')}</p>}
                       </div>
                     );
                   })
@@ -332,7 +340,7 @@ const AdminManagement = () => {
                   hideOnSinglePage: true,
                   showSizeChanger: false,
                 }}
-                locale={{ emptyText: 'No admin profiles found' }}
+                locale={{ emptyText: t('adminManagement.empty') }}
               />
             )}
           </motion.div>

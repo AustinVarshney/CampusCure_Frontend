@@ -27,6 +27,7 @@ Object.defineProperty(window, "matchMedia", {
 const mocks = vi.hoisted(() => ({ getAuditLog: vi.fn() }));
 vi.mock("@/api/admin", () => ({ getAuditLog: mocks.getAuditLog }));
 
+import "@/i18n";
 import AuditLogPage from "./AuditLogPage";
 
 afterEach(() => {

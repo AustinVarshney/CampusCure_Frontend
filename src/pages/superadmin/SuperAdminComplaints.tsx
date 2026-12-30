@@ -25,11 +25,14 @@ import {
 import { Input, Modal, message } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import PaginationControls from '@/components/app/PaginationControls';
 import { useClientPagination } from '@/hooks/useClientPagination';
-
+import { useLabels } from '@/i18n';
 
 const SuperAdminComplaints = () => {
+  const { t } = useTranslation();
+  const labels = useLabels();
   const [selected, setSelected] = useState<Complaint | null>(null);
   const [reassignModal, setReassignModal] = useState<Complaint | null>(null);
   const [search, setSearch] = useState('');
@@ -65,7 +68,7 @@ const SuperAdminComplaints = () => {
       
       setComplaints(escalatedOnly);
     } catch (e: unknown) {
-      const errorMsg = e instanceof Error ? e.message : 'Failed to fetch escalated complaints';
+      const errorMsg = e instanceof Error ? e.message : t('superAdminComplaints.fetchError');
       console.error('Error fetching escalated complaints:', errorMsg);
       message.error(errorMsg);
       setComplaints([]);
@@ -80,7 +83,7 @@ const SuperAdminComplaints = () => {
       setFaculty(data || []);
     } catch (e: unknown) {
       console.error("Error fetching faculty:", e);
-      const errorMsg = e instanceof Error ? e.message : 'Failed to fetch faculty';
+      const errorMsg = e instanceof Error ? e.message : t('superAdminComplaints.fetchFacultyError');
       message.error(errorMsg);
       setFaculty([]);
     }
@@ -88,7 +91,7 @@ const SuperAdminComplaints = () => {
 
   const handleReassign = async () => {
     if (!assignedFaculty) {
-      message.error('Please select a faculty member');
+      message.error(t('superAdminComplaints.selectFacultyError'));
       return;
     }
     if (!reassignModal) return;
@@ -96,14 +99,14 @@ const SuperAdminComplaints = () => {
     try {
       setReassigning(true);
       await reassignEscalatedComplaint(reassignModal.id, assignedFaculty, superAdminNote || undefined);
-      message.success('Complaint reassigned successfully!');
+      message.success(t('superAdminComplaints.reassignSuccess'));
       setReassignModal(null);
       setAssignedFaculty(null);
       setSuperAdminNote('');
       setSelected(null);
       await fetchComplaints();
     } catch (e: unknown) {
-      const errorMsg = e instanceof Error ? e.message : 'Failed to reassign complaint';
+      const errorMsg = e instanceof Error ? e.message : t('superAdminComplaints.reassignError');
       message.error(errorMsg);
     } finally {
       setReassigning(false);
@@ -132,8 +135,8 @@ const SuperAdminComplaints = () => {
         <PageHeader
           variant="hero"
           icon={<ExclamationCircleOutlined />}
-          title="Escalated Complaints"
-          description={`${complaints.length} issue(s) needing Super Admin attention`}
+          title={t('superAdminComplaints.title')}
+          description={t('superAdminComplaints.subtitle', { count: complaints.length })}
         />
 
         {/* Info banner for SuperAdmin */}
@@ -144,9 +147,9 @@ const SuperAdminComplaints = () => {
         >
           <AlertOutlined className="text-violet-600 dark:text-violet-400 text-lg mt-0.5 shrink-0" />
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-violet-900 dark:text-violet-200 text-sm mb-1">SuperAdmin Review Required</h3>
+            <h3 className="font-semibold text-violet-900 dark:text-violet-200 text-sm mb-1">{t('superAdminComplaints.bannerTitle')}</h3>
             <p className="text-xs text-purple-700 dark:text-purple-300 leading-relaxed">
-              Review escalated complaints, read their assignment and rejection history, then reassign them to an appropriate faculty member with guidance for resolution.
+              {t('superAdminComplaints.bannerDesc')}
             </p>
           </div>
         </motion.div>
@@ -157,7 +160,7 @@ const SuperAdminComplaints = () => {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by title or reason..."
+            placeholder={t('superAdminComplaints.searchPlaceholder')}
             className="w-full rounded-xl border-2 bg-card pl-9 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-purple-500"
           />
         </div>
@@ -183,8 +186,8 @@ const SuperAdminComplaints = () => {
             <div className="h-16 w-16 rounded-2xl bg-muted flex items-center justify-center mb-3">
               <FileTextOutlined className="text-4xl text-muted-foreground" />
             </div>
-            <p className="text-sm font-semibold text-foreground mb-1">No escalated complaints</p>
-            <p className="text-xs text-muted-foreground">All escalated complaints have been resolved</p>
+            <p className="text-sm font-semibold text-foreground mb-1">{t('superAdminComplaints.emptyTitle')}</p>
+            <p className="text-xs text-muted-foreground">{t('superAdminComplaints.emptyDesc')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3">
@@ -206,25 +209,25 @@ const SuperAdminComplaints = () => {
                       <p className="font-semibold text-sm text-foreground min-w-0 flex-1 truncate">{c.title}</p>
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                      Room {c.classroomNumber} · Block {c.block}
-                      {c.category && ` · ${c.category.replace('_', ' ')}`}
+                      {t('common.roomBlock', { room: c.classroomNumber, block: c.block })}
+                      {c.category && ` · ${labels.category(c.category)}`}
                     </p>
                     {c.assignedTo ? (
-                      <p className="text-xs text-muted-foreground mt-0.5">Assigned to: {c.assignedTo.name}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{t('superAdminComplaints.assignedTo', { name: c.assignedTo.name })}</p>
                     ) : c.status === 'ESCALATED_TO_SUPERADMIN' ? (
                       <p className="text-xs font-medium text-amber-700 dark:text-amber-300 mt-0.5">
-                        Unassigned · awaiting reassignment
+                        {t('superAdminComplaints.unassignedWaiting')}
                       </p>
                     ) : null}
                     {c.escalationCount ? (
                       <p className="text-xs text-red-600 dark:text-red-400 font-medium mt-1">
                         <ExclamationCircleOutlined className="mr-1" aria-hidden="true" />
-                        Rejected {c.escalationCount} time(s)
+                        {t('superAdminComplaints.rejectedTimes', { count: c.escalationCount })}
                       </p>
                     ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto sm:justify-end">
-                    <span className={badgeClass(st.tone)}>{st.label}</span>
+                    <span className={badgeClass(st.tone)}>{labels.status(c.status, st.label)}</span>
                     <span className="text-xs text-muted-foreground">{new Date(c.createdAt).toLocaleDateString()}</span>
                   </div>
                 </motion.div>
@@ -273,24 +276,24 @@ const SuperAdminComplaints = () => {
                     {(() => {
                       const st = (COMPLAINT_STATUS[selected.status] ?? COMPLAINT_STATUS.RESOLVED);
                       return (
-                        <span className={badgeClass(st.tone)}>{st.label}</span>
+                        <span className={badgeClass(st.tone)}>{labels.status(selected.status, st.label)}</span>
                       );
                     })()}
-                    <span className="rounded-full px-3 py-1 text-xs font-semibold bg-muted text-muted-foreground">Room {selected.classroomNumber}</span>
-                    <span className="rounded-full px-3 py-1 text-xs font-semibold bg-muted text-muted-foreground">Block {selected.block}</span>
+                    <span className="rounded-full px-3 py-1 text-xs font-semibold bg-muted text-muted-foreground">{t('common.room')} {selected.classroomNumber}</span>
+                    <span className="rounded-full px-3 py-1 text-xs font-semibold bg-muted text-muted-foreground">{t('common.blockName', { block: selected.block })}</span>
                     {selected.category && (
-                      <span className="rounded-full px-3 py-1 text-xs font-semibold bg-cyan-100 text-primary dark:bg-cyan-900/20 dark:text-primary">{selected.category.replace('_', ' ')}</span>
+                      <span className="rounded-full px-3 py-1 text-xs font-semibold bg-cyan-100 text-primary dark:bg-cyan-900/20 dark:text-primary">{labels.category(selected.category)}</span>
                     )}
                     {selected.escalationCount ? (
                       <span className="rounded-full px-3 py-1 text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900/20 dark:text-red-700">
-                        Escalation #{selected.escalationCount}
+                        {t('superAdminComplaints.escalationBadge', { count: selected.escalationCount })}
                       </span>
                     ) : null}
                   </div>
 
                   {/* Description */}
                   <div>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Description</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">{t('superAdminComplaints.description')}</p>
                     <p className="text-sm text-foreground leading-relaxed">{selected.description}</p>
                   </div>
 
@@ -304,8 +307,8 @@ const SuperAdminComplaints = () => {
 
                   {/* Raised by */}
                   <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Raised By</p>
-                    <p className="text-sm font-medium text-foreground">{selected.raisedBy?.name || 'Unknown'}</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('superAdminComplaints.raisedBy')}</p>
+                    <p className="text-sm font-medium text-foreground">{selected.raisedBy?.name || t('superAdminComplaints.unknown')}</p>
                     <p className="text-xs text-muted-foreground">{selected.raisedBy?.email || 'N/A'}</p>
                     {selected.raisedBy?.studentProfile && (
                       <p className="text-xs text-muted-foreground">{selected.raisedBy.studentProfile.department} · {selected.raisedBy.studentProfile.branch}</p>
@@ -315,7 +318,7 @@ const SuperAdminComplaints = () => {
                   {/* Current Faculty Assignment */}
                   {selected.assignedTo ? (
                     <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Current Assignment</p>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('superAdminComplaints.currentAssignment')}</p>
                       <p className="text-sm font-medium text-foreground">{selected.assignedTo.name}</p>
                       <p className="text-xs text-muted-foreground">{selected.assignedTo.email}</p>
                       {selected.assignedTo.facultyProfile && (
@@ -325,7 +328,7 @@ const SuperAdminComplaints = () => {
                   ) : selected.status === 'ESCALATED_TO_SUPERADMIN' ? (
                     <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 p-4">
                       <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
-                        Unassigned · awaiting your reassignment
+                        {t('superAdminComplaints.unassignedYourAction')}
                       </p>
                     </div>
                   ) : null}
@@ -340,10 +343,10 @@ const SuperAdminComplaints = () => {
                   {selected.resolutionHistory?.length ? (
                     <ResolutionHistory attempts={selected.resolutionHistory} />
                   ) : selected.resolutionNote ? (
-                    <ResolutionNoteBlock note={selected.resolutionNote} title="Previous Resolution Attempt" variant="warning" />
+                    <ResolutionNoteBlock note={selected.resolutionNote} title={t('superAdminComplaints.previousAttempt')} variant="warning" />
                   ) : null}
 
-                  <p className="text-xs text-muted-foreground">Created: {new Date(selected.createdAt).toLocaleDateString()}</p>
+                  <p className="text-xs text-muted-foreground">{t('superAdminComplaints.created', { date: new Date(selected.createdAt).toLocaleDateString() })}</p>
 
                   {/* Actions */}
                   <div className="flex gap-2 pt-2 flex-wrap">
@@ -356,7 +359,7 @@ const SuperAdminComplaints = () => {
                         }}
                         className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-linear-to-r from-purple-600 via-indigo-600 to-blue-600 text-white text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer shadow-md shadow-purple-600/20"
                       >
-                        <UserSwitchOutlined /> Reassign to Faculty
+                        <UserSwitchOutlined /> {t('superAdminComplaints.reassignButton')}
                       </button>
                     ) : null}
                   </div>
@@ -374,26 +377,26 @@ const SuperAdminComplaints = () => {
             setAssignedFaculty(null);
             setSuperAdminNote('');
           }}
-          title="Reassign Escalated Complaint"
+          title={t('superAdminComplaints.modalTitle')}
           onOk={handleReassign}
-          okText="Reassign"
-          cancelText="Cancel"
+          okText={t('superAdminComplaints.modalOk')}
+          cancelText={t('common.cancel')}
           confirmLoading={reassigning}
           okButtonProps={{ className: 'rounded-lg' }}
           cancelButtonProps={{ className: 'rounded-lg' }}
           width={550}
         >
           <div className="space-y-4">
-            <p className="mb-3">Reassign escalated complaint: <strong>{reassignModal?.title}</strong></p>
+            <p className="mb-3">{t('superAdminComplaints.modalIntro')} <strong>{reassignModal?.title}</strong></p>
             
             <div>
-              <label className="block text-sm font-medium mb-2">Select Faculty Member <span className="text-red-500">*</span></label>
+              <label className="block text-sm font-medium mb-2">{t('superAdminComplaints.selectFacultyLabel')} <span className="text-red-500">*</span></label>
               <Select
                 value={assignedFaculty ?? undefined}
                 onValueChange={setAssignedFaculty}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select Faculty" />
+                  <SelectValue placeholder={t('superAdminComplaints.selectFacultyPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
                   {reassignmentFacultyOptions.map((option) => (
@@ -405,18 +408,18 @@ const SuperAdminComplaints = () => {
               </Select>
               {reassignModal?.assignedTo?.id && reassignmentFacultyOptions.length === 0 ? (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  No other approved faculty available for reassignment.
+                  {t('superAdminComplaints.noOtherFaculty')}
                 </p>
               ) : null}
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">SuperAdmin Notes (Optional)</label>
+              <label className="block text-sm font-medium mb-2">{t('superAdminComplaints.notesLabel')}</label>
               <Input.TextArea
                 rows={4}
                 value={superAdminNote}
                 onChange={(e) => setSuperAdminNote(e.target.value)}
-                placeholder="Provide guidance/context for this reassignment. This will help the faculty member understand why the previous resolution was rejected."
+                placeholder={t('superAdminComplaints.notesPlaceholder')}
               />
             </div>
 

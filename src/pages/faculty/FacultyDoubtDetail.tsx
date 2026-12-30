@@ -40,6 +40,7 @@ import {
 import { Alert, Avatar, Button, Card, Empty, Input, message, Modal, Tag, Tooltip } from 'antd';
 import { motion } from 'framer-motion';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PostBody } from '@/components/content/PostBody';
 import { TagChipList } from '@/components/tags/TagChip';
@@ -55,6 +56,7 @@ const { TextArea } = Input;
 const approvalColors: Record<string, string> = { PENDING: 'gold', APPROVED: 'green', REJECTED: 'red' };
 
 const FacultyDoubtDetail = () => {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -88,12 +90,12 @@ const FacultyDoubtDetail = () => {
       const data = await getDoubtById(id);
       setDoubt(data);
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to fetch doubt details');
+      message.error(error instanceof Error ? error.message : t('doubtDetail.fetchError'));
       navigate('/faculty/doubts');
     } finally {
       setLoading(false);
     }
-  }, [id, navigate]);
+  }, [id, navigate, t]);
 
   useEffect(() => {
     void fetchDoubt();
@@ -119,11 +121,11 @@ const FacultyDoubtDetail = () => {
       const result = await generateAnswerDraft(id);
       if (result.created) {
         await fetchDraft();
-        message.success('Draft generated');
+        message.success(t('doubtDetail.aiDraftGenerated'));
       } else {
         // Usually "no grounding material found" — the feature working as
         // designed rather than a failure.
-        message.info(result.reason ?? 'No draft could be generated for this doubt');
+        message.info(result.reason ?? t('doubtDetail.aiDraftUnavailable'));
       }
     } finally {
       setDraftBusy(false);
@@ -136,7 +138,7 @@ const FacultyDoubtDetail = () => {
    */
   const handleApproveDraft = async () => {
     if (!id || draftText.trim().length < 10) {
-      message.warning('Answer must be at least 10 characters long');
+      message.warning(t('doubtDetail.answerMinWarning'));
       return;
     }
     try {
@@ -144,14 +146,14 @@ const FacultyDoubtDetail = () => {
       const result = await approveAnswerDraft(id, draftText);
       message.success(
         result.editedOnApproval
-          ? 'Answer published with your edits'
-          : 'Answer published',
+          ? t('doubtDetail.aiDraftPublishedEdited')
+          : t('doubtDetail.aiDraftPublished'),
       );
       setDraft(null);
       setDraftText('');
       fetchDoubt();
     } catch {
-      message.error('Failed to publish the answer');
+      message.error(t('doubtDetail.aiDraftPublishError'));
     } finally {
       setDraftBusy(false);
     }
@@ -162,11 +164,11 @@ const FacultyDoubtDetail = () => {
     try {
       setDraftBusy(true);
       await rejectAnswerDraft(id);
-      message.success('Draft rejected');
+      message.success(t('doubtDetail.aiDraftRejected'));
       setDraft(null);
       setDraftText('');
     } catch {
-      message.error('Failed to reject the draft');
+      message.error(t('doubtDetail.aiDraftRejectError'));
     } finally {
       setDraftBusy(false);
     }
@@ -174,11 +176,11 @@ const FacultyDoubtDetail = () => {
 
   const handlePostAnswer = async () => {
     if (plainTextLength(answerText) === 0) {
-      message.warning('Please enter an answer');
+      message.warning(t('doubtDetail.enterAnswerWarning'));
       return;
     }
     if (plainTextLength(answerText) < 10) {
-      message.warning('Answer must be at least 10 characters long');
+      message.warning(t('doubtDetail.answerMinWarning'));
       return;
     }
     if (!id) return;
@@ -186,13 +188,13 @@ const FacultyDoubtDetail = () => {
     try {
       setSubmitting(true);
       await postAnswer(id, answerText.trim(), answerFiles, RICH_TEXT_FORMAT);
-      message.success('Answer posted successfully!');
+      message.success(t('doubtDetail.answerPosted'));
       setAnswerText('');
       setAnswerFiles([]);
       setAnswerUploaderKey((key) => key + 1);
       fetchDoubt(); // Refresh to show new answer
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to post answer');
+      message.error(error instanceof Error ? error.message : t('doubtDetail.answerPostError'));
     } finally {
       setSubmitting(false);
     }
@@ -200,34 +202,34 @@ const FacultyDoubtDetail = () => {
 
   const handleEditAnswer = async (answerId: string) => {
     if (plainTextLength(editedAnswerText) < 10) {
-      message.warning('Answer must be at least 10 characters long');
+      message.warning(t('doubtDetail.answerMinWarning'));
       return;
     }
 
     try {
       await editAnswer(answerId, editedAnswerText);
-      message.success('Answer updated successfully');
+      message.success(t('doubtDetail.answerUpdated'));
       setEditingAnswerId(null);
       setEditedAnswerText('');
       fetchDoubt();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to update answer');
+      message.error(error instanceof Error ? error.message : t('doubtDetail.answerUpdateError'));
     }
   };
 
   const handleDeleteAnswer = async (answerId: string) => {
     Modal.confirm({
-      title: 'Delete Answer',
-      content: 'Are you sure you want to delete this answer? This action cannot be undone.',
-      okText: 'Delete',
+      title: t('doubtDetail.deleteAnswerTitle'),
+      content: t('doubtDetail.deleteAnswerContentPerm'),
+      okText: t('doubtDetail.deleteConfirm'),
       okType: 'danger',
       onOk: async () => {
         try {
           await deleteAnswer(answerId);
-          message.success('Answer deleted successfully');
+          message.success(t('doubtDetail.answerDeleted'));
           fetchDoubt();
         } catch (error) {
-          message.error(error instanceof Error ? error.message : 'Failed to delete answer');
+          message.error(error instanceof Error ? error.message : t('doubtDetail.answerDeleteError'));
         }
       },
     });
@@ -257,14 +259,14 @@ const FacultyDoubtDetail = () => {
       });
       message.success(
         answerModerationForm.approvalStatus === 'APPROVED'
-          ? 'Answer approved successfully'
-          : 'Answer rejected successfully',
+          ? t('doubtDetail.answerApproved')
+          : t('doubtDetail.answerRejected'),
       );
       setAnswerModerationModalOpen(false);
       setSelectedAnswerId(null);
       fetchDoubt();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to moderate answer');
+      message.error(error instanceof Error ? error.message : t('doubtDetail.moderateError'));
     } finally {
       setAnswerModerationSubmitting(false);
     }
@@ -277,7 +279,7 @@ const FacultyDoubtDetail = () => {
       await upvoteDoubt(id);
       await fetchDoubt();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to toggle doubt upvote');
+      message.error(error instanceof Error ? error.message : t('doubtDetail.upvoteToggleError'));
     } finally {
       setDoubtUpvoteLoading(false);
     }
@@ -289,9 +291,9 @@ const FacultyDoubtDetail = () => {
     const diffMs = now.getTime() - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
 
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffMins < 1440) return `${Math.floor(diffMins / 60)}h ago`;
-    if (diffMins < 10080) return `${Math.floor(diffMins / 1440)}d ago`;
+    if (diffMins < 60) return t('doubtDetail.minsAgo', { count: diffMins });
+    if (diffMins < 1440) return t('doubtDetail.hoursAgo', { count: Math.floor(diffMins / 60) });
+    if (diffMins < 10080) return t('doubtDetail.daysAgo', { count: Math.floor(diffMins / 1440) });
     return date.toLocaleDateString();
   };
 
@@ -328,7 +330,7 @@ const FacultyDoubtDetail = () => {
   if (!doubt) {
     return (
       <PageTransition>
-        <Empty description="Doubt not found" />
+        <Empty description={t('doubtDetail.notFound')} />
       </PageTransition>
     );
   }
@@ -344,14 +346,14 @@ const FacultyDoubtDetail = () => {
     <PageTransition>
       <div className="space-y-6">
         <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/faculty/doubts')}>
-          Back to Doubts
+          {t('doubtDetail.backToDoubts')}
         </Button>
 
         <Card className="rounded-2xl">
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:items-start mb-4">
             <h1 className="text-2xl font-bold text-foreground wrap-break-word">{doubt.title}</h1>
             <div className="flex flex-wrap gap-2">
-              <Badge tone={(DOUBT_STATUS[doubt.status] ?? DOUBT_STATUS.OPEN).tone}>{(DOUBT_STATUS[doubt.status] ?? DOUBT_STATUS.OPEN).label}</Badge>
+              <Badge tone={(DOUBT_STATUS[doubt.status] ?? DOUBT_STATUS.OPEN).tone}>{t(`doubtStatus.${doubt.status}`, { defaultValue: (DOUBT_STATUS[doubt.status] ?? DOUBT_STATUS.OPEN).label })}</Badge>
             </div>
           </div>
 
@@ -359,7 +361,7 @@ const FacultyDoubtDetail = () => {
 
           <div className="flex gap-2 mb-4 flex-wrap">
             <Badge tone="escalate">{doubt.subject}</Badge>
-            <Tag>Sem {doubt.semester}</Tag>
+            <Tag>{t('doubtDetail.sem', { semester: doubt.semester })}</Tag>
             <TagChipList
               labels={doubt.labels}
               labelsNormalized={doubt.labelsNormalized}
@@ -367,9 +369,9 @@ const FacultyDoubtDetail = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground pt-4 border-t">
-            <span className="flex items-center gap-1"><EyeOutlined /> {doubt.views} views</span>
-            <span className="flex items-center gap-1"><MessageOutlined /> {doubt.answerCount} answers</span>
-            <Tooltip title="Upvote this doubt">
+            <span className="flex items-center gap-1"><EyeOutlined /> {t('doubtDetail.views', { count: doubt.views })}</span>
+            <span className="flex items-center gap-1"><MessageOutlined /> {t('doubtDetail.answersCount', { count: doubt.answerCount })}</span>
+            <Tooltip title={t('doubtDetail.upvoteDoubt')}>
               <Button
                 icon={<LikeOutlined />}
                 type={doubt.isUpvotedByUser ? 'primary' : 'default'}
@@ -381,10 +383,10 @@ const FacultyDoubtDetail = () => {
                 {doubt.upVoteCount}
               </Button>
             </Tooltip>
-            <span>Posted by {doubt.postedBy.name || doubt.postedBy.userID}</span>
+            <span>{t('doubtDetail.postedBy', { name: doubt.postedBy.name || doubt.postedBy.userID })}</span>
             <span>{formatDate(doubt.createdAt)}</span>
             {doubt.editHistory && doubt.editHistory.length > 0 && (
-              <Tooltip title={`Edited ${doubt.editHistory.length} time(s)`}>
+              <Tooltip title={t('doubtDetail.editedTimes', { count: doubt.editHistory.length })}>
                 <HistoryOutlined className="text-orange-500" />
               </Tooltip>
             )}
@@ -392,10 +394,14 @@ const FacultyDoubtDetail = () => {
         </Card>
 
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold">{sortedAnswers.length} Answer{sortedAnswers.length !== 1 ? 's' : ''}</h2>
+          <h2 className="text-xl font-semibold">
+            {sortedAnswers.length === 1
+              ? t('doubtDetail.answerHeadingOne', { count: sortedAnswers.length })
+              : t('doubtDetail.answerHeadingMany', { count: sortedAnswers.length })}
+          </h2>
 
           {sortedAnswers.length === 0 ? (
-            <Empty description="No answers yet. Be the first to answer!" />
+            <Empty description={t('doubtDetail.noAnswersYet')} />
           ) : (
             sortedAnswers.map((answer, i) => {
               const isMyAnswer = user && answer.answeredBy.id === user.id;
@@ -416,7 +422,7 @@ const FacultyDoubtDetail = () => {
                             <RichTextEditor
                               value={editedAnswerText}
                               onChange={setEditedAnswerText}
-                              placeholder="Edit your answer"
+                              placeholder={t('doubtDetail.editAnswerPlaceholder')}
                               imageEntity="ANSWER"
                             />
                           </Suspense>
@@ -425,16 +431,16 @@ const FacultyDoubtDetail = () => {
                             value={editedAnswerText}
                             onChange={(e) => setEditedAnswerText(e.target.value)}
                             rows={6}
-                            placeholder="Edit your answer"
+                            placeholder={t('doubtDetail.editAnswerPlaceholder')}
                           />
                         )}
                         <div className="flex gap-2">
-                          <Button type="primary" onClick={() => handleEditAnswer(answer.id)}>Save Changes</Button>
+                          <Button type="primary" onClick={() => handleEditAnswer(answer.id)}>{t('doubtDetail.saveChanges')}</Button>
                           <Button onClick={() => {
                             setEditingAnswerId(null);
                             setEditedAnswerText('');
                           }}>
-                            Cancel
+                            {t('common.cancel')}
                           </Button>
                         </div>
                       </div>
@@ -450,7 +456,7 @@ const FacultyDoubtDetail = () => {
                           <div className="flex flex-wrap items-center justify-start gap-2 sm:flex-col sm:items-end sm:justify-start shrink-0">
                             {/* <span className="text-lg font-semibold">{answer.upvotes}</span> */}
                             {answer.isAccepted && (
-                              <Tag color="green" icon={<CheckCircleOutlined />}>Accepted</Tag>
+                              <Tag color="green" icon={<CheckCircleOutlined />}>{t('doubtDetail.accepted')}</Tag>
                             )}
                             {/* Verify control removed from UI per request; verification logic unchanged on backend */}
                           </div>
@@ -461,25 +467,25 @@ const FacultyDoubtDetail = () => {
                             <span className="font-medium wrap-break-word">
                               {answer.answeredBy.name || answer.answeredBy.userID}
                               &nbsp;&nbsp;&nbsp;
-                              {answer.answeredBy.role === 'FACULTY' && <Tag color="gold" className="ml-2">Faculty</Tag>}
+                              {answer.answeredBy.role === 'FACULTY' && <Tag color="gold" className="ml-2">{t('doubtDetail.facultyTag')}</Tag>}
                             </span>
                             <span>{formatDate(answer.createdAt)}</span>
                             {answer.editHistory && answer.editHistory.length > 0 && (
-                              <Tooltip title={`Edited ${answer.editHistory.length} time(s)`}>
-                                <span className="text-muted-foreground">edited</span>
+                              <Tooltip title={t('doubtDetail.editedTimes', { count: answer.editHistory.length })}>
+                                <span className="text-muted-foreground">{t('doubtDetail.edited')}</span>
                               </Tooltip>
                             )}
                             {answer.isVerified && (
-                              <Tag color="blue" icon={<SafetyOutlined />}>Verified</Tag>
+                              <Tag color="blue" icon={<SafetyOutlined />}>{t('doubtDetail.verified')}</Tag>
                             )}
                             {answer.approvalStatus !== 'APPROVED' && (
                               <Tag color={approvalColors[answer.approvalStatus] || 'gold'}>
-                                {answer.approvalStatus === 'PENDING' ? 'Pending Review' : 'Rejected'}
+                                {answer.approvalStatus === 'PENDING' ? t('doubtDetail.pendingReview') : t('doubtDetail.rejected')}
                               </Tag>
                             )}
                             {answer.moderatedBy && (
                               <span>
-                                Moderated by {answer.moderatedBy.name || answer.moderatedBy.userID}
+                                {t('doubtDetail.moderatedBy', { name: answer.moderatedBy.name || answer.moderatedBy.userID })}
                                 {answer.moderatedAt ? ` · ${formatDate(answer.moderatedAt)}` : ''}
                               </span>
                             )}
@@ -488,10 +494,10 @@ const FacultyDoubtDetail = () => {
                               {answer.answeredBy.role !== 'FACULTY' && answer.approvalStatus === 'PENDING' && (
                                 <>
                                   <Button size="small" type="primary" onClick={() => openAnswerModerationModal(answer.id, 'APPROVED', answer.moderationNote)}>
-                                    Approve
+                                    {t('doubtDetail.approve')}
                                   </Button>
                                   <Button size="small" danger onClick={() => openAnswerModerationModal(answer.id, 'REJECTED', answer.moderationNote)}>
-                                    Reject
+                                    {t('doubtDetail.reject')}
                                   </Button>
                                 </>
                               )}
@@ -508,7 +514,7 @@ const FacultyDoubtDetail = () => {
                                     )
                                   }
                                 >
-                                  Update Moderation
+                                  {t('doubtDetail.updateModeration')}
                                 </Button>
                               )}
                               {isMyAnswer && (
@@ -522,7 +528,7 @@ const FacultyDoubtDetail = () => {
                                       setEditedAnswerText(answer.content);
                                     }}
                                   >
-                                    Edit
+                                    {t('doubtDetail.edit')}
                                   </Button>
                                   <Button
                                     icon={<DeleteOutlined />}
@@ -531,7 +537,7 @@ const FacultyDoubtDetail = () => {
                                     disabled={!isApproved}
                                     onClick={() => handleDeleteAnswer(answer.id)}
                                   >
-                                    Delete
+                                    {t('doubtDetail.delete')}
                                   </Button>
                                 </>
                               )}
@@ -545,7 +551,7 @@ const FacultyDoubtDetail = () => {
                                 : 'bg-accent text-blue-800'
                             }`}
                           >
-                            <span className="font-medium">Moderation Note:</span> {answer.moderationNote}
+                            <span className="font-medium">{t('doubtDetail.moderationNote')}</span> {answer.moderationNote}
                           </div>
                         )}
                       </div>
@@ -564,34 +570,23 @@ const FacultyDoubtDetail = () => {
             <div className="flex items-start justify-between gap-3 mb-3">
               <div>
                 <h3 className="text-lg font-semibold flex items-center gap-2">
-                  <RobotOutlined /> AI-drafted answer
+                  <RobotOutlined /> {t('doubtDetail.aiDraftTitle')}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {draft.sources.length > 0 ? (
-                    <>
-                      Written from {draft.sources.length} previously approved{' '}
-                      {draft.sources.length === 1 ? 'answer' : 'answers'} on this
-                      campus. Nothing is published until you approve it, and it will
-                      be published under your name.
-                    </>
-                  ) : (
-                    <>
-                      Generated directly by AI (no matching approved campus answers
-                      were found). Review carefully before approving — nothing is
-                      published until you approve it under your name.
-                    </>
-                  )}
+                  {draft.sources.length > 0
+                    ? t('doubtDetail.aiDraftGrounded', { count: draft.sources.length })
+                    : t('doubtDetail.aiDraftUngrounded')}
                 </p>
               </div>
-              <Tag color="orange">Not visible to students</Tag>
+              <Tag color="orange">{t('doubtDetail.aiDraftHiddenTag')}</Tag>
             </div>
 
             <Alert
               type="warning"
               showIcon
               className="rounded-xl mb-3"
-              message="Please read this before approving"
-              description="AI drafts can be confidently wrong. Approving publishes it as your answer, so read it as carefully as you would read a student's."
+              message={t('doubtDetail.aiDraftAlertTitle')}
+              description={t('doubtDetail.aiDraftAlertDesc')}
             />
 
             <TextArea
@@ -611,8 +606,9 @@ const FacultyDoubtDetail = () => {
                   className="px-0"
                   onClick={() => setDraftSourcesOpen((open) => !open)}
                 >
-                  {draftSourcesOpen ? 'Hide' : 'Show'} the {draft.sources.length}{' '}
-                  source {draft.sources.length === 1 ? 'answer' : 'answers'}
+                  {draftSourcesOpen
+                    ? t('doubtDetail.aiDraftHideSources', { count: draft.sources.length })
+                    : t('doubtDetail.aiDraftShowSources', { count: draft.sources.length })}
                 </Button>
                 {draftSourcesOpen && (
                   <div className="mt-2 space-y-2">
@@ -622,7 +618,7 @@ const FacultyDoubtDetail = () => {
                         className="rounded-xl bg-white/70 border border-amber-200 p-3"
                       >
                         <p className="text-xs font-medium text-muted-foreground">
-                          In reply to: {source.doubtTitle}
+                          {t('doubtDetail.aiDraftSourceReply', { title: source.doubtTitle })}
                         </p>
                         <p className="text-sm text-foreground mt-1">
                           {source.excerpt}…
@@ -641,10 +637,10 @@ const FacultyDoubtDetail = () => {
                 loading={draftBusy}
                 disabled={!canPostAnswer || draftText.trim().length < 10}
               >
-                Publish as my answer
+                {t('doubtDetail.aiDraftPublish')}
               </Button>
               <Button onClick={handleRejectDraft} disabled={draftBusy}>
-                Reject draft
+                {t('doubtDetail.aiDraftReject')}
               </Button>
               <span className="text-xs text-muted-foreground self-center ml-1">
                 {draft.model}
@@ -655,7 +651,7 @@ const FacultyDoubtDetail = () => {
 
         <Card className="rounded-2xl">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-lg font-semibold">Your Answer</h3>
+            <h3 className="text-lg font-semibold">{t('doubtDetail.yourAnswer')}</h3>
             {/* Keep generation in the faculty detail view; an existing answer
                 should not prevent a faculty member from requesting a draft. */}
             {!draft && canPostAnswer && (
@@ -665,7 +661,7 @@ const FacultyDoubtDetail = () => {
                 onClick={handleGenerateDraft}
                 loading={draftBusy}
               >
-                Suggest a draft
+                {t('doubtDetail.aiDraftSuggest')}
               </Button>
             )}
           </div>
@@ -674,8 +670,8 @@ const FacultyDoubtDetail = () => {
               type="warning"
               icon={<ClockCircleOutlined />}
               showIcon
-              message="Account Pending Approval"
-              description="Posting answers is disabled until your account is approved."
+              message={t('common.pendingApprovalTitle')}
+              description={t('doubtDetail.pendingPostAnswers')}
               className="rounded-xl"
             />
           )}
@@ -683,7 +679,7 @@ const FacultyDoubtDetail = () => {
             <RichTextEditor
               value={answerText}
               onChange={setAnswerText}
-              placeholder="Write your answer here (minimum 10 characters)..."
+              placeholder={t('doubtDetail.answerPlaceholderFaculty')}
               disabled={!canPostAnswer || submitting}
               imageEntity="ANSWER"
             />
@@ -702,7 +698,7 @@ const FacultyDoubtDetail = () => {
               loading={submitting}
               disabled={plainTextLength(answerText) < 10 || !canPostAnswer}
             >
-              Post Answer
+              {t('doubtDetail.postAnswer')}
             </Button>
           </div>
         </Card>
@@ -713,15 +709,15 @@ const FacultyDoubtDetail = () => {
             setAnswerModerationModalOpen(false);
             setSelectedAnswerId(null);
           }}
-          title="Update Answer Moderation"
+          title={t('doubtDetail.moderationModalTitle')}
           onOk={handleModerateAnswer}
-          okText="Update"
+          okText={t('doubtDetail.moderationUpdateOk')}
           okButtonProps={{ danger: answerModerationForm.approvalStatus === 'REJECTED' }}
           confirmLoading={answerModerationSubmitting}
         >
           <div className="space-y-4">
             <div>
-              <label className="text-sm font-medium text-foreground mb-1 block">Decision</label>
+              <label className="text-sm font-medium text-foreground mb-1 block">{t('doubtDetail.decisionLabel')}</label>
               <RadixSelect
                 value={answerModerationForm.approvalStatus}
                 onValueChange={(value) =>
@@ -735,13 +731,13 @@ const FacultyDoubtDetail = () => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  <SelectItem value="APPROVED">Approve</SelectItem>
-                  <SelectItem value="REJECTED">Reject</SelectItem>
+                  <SelectItem value="APPROVED">{t('doubtDetail.approve')}</SelectItem>
+                  <SelectItem value="REJECTED">{t('doubtDetail.reject')}</SelectItem>
                 </SelectContent>
               </RadixSelect>
             </div>
             <div>
-              <label className="text-sm font-medium text-foreground mb-1 block">Moderation Note</label>
+              <label className="text-sm font-medium text-foreground mb-1 block">{t('doubtDetail.moderationNoteLabel')}</label>
               <TextArea
                 rows={3}
                 value={answerModerationForm.moderationNote}
@@ -751,7 +747,7 @@ const FacultyDoubtDetail = () => {
                     moderationNote: e.target.value,
                   }))
                 }
-                placeholder="Optional note for the answer author"
+                placeholder={t('doubtDetail.moderationNotePlaceholder')}
               />
             </div>
           </div>

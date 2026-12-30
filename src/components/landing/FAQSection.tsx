@@ -1,38 +1,20 @@
 import { PlusOutlined } from "@ant-design/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 const FAQS = [
-  {
-    question: "Who can use CampusCure?",
-    answer:
-      "Students, faculty members and administrators at an educational institution. Each role signs in to a different dashboard scoped to what that role is responsible for.",
-  },
-  {
-    question: "How do I track my complaint status?",
-    answer:
-      "Every complaint you raise appears on your dashboard with its current status. You are notified when it is assigned, when it moves, and when it closes — you never have to ask anyone for an update.",
-  },
-  {
-    question: "Is there a mobile app?",
-    answer:
-      "CampusCure is a responsive web application and works on phones, tablets and desktops today. A dedicated mobile app is planned but not yet released.",
-  },
-  {
-    question: "How does the doubt community work?",
-    answer:
-      "Students post academic questions. Other students answer, and faculty can verify an answer as correct. Verified answers stay searchable, so the same question does not have to be asked again next term.",
-  },
-  {
-    question: "What kinds of complaints can I submit?",
-    answer:
-      "Campus infrastructure issues — projectors, fans, lights, smart boards, seating and similar. Each is tagged to a block and classroom so it routes to the team that maintains it.",
-  },
+  { qKey: "landing.faq1Q", aKey: "landing.faq1A" },
+  { qKey: "landing.faq2Q", aKey: "landing.faq2A" },
+  { qKey: "landing.faq3Q", aKey: "landing.faq3A" },
+  { qKey: "landing.faq4Q", aKey: "landing.faq4A" },
+  { qKey: "landing.faq5Q", aKey: "landing.faq5A" },
 ];
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const FAQSection = () => {
+  const { t } = useTranslation();
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
@@ -45,9 +27,10 @@ const FAQSection = () => {
           transition={{ duration: 0.55, ease: EASE }}
           className="cc-section-head"
         >
-          <span className="cc-eyebrow">FAQ</span>
+          <span className="cc-eyebrow">{t("landing.faqEyebrow")}</span>
           <h2 className="cc-h2">
-            Frequently asked <span className="cc-gradient-text">questions</span>
+            {t("landing.faqTitleBefore")}{" "}
+            <span className="cc-gradient-text">{t("landing.faqTitleAccent")}</span>
           </h2>
         </motion.div>
 
@@ -56,7 +39,7 @@ const FAQSection = () => {
             const open = openIndex === index;
             return (
               <motion.div
-                key={faq.question}
+                key={faq.qKey}
                 initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-50px" }}
@@ -73,7 +56,7 @@ const FAQSection = () => {
                     className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-accent/50 sm:px-6"
                   >
                     <span className="font-display text-[15px] font-semibold tracking-tight sm:text-base">
-                      {faq.question}
+                      {t(faq.qKey)}
                     </span>
                     <span
                       className={
@@ -100,7 +83,7 @@ const FAQSection = () => {
                       className="overflow-hidden"
                     >
                       <p className="border-t border-border px-5 py-4 text-sm leading-relaxed text-muted-foreground sm:px-6">
-                        {faq.answer}
+                        {t(faq.aKey)}
                       </p>
                     </motion.div>
                   )}

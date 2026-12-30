@@ -8,11 +8,12 @@ import {
 } from "@ant-design/icons";
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 type Feature = {
   icon: ReactNode;
-  title: string;
-  desc: string;
+  titleKey: string;
+  descKey: string;
   /** Tonal variant of `.cc-icon-tile`; brand blue when omitted. */
   tile?: string;
   /** Bento span. The first two entries are wide, the rest are single cells. */
@@ -22,45 +23,47 @@ type Feature = {
 const FEATURES: Feature[] = [
   {
     icon: <MessageOutlined />,
-    title: "Complaint management",
-    desc: "Raise an issue, watch it route to the right desk, and follow every status change to resolution — no chasing anyone for an update.",
+    titleKey: "landing.feat1Title",
+    descKey: "landing.feat1Desc",
     wide: true,
   },
   {
     icon: <TeamOutlined />,
-    title: "Doubt community",
-    desc: "Students answer students, faculty verify what is correct, and the good answers stay searchable for the next cohort.",
+    titleKey: "landing.feat2Title",
+    descKey: "landing.feat2Desc",
     tile: "cc-icon-tile--violet",
     wide: true,
   },
   {
     icon: <BarChartOutlined />,
-    title: "Analytics",
-    desc: "Recurring issues, resolution times and engagement, charted for the people who decide budgets.",
+    titleKey: "landing.feat3Title",
+    descKey: "landing.feat3Desc",
     tile: "cc-icon-tile--amber",
   },
   {
     icon: <BellOutlined />,
-    title: "Status updates",
-    desc: "Notifications the moment a complaint moves or a doubt is answered.",
+    titleKey: "landing.feat4Title",
+    descKey: "landing.feat4Desc",
     tile: "cc-icon-tile--emerald",
   },
   {
     icon: <SafetyCertificateOutlined />,
-    title: "Role-based access",
-    desc: "Students, faculty, admins and super admins each see exactly their own scope.",
+    titleKey: "landing.feat5Title",
+    descKey: "landing.feat5Desc",
   },
   {
     icon: <CustomerServiceOutlined />,
-    title: "Help & support",
-    desc: "An in-app assistant for students, plus documentation for the people running it.",
+    titleKey: "landing.feat6Title",
+    descKey: "landing.feat6Desc",
     tile: "cc-icon-tile--rose",
   },
 ];
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-const FeaturesSection = () => (
+const FeaturesSection = () => {
+  const { t } = useTranslation();
+  return (
   <section id="features" className="cc-section">
     <div className="cc-container">
       <motion.div
@@ -70,15 +73,13 @@ const FeaturesSection = () => (
         transition={{ duration: 0.55, ease: EASE }}
         className="cc-section-head"
       >
-        <span className="cc-eyebrow">Features</span>
+        <span className="cc-eyebrow">{t("landing.featuresEyebrow")}</span>
         <h2 className="cc-h2">
-          Everything your campus needs,{" "}
-          <span className="cc-gradient-text">in one place</span>
+          {t("landing.featuresTitleBefore")}{" "}
+          <span className="cc-gradient-text">{t("landing.featuresTitleAccent")}</span>
         </h2>
         <p className="cc-lede">
-          Two things break down on every campus: issues nobody owns, and
-          questions nobody answers. CampusCure gives both a home, and a paper
-          trail.
+          {t("landing.featuresDesc")}
         </p>
       </motion.div>
 
@@ -87,7 +88,7 @@ const FeaturesSection = () => (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {FEATURES.map((f, i) => (
           <motion.article
-            key={f.title}
+            key={f.titleKey}
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
@@ -100,16 +101,17 @@ const FeaturesSection = () => (
             <span className={"cc-icon-tile " + (f.tile ?? "")}>{f.icon}</span>
 
             <h3 className="mt-5 font-display text-lg font-bold tracking-tight">
-              {f.title}
+              {t(f.titleKey)}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {f.desc}
+              {t(f.descKey)}
             </p>
           </motion.article>
         ))}
       </div>
     </div>
   </section>
-);
+  );
+};
 
 export default FeaturesSection;

@@ -35,7 +35,7 @@ import {
   Select as AntSelect,
   Tag,
 } from 'antd';
-import { COMPLAINT_CATEGORIES, CATEGORY_LABEL } from '@/lib/complaintCategories';
+import { COMPLAINT_CATEGORIES } from '@/lib/complaintCategories';
 import { motion } from 'framer-motion';
 import { Phone } from 'lucide-react';
 import { TwoFactorCard } from '@/components/security/TwoFactorCard';
@@ -44,6 +44,8 @@ import { PushNotificationsCard } from '@/components/security/PushNotificationsCa
 import { TelegramCard } from '@/components/security/TelegramCard';
 import { PrivacyControlsCard } from '@/components/security/PrivacyControlsCard';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useLabels } from '@/i18n';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -108,6 +110,8 @@ type AdminInfo = {
 } | null;
 
 const ProfilePage = () => {
+  const { t } = useTranslation();
+  const labels = useLabels();
   const { user, refreshUser, logout } = useAuth();
   const [editing, setEditing] = useState(false);
   const [loadingProfile, setLoadingProfile] = useState(false);
@@ -159,7 +163,7 @@ const ProfilePage = () => {
           usersManaged: profile.usersManaged,
         });
       } catch {
-        message.error('Failed to load admin profile details');
+        message.error(t('profile.loadAdminError'));
       } finally {
         setLoadingProfile(false);
       }
@@ -225,11 +229,11 @@ const ProfilePage = () => {
         });
       }
     } catch {
-      message.error('Failed to load profile details');
+      message.error(t('profile.loadError'));
     } finally {
       setLoadingProfile(false);
     }
-  }, [canEditProfile, isAdmin, isFaculty, isStaff, isStudent, user]);
+  }, [canEditProfile, isAdmin, isFaculty, isStaff, isStudent, t, user]);
 
   useEffect(() => {
     void loadProfile();
@@ -252,7 +256,7 @@ const ProfilePage = () => {
 
   const handleSave = async () => {
     if (!canEditProfile) {
-      message.info('Profile update is not available for this role yet');
+      message.info(t('profile.roleUnavailable'));
       return;
     }
 
@@ -260,12 +264,12 @@ const ProfilePage = () => {
     const guardianPhoneNumber = form.guardianPhoneNumber.trim();
 
     if (phoneNumber && !isValidPhoneNumber(phoneNumber)) {
-      message.error('Phone number must be exactly 10 digits');
+      message.error(t('profile.phoneInvalid'));
       return;
     }
 
     if (isStudent && guardianPhoneNumber && !isValidPhoneNumber(guardianPhoneNumber)) {
-      message.error('Guardian phone number must be exactly 10 digits');
+      message.error(t('profile.guardianPhoneInvalid'));
       return;
     }
 
@@ -292,7 +296,7 @@ const ProfilePage = () => {
           const parsedSemester = Number(form.semester);
 
           if (!Number.isInteger(parsedSemester) || parsedSemester < 1 || parsedSemester > 8) {
-            message.error('Semester must be between 1 and 8');
+            message.error(t('profile.semesterInvalid'));
             return;
           }
 
@@ -330,17 +334,17 @@ const ProfilePage = () => {
         });
       } else if (isAdmin) {
         if (!form.name.trim()) {
-          message.error('Name is required');
+          message.error(t('profile.nameRequired'));
           return;
         }
         await updateAdminProfile({ name: form.name.trim() });
         await refreshUser();
       }
 
-      message.success('Profile updated successfully!');
+      message.success(t('profile.updated'));
       setEditing(false);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to update profile';
+      const errorMessage = error instanceof Error ? error.message : t('profile.updateError');
       message.error(errorMessage);
     }
   };
@@ -351,9 +355,9 @@ const ProfilePage = () => {
       await deleteFaceDescriptor();
       setFaceRegisteredOverride(false);
       await refreshUser();
-      message.success('Registered face removed. You can now register a new face.');
+      message.success(t('profile.faceRemoved'));
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to remove registered face');
+      message.error(error instanceof Error ? error.message : t('profile.faceRemoveError'));
     } finally {
       setRemovingFace(false);
     }
@@ -414,9 +418,9 @@ const ProfilePage = () => {
                     </Badge>
                   ) : null}
                 </div>
-                <p className="mt-0.5 break-all text-sm text-muted-foreground">Email: {user.email}</p>
+                <p className="mt-0.5 break-all text-sm text-muted-foreground">{t('profile.emailPrefix')} {user.email}</p>
                 <p className="mt-0.5 break-all text-xs text-muted-foreground">
-                  User ID: <span className="font-mono font-medium text-foreground">{user.userID}</span>
+                  {t('profile.userIdPrefix')} <span className="font-mono font-medium text-foreground">{user.userID}</span>
                 </p>
               </div>
               <Button
@@ -427,7 +431,7 @@ const ProfilePage = () => {
                 className="h-10 w-full rounded-xl border sm:w-auto"
                 disabled={!canEditProfile || loadingProfile}
               >
-                {editing ? 'Cancel' : 'Edit Profile'}
+                {editing ? t('common.cancel') : t('profile.editProfile')}
               </Button>
             </div>
           </div>
@@ -440,16 +444,16 @@ const ProfilePage = () => {
           transition={{ delay: 0.1 }}
           className="space-y-5 rounded-2xl border bg-card p-4 shadow-sm sm:p-6"
         >
-          <h2 className="text-lg font-semibold text-foreground">Personal Information</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('profile.personalInfo')}</h2>
 
           {isAdmin && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Email</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.emailLabel')}</label>
                 <p className="text-sm text-foreground font-medium">{user.email}</p>
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">User ID</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.userIdLabel')}</label>
                 <p className="text-sm text-foreground font-mono font-medium">{user.userID}</p>
               </div>
             </div>
@@ -459,7 +463,7 @@ const ProfilePage = () => {
           <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Phone Number</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.phoneLabel')}</label>
               {editing ? (
                 <Input size="large" prefix={<Phone size={16} />} value={form.phoneNumber} onChange={(e) => update('phoneNumber', e.target.value)} className="rounded-xl" maxLength={10} inputMode="numeric" />
               ) : (
@@ -467,7 +471,7 @@ const ProfilePage = () => {
               )}
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Address</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.addressLabel')}</label>
               {editing ? (
                 <Input size="large" prefix={<HomeOutlined />} value={form.address} onChange={(e) => update('address', e.target.value)} className="rounded-xl" />
               ) : (
@@ -478,11 +482,11 @@ const ProfilePage = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Department</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.departmentLabel')}</label>
               {editing ? (
                 <Select value={form.department || undefined} onValueChange={(value) => update('department', value)}>
                   <SelectTrigger className="h-12 w-full rounded-xl">
-                    <SelectValue placeholder="Select department" />
+                    <SelectValue placeholder={t('profile.selectDepartment')} />
                   </SelectTrigger>
                   <SelectContent>
                     {Array.from(new Set(departments)).map((department) => (
@@ -498,7 +502,7 @@ const ProfilePage = () => {
             </div>
             <div>
               <label className="text-xs font-medium text-muted-foreground mb-1 block">
-                {isStudent ? 'Student ID' : isFaculty ? 'Faculty ID' : isStaff ? 'Staff ID' : 'User ID'}
+                {isStudent ? t('profile.studentIdLabel') : isFaculty ? t('profile.facultyIdLabel') : isStaff ? t('profile.staffIdLabel') : t('profile.userIdLabel')}
               </label>
               <p className="text-sm text-foreground font-mono font-medium">
                 {showFieldSkeleton ? <Skeleton className="h-4 w-28" /> : user.userID}
@@ -512,34 +516,34 @@ const ProfilePage = () => {
           {isStudent && (
             <>
               <Divider className="my-2" />
-              <h2 className="text-lg font-semibold text-foreground">Academic Information</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t('profile.academicInfo')}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-medium text-muted-foreground mb-1 block">Semester</label>
+                  <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.semesterLabel')}</label>
                   {editing ? (
                     <Select value={form.semester || undefined} onValueChange={(value) => update('semester', value)}>
                       <SelectTrigger className="h-12 w-full rounded-xl">
-                        <SelectValue placeholder="Select semester" />
+                        <SelectValue placeholder={t('profile.selectSemester')} />
                       </SelectTrigger>
                       <SelectContent>
                         {[1, 2, 3, 4, 5, 6, 7, 8].map((semester) => (
                           <SelectItem key={semester} value={String(semester)}>
-                            Semester {semester}
+                            {t('profile.semesterValue', { semester })}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   ) : (
-                    <p className="text-sm text-foreground font-medium">{showFieldSkeleton ? <Skeleton className="h-4 w-28" /> : `Semester ${form.semester || '—'}`}</p>
+                    <p className="text-sm text-foreground font-medium">{showFieldSkeleton ? <Skeleton className="h-4 w-28" /> : t('profile.semesterValue', { semester: form.semester || '—' })}</p>
                   )}
                 </div>
               </div>
 
               <Divider className="my-2" />
-              <h2 className="text-lg font-semibold text-foreground">Guardian Details</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t('profile.guardianDetails')}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-medium text-muted-foreground mb-1 block">Guardian Name</label>
+                  <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.guardianName')}</label>
                   {editing ? (
                     <Input size="large" prefix={<UserOutlined />} value={form.guardianName} onChange={(e) => update('guardianName', e.target.value)} className="rounded-xl" />
                   ) : (
@@ -547,7 +551,7 @@ const ProfilePage = () => {
                   )}
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-muted-foreground mb-1 block">Guardian Phone</label>
+                  <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.guardianPhone')}</label>
                   {editing ? (
                     <Input size="large" prefix={<Phone size={16} />} value={form.guardianPhoneNumber} onChange={(e) => update('guardianPhoneNumber', e.target.value)} className="rounded-xl" maxLength={10} inputMode="numeric" />
                   ) : (
@@ -562,25 +566,25 @@ const ProfilePage = () => {
           {isStaff && (
             <>
               <Divider className="my-2" />
-              <h2 className="text-lg font-semibold text-foreground">Staff Details</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t('profile.staffDetails')}</h2>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Role / Job Title</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.staffRoleLabel')}</label>
                 {editing ? (
-                  <Input size="large" placeholder="Electrician, Plumber, Lab Assistant…" value={form.staffRole} onChange={(e) => update('staffRole', e.target.value)} className="rounded-xl" maxLength={80} />
+                  <Input size="large" placeholder={t('profile.staffRolePlaceholder')} value={form.staffRole} onChange={(e) => update('staffRole', e.target.value)} className="rounded-xl" maxLength={80} />
                 ) : (
                   <p className="text-sm text-foreground font-medium">{renderValue(form.staffRole, '—', 'w-40')}</p>
                 )}
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Complaints you handle</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.handlesLabel')}</label>
                 {editing ? (
                   <>
-                    <AntSelect mode="multiple" size="large" className="w-full" placeholder="Select the kinds of problem you fix" value={form.handlesCategories} onChange={(v) => update('handlesCategories', v)}
-                      options={COMPLAINT_CATEGORIES.map((c) => ({ label: CATEGORY_LABEL[c], value: c }))} />
-                    <p className="text-xs text-muted-foreground mt-1">Admins will see your profile first for matching complaints.</p>
+                    <AntSelect mode="multiple" size="large" className="w-full" placeholder={t('profile.handlesPlaceholder')} value={form.handlesCategories} onChange={(v) => update('handlesCategories', v)}
+                      options={COMPLAINT_CATEGORIES.map((c) => ({ label: labels.category(c), value: c }))} />
+                    <p className="text-xs text-muted-foreground mt-1">{t('profile.staffHandlesHint')}</p>
                   </>
                 ) : (
-                  <p className="text-sm text-foreground font-medium">{form.handlesCategories.length ? form.handlesCategories.map((c) => CATEGORY_LABEL[c] ?? c).join(', ') : '—'}</p>
+                  <p className="text-sm text-foreground font-medium">{form.handlesCategories.length ? form.handlesCategories.map((c) => labels.category(c)).join(', ') : '—'}</p>
                 )}
               </div>
             </>
@@ -590,19 +594,19 @@ const ProfilePage = () => {
           {isFaculty && (
             <>
               <Divider className="my-2" />
-              <h2 className="text-lg font-semibold text-foreground">Faculty Details</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t('profile.facultyDetails')}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-medium text-muted-foreground mb-1 block">Status</label>
+                  <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.statusLabel')}</label>
                   <Tag color={form.isTeaching ? 'green' : 'orange'}>
-                    {form.isTeaching ? 'Active Teaching' : 'Not Teaching'}
+                    {form.isTeaching ? t('profile.activeTeaching') : t('profile.notTeaching')}
                   </Tag>
                 </div>
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Subjects</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.subjectsLabel')}</label>
                 {editing ? (
-                  <Input size="large" placeholder="Comma-separated subjects" value={form.subjects} onChange={(e) => update('subjects', e.target.value)} className="rounded-xl" />
+                  <Input size="large" placeholder={t('profile.subjectsPlaceholder')} value={form.subjects} onChange={(e) => update('subjects', e.target.value)} className="rounded-xl" />
                 ) : (
                   <p className="text-sm text-foreground font-medium">{renderValue(form.subjects, '—', 'w-44')}</p>
                 )}
@@ -610,11 +614,11 @@ const ProfilePage = () => {
 
               {/* CC-27: what this person is, and what they actually fix. */}
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Role</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.roleLabel')}</label>
                 {editing ? (
                   <Input
                     size="large"
-                    placeholder="Electrician, Lab Assistant, Lecturer…"
+                    placeholder={t('profile.facultyRolePlaceholder')}
                     value={form.staffRole}
                     onChange={(e) => update('staffRole', e.target.value)}
                     className="rounded-xl"
@@ -627,7 +631,7 @@ const ProfilePage = () => {
 
               <div>
                 <label className="text-xs font-medium text-muted-foreground mb-1 block">
-                  Complaints you handle
+                  {t('profile.handlesLabel')}
                 </label>
                 {editing ? (
                   <>
@@ -635,24 +639,22 @@ const ProfilePage = () => {
                       mode="multiple"
                       size="large"
                       className="w-full"
-                      placeholder="Select the kinds of problem you fix"
+                      placeholder={t('profile.handlesPlaceholder')}
                       value={form.handlesCategories}
                       onChange={(v) => update('handlesCategories', v)}
                       options={COMPLAINT_CATEGORIES.map((c) => ({
-                        label: CATEGORY_LABEL[c],
+                        label: labels.category(c),
                         value: c,
                       }))}
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Complaints of these kinds will suggest you first when an
-                      admin assigns them. Leave empty if you do not handle
-                      maintenance.
+                      {t('profile.facultyHandlesHint')}
                     </p>
                   </>
                 ) : (
                   <p className="text-sm text-foreground font-medium">
                     {form.handlesCategories.length
-                      ? form.handlesCategories.map((c) => CATEGORY_LABEL[c] ?? c).join(', ')
+                      ? form.handlesCategories.map((c) => labels.category(c)).join(', ')
                       : '—'}
                   </p>
                 )}
@@ -665,9 +667,9 @@ const ProfilePage = () => {
           {isAdmin && (
             <>
               <Divider className="my-2" />
-              <h2 className="text-lg font-semibold text-foreground">Admin Details</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t('profile.adminDetails')}</h2>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Display Name</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.displayName')}</label>
                 {editing ? (
                   <Input
                     size="large"
@@ -697,52 +699,52 @@ const ProfilePage = () => {
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Admin Level</label>
+                      <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.adminLevel')}</label>
                       <Tag color={adminInfo.adminLevel === 'SUPER' ? 'gold' : 'blue'}>{adminInfo.adminLevel}</Tag>
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Permissions</label>
+                      <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.permissions')}</label>
                       <div className="flex flex-wrap gap-1">
-                        {adminInfo.manageUsers && <Tag color="green">Manage Users</Tag>}
-                        {adminInfo.manageComplaints && <Tag color="green">Manage Complaints</Tag>}
-                        {adminInfo.manageDoubts && <Tag color="green">Manage Doubts</Tag>}
-                        {adminInfo.viewAnalytics && <Tag color="green">View Analytics</Tag>}
+                        {adminInfo.manageUsers && <Tag color="green">{t('profile.permManageUsers')}</Tag>}
+                        {adminInfo.manageComplaints && <Tag color="green">{t('profile.permManageComplaints')}</Tag>}
+                        {adminInfo.manageDoubts && <Tag color="green">{t('profile.permManageDoubts')}</Tag>}
+                        {adminInfo.viewAnalytics && <Tag color="green">{t('profile.permViewAnalytics')}</Tag>}
                       </div>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Assigned Departments</label>
+                      <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.assignedDepts')}</label>
                       <p className="wrap-break-word text-sm font-medium text-foreground">
                         {adminInfo.assignedDepartments.length > 0 ? adminInfo.assignedDepartments.join(', ') : '—'}
                       </p>
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Allowed Categories</label>
+                      <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('profile.allowedCategories')}</label>
                       <p className="wrap-break-word text-sm font-medium text-foreground">
                         {adminInfo.allowedCategories.length > 0 ? adminInfo.allowedCategories.join(', ') : '—'}
                       </p>
                     </div>
                   </div>
                   <Divider className="my-2" />
-                  <h2 className="text-lg font-semibold text-foreground">Activity Overview</h2>
+                  <h2 className="text-lg font-semibold text-foreground">{t('profile.activityOverview')}</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
                     <div className="rounded-xl border border-cyan-100 bg-accent/60 p-4">
                       <p className="text-2xl font-bold text-foreground">{adminInfo.complaintsAssigned}</p>
-                      <p className="text-xs text-muted-foreground mt-1">Complaints Assigned</p>
+                      <p className="text-xs text-muted-foreground mt-1">{t('profile.complaintsAssigned')}</p>
                     </div>
                     <div className="rounded-xl border border-cyan-100 bg-accent/60 p-4">
                       <p className="text-2xl font-bold text-foreground">{adminInfo.complaintsClosed}</p>
-                      <p className="text-xs text-muted-foreground mt-1">Complaints Closed</p>
+                      <p className="text-xs text-muted-foreground mt-1">{t('profile.complaintsClosed')}</p>
                     </div>
                     <div className="rounded-xl border border-cyan-100 bg-accent/60 p-4">
                       <p className="text-2xl font-bold text-foreground">{adminInfo.usersManaged}</p>
-                      <p className="text-xs text-muted-foreground mt-1">Users Managed</p>
+                      <p className="text-xs text-muted-foreground mt-1">{t('profile.usersManaged')}</p>
                     </div>
                   </div>
                 </>
               ) : (
-                <p className="text-sm text-muted-foreground">No admin profile found.</p>
+                <p className="text-sm text-muted-foreground">{t('profile.noAdminProfile')}</p>
               )}
             </>
           )}
@@ -758,7 +760,7 @@ const ProfilePage = () => {
                 className="h-11 rounded-xl border-none cc-fill-brand font-semibold text-white shadow-[var(--shadow-brand)] hover:opacity-95"
                 loading={loadingProfile}
               >
-                Save Changes
+                {t('profile.saveChanges')}
               </Button>
             </motion.div>
           )}
@@ -773,21 +775,21 @@ const ProfilePage = () => {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex flex-row items-center gap-2">
-                <h2 className="text-lg font-semibold text-foreground">Face Login</h2>
+                <h2 className="text-lg font-semibold text-foreground">{t('profile.faceLoginTitle')}</h2>
                 <Tag color={hasFaceRegistered ? 'green' : 'default'}>
                 {hasFaceRegistered === undefined
-                  ? 'Checking status'
+                  ? t('profile.faceChecking')
                   : hasFaceRegistered
-                    ? 'Face registered'
-                    : 'No face registered'}
+                    ? t('profile.faceRegistered')
+                    : t('profile.faceNone')}
                 </Tag>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
                 {hasFaceRegistered === undefined
-                  ? 'Checking face registration status…'
+                  ? t('profile.faceCheckingDesc')
                   : hasFaceRegistered
-                    ? 'One face is registered. Remove it before registering another. Face data is used for authentication only.'
-                    : 'Register a face for sign-in. Only one face can be registered at a time.'}
+                    ? t('profile.faceRegisteredDesc')
+                    : t('profile.faceNoneDesc')}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -800,7 +802,7 @@ const ProfilePage = () => {
                   onClick={() => setConfirmingFaceRemoval(true)}
                   className="face-remove-button h-10 rounded-xl"
                 >
-                  Remove Face
+                  {t('profile.removeFace')}
                 </Button>
               )}
               {!showFaceRegister && hasFaceRegistered === false && (
@@ -810,7 +812,7 @@ const ProfilePage = () => {
                   onClick={() => setShowFaceRegister(true)}
                   className="h-10 rounded-xl border-none cc-fill-brand font-semibold text-white shadow-[var(--shadow-brand)] hover:opacity-95"
                 >
-                  Register Face
+                  {t('profile.registerFace')}
                 </Button>
               )}
             </div>
@@ -825,7 +827,7 @@ const ProfilePage = () => {
                     void refreshUser();
                   }}
                   onSkip={() => setShowFaceRegister(false)}
-                  skipLabel="Cancel"
+                  skipLabel={t('common.cancel')}
                 />
               </Suspense>
             </div>
@@ -838,20 +840,20 @@ const ProfilePage = () => {
         >
           <AlertDialogContent className="border-border bg-card text-foreground">
             <AlertDialogHeader>
-              <AlertDialogTitle>Remove registered face?</AlertDialogTitle>
+              <AlertDialogTitle>{t('profile.removeFaceTitle')}</AlertDialogTitle>
               <AlertDialogDescription>
-                You will need to register a face again to use face sign-in.
+                {t('profile.removeFaceDesc')}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Keep face</AlertDialogCancel>
+              <AlertDialogCancel>{t('profile.keepFace')}</AlertDialogCancel>
               <AlertDialogAction
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 onClick={() => {
                   void handleRemoveFace();
                 }}
               >
-                Remove face
+                {t('profile.removeFace')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

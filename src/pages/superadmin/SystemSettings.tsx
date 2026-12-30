@@ -6,12 +6,14 @@ import { SettingOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button, Input, message, Select, Spin, Tag } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 const initialDepts = ['Computer Science', 'Information Technology', 'Electronics', 'Mechanical'];
 const complaintCategories = ['PROJECTOR', 'FAN', 'LIGHT', 'SMART_BOARD', 'SEATING', 'FURNITURE', 'NETWORK', 'OTHER'];
 const defaultDoubtSubjects = ['DSA', 'DBMS', 'OS', 'NETWORKS'];
 
 const SystemSettings = () => {
+  const { t } = useTranslation();
   const [depts, setDepts] = useState<string[]>(initialDepts);
   const [newDept, setNewDept] = useState('');
   const [allowedCategories, setAllowedCategories] = useState<string[]>([...complaintCategories]);
@@ -60,7 +62,7 @@ const SystemSettings = () => {
         });
       } catch (err) {
         if (active) {
-          message.error(err instanceof Error ? err.message : 'Failed to load settings');
+          message.error(err instanceof Error ? err.message : t('systemSettings.loadError'));
         }
       } finally {
         if (active) {
@@ -120,38 +122,38 @@ const SystemSettings = () => {
     }
 
     if (depts.some((dept) => dept.toLowerCase() === trimmedDept.toLowerCase())) {
-      message.warning('Department already exists');
+      message.warning(t('systemSettings.deptExists'));
       return;
     }
 
     setDepts([...depts, trimmedDept]);
     setNewDept('');
-    message.success('Department added');
+    message.success(t('systemSettings.deptAdded'));
   };
 
   const removeDept = (d: string) => {
     if (depts.length <= 1) {
-      message.warning('At least one department is required');
+      message.warning(t('systemSettings.deptMin'));
       return;
     }
 
     setDepts(depts.filter((x) => x !== d));
-    message.info('Department removed');
+    message.info(t('systemSettings.deptRemoved'));
   };
 
   const saveSettings = async () => {
     if (depts.length === 0) {
-      message.error('At least one department is required');
+      message.error(t('systemSettings.deptMin'));
       return;
     }
 
     if (allowedCategories.length === 0) {
-      message.error('Select at least one complaint category');
+      message.error(t('systemSettings.categoryMin'));
       return;
     }
 
     if (doubtSubjects.length === 0) {
-      message.error('Select at least one doubt subject');
+      message.error(t('systemSettings.subjectMin'));
       return;
     }
 
@@ -171,9 +173,9 @@ const SystemSettings = () => {
         allowedCategories: updatedSettings.allowedCategories,
         doubtSubjects: updatedSettings.doubtSubjects,
       });
-      message.success('Settings saved successfully');
+      message.success(t('systemSettings.saveSuccess'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : 'Failed to save settings');
+      message.error(err instanceof Error ? err.message : t('systemSettings.saveError'));
     } finally {
       setSaving(false);
     }
@@ -194,21 +196,21 @@ const SystemSettings = () => {
       <PageShell className="mx-auto max-w-3xl">
         <PageHeader
           icon={<SettingOutlined />}
-          title="System Settings"
-          description="Departments, complaint categories and doubt subjects available to users"
+          title={t('systemSettings.title')}
+          description={t('systemSettings.description')}
           actions={
             <>
-              <Badge tone="info">{depts.length} departments</Badge>
-              <Badge tone="progress">{allowedCategories.length} complaint types</Badge>
-              <Badge tone="escalate">{doubtSubjects.length} doubt subjects</Badge>
+              <Badge tone="info">{t('systemSettings.deptCount', { count: depts.length })}</Badge>
+              <Badge tone="progress">{t('systemSettings.categoryCount', { count: allowedCategories.length })}</Badge>
+              <Badge tone="escalate">{t('systemSettings.subjectCount', { count: doubtSubjects.length })}</Badge>
             </>
           }
         />
 
         <AnimatedCard delay={0.1}>
-          <h3 className="font-semibold text-foreground">Department Management</h3>
+          <h3 className="font-semibold text-foreground">{t('systemSettings.deptTitle')}</h3>
           <p className="text-sm text-muted-foreground mt-1 mb-4">
-            Departments are used for user profile assignment and admin filtering.
+            {t('systemSettings.deptDesc')}
           </p>
           <div className="flex flex-wrap gap-2 mb-4">
             <AnimatePresence>
@@ -220,15 +222,15 @@ const SystemSettings = () => {
             </AnimatePresence>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
-            <Input placeholder="New department" value={newDept} onChange={(e) => setNewDept(e.target.value)} onPressEnter={addDept} className="rounded-xl" disabled={saving} />
-            <Button type="primary" icon={<PlusOutlined />} onClick={addDept} className="rounded-xl w-full sm:w-auto" disabled={saving}>Add</Button>
+            <Input placeholder={t('systemSettings.newDeptPlaceholder')} value={newDept} onChange={(e) => setNewDept(e.target.value)} onPressEnter={addDept} className="rounded-xl" disabled={saving} />
+            <Button type="primary" icon={<PlusOutlined />} onClick={addDept} className="rounded-xl w-full sm:w-auto" disabled={saving}>{t('systemSettings.add')}</Button>
           </div>
         </AnimatedCard>
 
         <AnimatedCard delay={0.15}>
-          <h3 className="font-semibold text-foreground">Allowed Complaint Categories</h3>
+          <h3 className="font-semibold text-foreground">{t('systemSettings.categoriesTitle')}</h3>
           <p className="text-sm text-muted-foreground mt-1 mb-4">
-            Students can only choose categories listed here while raising complaints.
+            {t('systemSettings.categoriesDesc')}
           </p>
           <Select
             mode="tags"
@@ -238,15 +240,15 @@ const SystemSettings = () => {
             options={categoryOptions}
             disabled={saving}
             tokenSeparators={[',']}
-            placeholder="Select or type categories"
+            placeholder={t('systemSettings.categoriesPlaceholder')}
             maxTagCount="responsive"
           />
         </AnimatedCard>
 
         <AnimatedCard delay={0.18}>
-          <h3 className="font-semibold text-foreground">Allowed Doubt Subjects</h3>
+          <h3 className="font-semibold text-foreground">{t('systemSettings.subjectsTitle')}</h3>
           <p className="text-sm text-muted-foreground mt-1 mb-4">
-            Students can only choose subjects listed here while posting doubts.
+            {t('systemSettings.subjectsDesc')}
           </p>
           <Select
             mode="tags"
@@ -256,7 +258,7 @@ const SystemSettings = () => {
             options={doubtSubjectOptions}
             disabled={saving}
             tokenSeparators={[',']}
-            placeholder="Select or type subjects"
+            placeholder={t('systemSettings.subjectsPlaceholder')}
             maxTagCount="responsive"
           />
         </AnimatedCard>
@@ -265,7 +267,7 @@ const SystemSettings = () => {
           <motion.div whileTap={{ scale: 0.99 }} className="rounded-2xl border bg-card/95 backdrop-blur px-4 py-3 shadow-lg">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-muted-foreground">
-                {isDirty ? 'You have unsaved changes.' : 'All changes are saved.'}
+                {isDirty ? t('systemSettings.unsaved') : t('systemSettings.saved')}
               </p>
               <Button
                 type="primary"
@@ -275,7 +277,7 @@ const SystemSettings = () => {
                 loading={saving}
                 disabled={!isDirty || saving}
               >
-                Save Settings
+                {t('systemSettings.saveButton')}
               </Button>
             </div>
           </motion.div>

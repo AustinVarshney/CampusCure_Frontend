@@ -5,6 +5,7 @@
  */
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Spin } from "antd";
 import { Activity, Lock } from "lucide-react";
@@ -16,6 +17,7 @@ import {
 import { type StatsWindow, getMyStats } from "@/api/facultyStats";
 
 const MyPerformance = () => {
+  const { t } = useTranslation();
   const [days, setDays] = useState<StatsWindow>(90);
 
   const { data, isLoading, isError } = useQuery({
@@ -26,16 +28,15 @@ const MyPerformance = () => {
   return (
     <PageShell>
       <PageHeader
-        title="My performance"
-        description="How quickly doubts and complaints reach you and get resolved."
+        title={t("myPerformance.title")}
+        description={t("myPerformance.description")}
         icon={<Activity className="h-5 w-5" />}
         actions={<WindowPicker value={days} onChange={setDays} />}
       />
 
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
         <Lock className="h-3.5 w-3.5" />
-        Only you and administrators can see these figures. They are never shown
-        to students or other faculty.
+        {t("myPerformance.privacyNote")}
       </p>
 
       {isLoading ? (
@@ -43,7 +44,7 @@ const MyPerformance = () => {
           <Spin />
         </div>
       ) : isError || !data ? (
-        <Alert type="error" message="Could not load your statistics." showIcon />
+        <Alert type="error" message={t("myPerformance.loadError")} showIcon />
       ) : (
         <FacultyStatsView stats={data.stats} benchmark={data.benchmark} />
       )}

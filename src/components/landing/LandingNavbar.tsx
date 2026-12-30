@@ -1,9 +1,11 @@
 import Wordmark from "@/components/brand/Wordmark";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import { LanguageSwitcher } from "@/components/app/LanguageSwitcher";
 import { cn } from "@/lib/utils";
 import { CloseOutlined, MenuOutlined } from "@ant-design/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 interface LandingNavbarProps {
@@ -11,14 +13,15 @@ interface LandingNavbarProps {
 }
 
 const NAV_LINKS = [
-  { label: "Features", id: "features" },
-  { label: "How It Works", id: "how-it-works" },
-  { label: "Benefits", id: "benefits" },
-  { label: "Testimonials", id: "testimonials" },
-  { label: "FAQ", id: "faq" },
+  { key: "landing.navFeatures", id: "features" },
+  { key: "landing.navHowItWorks", id: "how-it-works" },
+  { key: "landing.navBenefits", id: "benefits" },
+  { key: "landing.navTestimonials", id: "testimonials" },
+  { key: "landing.navFaq", id: "faq" },
 ];
 
 const LandingNavbar = ({ scrolled }: LandingNavbarProps) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [mobileMenu, setMobileMenu] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -84,7 +87,7 @@ const LandingNavbar = ({ scrolled }: LandingNavbarProps) => {
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             className="rounded-xl outline-none"
-            aria-label="CampusCure, back to top"
+            aria-label={t("landing.backToTop")}
           >
             <Wordmark size="sm" />
           </button>
@@ -116,32 +119,33 @@ const LandingNavbar = ({ scrolled }: LandingNavbarProps) => {
                       }}
                     />
                   )}
-                  {link.label}
+                  {t(link.key)}
                 </button>
               );
             })}
           </div>
 
           <div className="flex items-center gap-1.5">
+            <LanguageSwitcher />
             <ThemeToggle />
 
             <button
               onClick={() => navigate("/login")}
               className="cc-btn cc-btn-ghost cc-btn--sm hidden sm:inline-flex"
             >
-              Log in
+              {t("landing.logIn")}
             </button>
             <button
               onClick={() => navigate("/register")}
               className="cc-btn cc-btn-primary cc-btn--sm hidden sm:inline-flex"
             >
-              Get Started
+              {t("landing.getStarted")}
             </button>
 
             <button
               onClick={() => setMobileMenu((open) => !open)}
               className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-accent lg:hidden"
-              aria-label={mobileMenu ? "Close menu" : "Open menu"}
+              aria-label={mobileMenu ? t("landing.closeMenu") : t("landing.openMenu")}
               aria-expanded={mobileMenu}
             >
               {mobileMenu ? <CloseOutlined /> : <MenuOutlined />}
@@ -165,7 +169,7 @@ const LandingNavbar = ({ scrolled }: LandingNavbarProps) => {
                     onClick={() => scrollTo(link.id)}
                     className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                   >
-                    {link.label}
+                    {t(link.key)}
                   </button>
                 ))}
                 <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">
@@ -176,7 +180,7 @@ const LandingNavbar = ({ scrolled }: LandingNavbarProps) => {
                     }}
                     className="cc-btn cc-btn-secondary cc-btn--sm w-full"
                   >
-                    Log in
+                    {t("landing.logIn")}
                   </button>
                   <button
                     onClick={() => {
@@ -185,7 +189,7 @@ const LandingNavbar = ({ scrolled }: LandingNavbarProps) => {
                     }}
                     className="cc-btn cc-btn-primary cc-btn--sm w-full"
                   >
-                    Get Started
+                    {t("landing.getStarted")}
                   </button>
                 </div>
               </div>

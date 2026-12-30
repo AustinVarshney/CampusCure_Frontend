@@ -6,6 +6,7 @@ import {
 } from "@ant-design/icons";
 import { motion, useInView } from "framer-motion";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -60,28 +61,28 @@ const STATS = [
   {
     end: 500,
     suffix: "+",
-    label: "Active students",
+    labelKey: "landing.stat1",
     icon: <TeamOutlined />,
     tile: "",
   },
   {
     end: 98,
     suffix: "%",
-    label: "Resolution rate",
+    labelKey: "landing.stat2",
     icon: <SafetyOutlined />,
     tile: "cc-icon-tile--emerald",
   },
   {
     end: 24,
     suffix: "/7",
-    label: "Support available",
+    labelKey: "landing.stat3",
     icon: <CustomerServiceOutlined />,
     tile: "cc-icon-tile--violet",
   },
   {
     end: 150,
     suffix: "+",
-    label: "Issues resolved weekly",
+    labelKey: "landing.stat4",
     icon: <ClockCircleOutlined />,
     tile: "cc-icon-tile--amber",
   },
@@ -90,6 +91,7 @@ const STATS = [
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const StatItem = ({ stat }: { stat: (typeof STATS)[number] }) => {
+  const { t } = useTranslation();
   const { value, ref } = useCountUp(stat.end);
 
   return (
@@ -100,13 +102,15 @@ const StatItem = ({ stat }: { stat: (typeof STATS)[number] }) => {
         {stat.suffix}
       </div>
       <div className="mt-1.5 text-sm font-medium text-brand-100/70">
-        {stat.label}
+        {t(stat.labelKey)}
       </div>
     </div>
   );
 };
 
-const StatsSection = () => (
+const StatsSection = () => {
+  const { t } = useTranslation();
+  return (
   <section
     id="stats"
     className="cc-section cc-section--dark landing-dark-bg"
@@ -125,16 +129,16 @@ const StatsSection = () => (
         transition={{ duration: 0.55, ease: EASE }}
         className="cc-section-head"
       >
-        <span className="cc-eyebrow cc-eyebrow--onDark">By the numbers</span>
+        <span className="cc-eyebrow cc-eyebrow--onDark">{t("landing.statsEyebrow")}</span>
         <h2 className="cc-h2 text-white">
-          Trusted by the campus community
+          {t("landing.statsTitle")}
         </h2>
       </motion.div>
 
       <div className="grid grid-cols-2 gap-10 lg:grid-cols-4 lg:gap-14">
         {STATS.map((s, i) => (
           <motion.div
-            key={s.label}
+            key={s.labelKey}
             initial={{ opacity: 0, y: 22 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
@@ -146,6 +150,7 @@ const StatsSection = () => (
       </div>
     </div>
   </section>
-);
+  );
+};
 
 export default StatsSection;

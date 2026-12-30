@@ -5,10 +5,12 @@ import { AuditOutlined, ReloadOutlined } from "@ant-design/icons";
 import { Alert, Button, Input, Table, Tag, message } from "antd";
 import type { TableColumnsType } from "antd";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 const PAGE_SIZE = 25;
 
 const AuditLogPage = () => {
+  const { t } = useTranslation();
   const [entries, setEntries] = useState<AuditLogEntry[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -30,13 +32,13 @@ const AuditLogPage = () => {
       setTotal(result.total);
     } catch (cause) {
       const errorMessage =
-        cause instanceof Error ? cause.message : "Failed to fetch audit log";
+        cause instanceof Error ? cause.message : t("auditLog.fetchError");
       setError(errorMessage);
       message.error(errorMessage);
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, search, t]);
 
   useEffect(() => {
     void loadPage();
@@ -44,19 +46,19 @@ const AuditLogPage = () => {
 
   const columns: TableColumnsType<AuditLogEntry> = [
     {
-      title: "Time",
+      title: t("auditLog.colTime"),
       dataIndex: "createdAt",
       key: "createdAt",
       width: 180,
       render: (value: string) => new Date(value).toLocaleString(),
     },
     {
-      title: "Actor",
+      title: t("auditLog.colActor"),
       key: "actor",
       width: 180,
       render: (_value, record) => (
         <div>
-          <div>{record.actorLabel || record.actorId || "System"}</div>
+          <div>{record.actorLabel || record.actorId || t("auditLog.systemActor")}</div>
           {record.actorRole && (
             <div className="text-xs text-muted-foreground">{record.actorRole}</div>
           )}
@@ -64,21 +66,21 @@ const AuditLogPage = () => {
       ),
     },
     {
-      title: "Action",
+      title: t("auditLog.colAction"),
       dataIndex: "action",
       key: "action",
       width: 190,
       render: (value: string) => <Tag>{value}</Tag>,
     },
     {
-      title: "Target",
+      title: t("auditLog.colTarget"),
       key: "target",
       width: 200,
       render: (_value, record) =>
         `${record.targetType}${record.targetId ? ` · ${record.targetId}` : ""}`,
     },
     {
-      title: "Summary",
+      title: t("auditLog.colSummary"),
       dataIndex: "summary",
       key: "summary",
       ellipsis: true,
@@ -95,19 +97,19 @@ const AuditLogPage = () => {
       <PageShell>
         <PageHeader
           icon={<AuditOutlined />}
-          title="Audit Log"
-          description="Search the append-only record of privileged and administrative actions."
+          title={t("auditLog.title")}
+          description={t("auditLog.description")}
           actions={
             <Button icon={<ReloadOutlined />} onClick={() => void loadPage()} loading={loading}>
-              Refresh
+              {t("auditLog.refresh")}
             </Button>
           }
         />
 
         <div className="flex flex-wrap gap-3">
           <Input.Search
-            aria-label="Search audit log"
-            placeholder="Search action, actor, target, or summary"
+            aria-label={t("auditLog.searchAria")}
+            placeholder={t("auditLog.searchPlaceholder")}
             value={searchInput}
             onChange={(event) => {
               const value = event.target.value;
@@ -129,7 +131,7 @@ const AuditLogPage = () => {
             dataSource={entries}
             loading={loading}
             scroll={{ x: 900 }}
-            locale={{ emptyText: "No audit events match this search." }}
+            locale={{ emptyText: t("auditLog.empty") }}
             pagination={{
               current: page,
               pageSize: PAGE_SIZE,
@@ -137,7 +139,8 @@ const AuditLogPage = () => {
               hideOnSinglePage: true,
               showSizeChanger: false,
               onChange: (nextPage) => setPage(nextPage),
-              showTotal: (count, range) => `${range[0]}-${range[1]} of ${count} events`,
+              showTotal: (count, range) =>
+                t("auditLog.showTotal", { from: range[0], to: range[1], total: count }),
             }}
           />
         </div>

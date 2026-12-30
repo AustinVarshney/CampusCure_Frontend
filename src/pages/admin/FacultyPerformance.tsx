@@ -9,6 +9,7 @@
  */
 
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Drawer, Select, Spin, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -40,6 +41,7 @@ const DetailDrawer = ({
   days: StatsWindow;
   onClose: () => void;
 }) => {
+  const { t } = useTranslation();
   const { data, isLoading, isError } = useQuery({
     queryKey: ["faculty-stats", "admin", facultyId, days],
     queryFn: () => getFacultyStatsFor(facultyId!, days),
@@ -56,11 +58,11 @@ const DetailDrawer = ({
           <div>
             <div>{data.faculty.name}</div>
             <div className="text-xs font-normal text-muted-foreground">
-              {data.faculty.userID} · {data.faculty.department ?? "No department"}
+              {data.faculty.userID} · {data.faculty.department ?? t("facultyPerformance.noDepartment")}
             </div>
           </div>
         ) : (
-          "Faculty statistics"
+          t("facultyPerformance.drawerTitle")
         )
       }
     >
@@ -69,7 +71,7 @@ const DetailDrawer = ({
           <Spin />
         </div>
       ) : isError || !data ? (
-        <Alert type="error" message="Could not load statistics." showIcon />
+        <Alert type="error" message={t("facultyPerformance.loadDetailError")} showIcon />
       ) : (
         <FacultyStatsView stats={data.stats} benchmark={data.benchmark} />
       )}
@@ -78,6 +80,7 @@ const DetailDrawer = ({
 };
 
 const FacultyPerformance = () => {
+  const { t } = useTranslation();
   const [days, setDays] = useState<StatsWindow>(90);
   const [department, setDepartment] = useState<string | undefined>();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -106,7 +109,7 @@ const FacultyPerformance = () => {
 
   const columns: ColumnsType<Row> = [
     {
-      title: "Faculty",
+      title: t("facultyPerformance.colFaculty"),
       key: "name",
       render: (_, row) => (
         <div>
@@ -115,7 +118,7 @@ const FacultyPerformance = () => {
             {row.department ?? "—"}
             {!row.isTeaching && (
               <Tag className="ml-2" bordered={false}>
-                Non-teaching
+                {t("facultyPerformance.nonTeaching")}
               </Tag>
             )}
           </div>
@@ -123,38 +126,38 @@ const FacultyPerformance = () => {
       ),
     },
     {
-      title: "Answers",
+      title: t("facultyPerformance.colAnswers"),
       key: "answers",
       align: "right",
       render: (_, row) => row.stats.doubts.answersPosted,
     },
     {
-      title: "Median response",
+      title: t("facultyPerformance.colMedianResponse"),
       key: "response",
       align: "right",
       render: (_, row) => formatHours(row.stats.doubts.responseTime.medianHours),
     },
     {
-      title: "Complaints resolved",
+      title: t("facultyPerformance.colResolved"),
       key: "resolved",
       align: "right",
       render: (_, row) => row.stats.complaints.resolved,
     },
     {
-      title: "Median resolution",
+      title: t("facultyPerformance.colMedianResolution"),
       key: "resolution",
       align: "right",
       render: (_, row) =>
         formatHours(row.stats.complaints.resolutionTime.medianHours),
     },
     {
-      title: "Within SLA",
+      title: t("facultyPerformance.colWithinSla"),
       key: "sla",
       align: "right",
       render: (_, row) => formatRate(row.stats.complaints.sla.rate),
     },
     {
-      title: "Rating",
+      title: t("facultyPerformance.colRating"),
       key: "rating",
       align: "right",
       render: (_, row) =>
@@ -163,7 +166,7 @@ const FacultyPerformance = () => {
           : `${row.stats.complaints.rating.average} / 5`,
     },
     {
-      title: "Open now",
+      title: t("facultyPerformance.colOpenNow"),
       key: "open",
       align: "right",
       render: (_, row) => row.stats.complaints.openNow,
@@ -173,14 +176,14 @@ const FacultyPerformance = () => {
   return (
     <PageShell>
       <PageHeader
-        title="Faculty performance"
-        description="Response and resolution figures for each faculty member. Visible to administrators only."
+        title={t("facultyPerformance.title")}
+        description={t("facultyPerformance.description")}
         icon={<Activity className="h-5 w-5" />}
         actions={
           <>
             <Select
               allowClear
-              placeholder="All departments"
+              placeholder={t("facultyPerformance.allDepartments")}
               value={department}
               onChange={setDepartment}
               options={departments.map((d) => ({ value: d, label: d }))}
@@ -192,10 +195,10 @@ const FacultyPerformance = () => {
       />
 
       <SectionCard
-        description={'Sorted by name. "—" means too few items to report a figure. Opening a faculty member\'s detail is recorded in the audit log.'}
+        description={t("facultyPerformance.tableNote")}
       >
         {isError ? (
-          <Alert type="error" message="Could not load faculty statistics." showIcon />
+          <Alert type="error" message={t("facultyPerformance.loadError")} showIcon />
         ) : (
           <Table<Row>
             rowKey="id"
