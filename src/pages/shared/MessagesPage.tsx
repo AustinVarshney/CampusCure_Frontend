@@ -44,6 +44,7 @@ import {
   message,
 } from "antd";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
 const { TextArea } = Input;
@@ -84,20 +85,21 @@ const ChatMessageItem = ({
   onInfo: () => void;
   onDelete: (scope: "me" | "everyone") => void;
 }) => {
+  const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuItems = [
     ...(mine
       ? [
           {
             key: "info",
-            label: "Message info",
+            label: t("messages.messageInfo"),
             icon: <InfoCircleOutlined />,
           },
         ]
       : []),
     {
       key: "delete-me",
-      label: "Delete for me",
+      label: t("messages.deleteForMe"),
       icon: <DeleteOutlined />,
       danger: true,
     },
@@ -105,7 +107,7 @@ const ChatMessageItem = ({
       ? [
           {
             key: "delete-everyone",
-            label: "Delete for everyone",
+            label: t("messages.deleteForEveryone"),
             icon: <DeleteOutlined />,
             danger: true,
           },
@@ -144,7 +146,7 @@ const ChatMessageItem = ({
           <Button
             type="text"
             size="small"
-            aria-label="Message options"
+            aria-label={t("messages.messageOptionsAria")}
             icon={<MoreOutlined />}
             className={`!absolute ${
               mine ? "-right-2" : "-left-2"
@@ -165,7 +167,7 @@ const ChatMessageItem = ({
           )}
           {chatMessage.deletedAt ? (
             <p className="text-sm italic opacity-75">
-              {mine ? "You deleted this message" : "This message was deleted"}
+              {mine ? t("messages.youDeleted") : t("messages.wasDeleted")}
             </p>
           ) : (
             <p className="whitespace-pre-wrap break-words text-sm">
@@ -178,8 +180,9 @@ const ChatMessageItem = ({
             </span>
             {mine && !chatMessage.deletedAt && chatMessage.readReceipts.length > 0 && (
               <span className="text-[10px] opacity-70">
-                Seen
-                {isGroup ? ` by ${chatMessage.readReceipts.length}` : ""}
+                {isGroup
+                  ? t("messages.seenBy", { count: chatMessage.readReceipts.length })
+                  : t("messages.seen")}
               </span>
             )}
           </div>
@@ -190,6 +193,7 @@ const ChatMessageItem = ({
 };
 
 const MessagesPage = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -338,12 +342,15 @@ const MessagesPage = () => {
     scope: "me" | "everyone",
   ) => {
     Modal.confirm({
-      title: scope === "everyone" ? "Delete for everyone?" : "Delete for you?",
+      title:
+        scope === "everyone"
+          ? t("messages.confirmDeleteEveryoneTitle")
+          : t("messages.confirmDeleteMeTitle"),
       content:
         scope === "everyone"
-          ? "This removes the message for every member of the conversation."
-          : "This hides the message only from your account.",
-      okText: "Delete",
+          ? t("messages.confirmDeleteEveryoneDesc")
+          : t("messages.confirmDeleteMeDesc"),
+      okText: t("messages.deleteOk"),
       okButtonProps: { danger: true },
       onOk: () => deleteMutation.mutateAsync({ messageId: chatMessage.id, scope }),
     });
@@ -371,12 +378,12 @@ const MessagesPage = () => {
       >
         <div className="mb-3 flex items-center justify-between px-1">
           <div>
-            <h1 className="text-xl font-semibold text-foreground">Messages</h1>
-            <p className="text-xs text-muted-foreground">Private campus chats</p>
+            <h1 className="text-xl font-semibold text-foreground">{t("messages.title")}</h1>
+            <p className="text-xs text-muted-foreground">{t("messages.subtitle")}</p>
           </div>
-          <Tooltip title="Start a conversation">
+          <Tooltip title={t("messages.startConversation")}>
             <Button
-              aria-label="Start a conversation"
+              aria-label={t("messages.startConversation")}
               icon={<PlusOutlined />}
               onClick={() => setNewChatOpen(true)}
             />
@@ -386,7 +393,7 @@ const MessagesPage = () => {
           <Alert
             type="error"
             showIcon
-            message="Could not load conversations"
+            message={t("messages.loadConversationsError")}
             description={errorText(conversationsQuery.error)}
             action={
               <Button
@@ -394,7 +401,7 @@ const MessagesPage = () => {
                 onClick={() => void conversationsQuery.refetch()}
                 loading={conversationsQuery.isFetching}
               >
-                Retry
+                {t("messages.retry")}
               </Button>
             }
           />
@@ -402,7 +409,7 @@ const MessagesPage = () => {
           <Empty
             className="mt-10"
             image={<MessageOutlined className="text-3xl text-muted-foreground" />}
-            description="Start a one-to-one chat or create a group."
+            description={t("messages.emptyConversations")}
           />
         ) : (
           <List
@@ -436,9 +443,9 @@ const MessagesPage = () => {
                       <span className="block truncate text-xs">
                         {latest
                           ? latest.deletedAt
-                            ? "Message deleted"
+                            ? t("messages.messageDeleted")
                             : latest.content
-                          : "No messages yet"}
+                          : t("messages.noMessagesYet")}
                       </span>
                     }
                   />
@@ -459,14 +466,14 @@ const MessagesPage = () => {
           <Empty
             className="m-auto"
             image={<MessageOutlined className="text-4xl text-muted-foreground" />}
-            description="Choose a conversation to view messages."
+            description={t("messages.selectConversation")}
           />
         ) : (
           <>
             <div className="flex items-center gap-3 border-b border-border px-4 py-3">
               <Button
                 className="md:hidden"
-                aria-label="Back to conversations"
+                aria-label={t("messages.backToConversations")}
                 icon={<ArrowLeftOutlined />}
                 onClick={() => setActiveId(null)}
               />
@@ -484,7 +491,7 @@ const MessagesPage = () => {
                 </p>
               </div>
               {activeConversation.type === "GROUP" && (
-                <Tag className="ml-auto">{activeConversation.members.length} members</Tag>
+                <Tag className="ml-auto">{t("messages.membersCount", { count: activeConversation.members.length })}</Tag>
               )}
             </div>
 
@@ -493,7 +500,7 @@ const MessagesPage = () => {
                 className="m-4"
                 type="error"
                 showIcon
-                message="Could not load messages"
+                message={t("messages.loadMessagesError")}
                 description={errorText(messagesQuery.error)}
                 action={
                   <Button
@@ -501,7 +508,7 @@ const MessagesPage = () => {
                     onClick={() => void messagesQuery.refetch()}
                     loading={messagesQuery.isFetching}
                   >
-                    Retry
+                    {t("messages.retry")}
                   </Button>
                 }
               />
@@ -515,7 +522,7 @@ const MessagesPage = () => {
                 className="flex-1 space-y-3 overflow-y-auto bg-muted/20 p-4"
               >
                 {messages.length === 0 ? (
-                  <Empty description="No messages yet. Say hello!" />
+                  <Empty description={t("messages.emptyMessages")} />
                 ) : (
                   messages.map((chatMessage) => {
                     const mine = chatMessage.senderId === user?.id;
@@ -539,7 +546,7 @@ const MessagesPage = () => {
               onSubmit={submitMessage}
             >
               <TextArea
-                aria-label="Message"
+                aria-label={t("messages.messageAria")}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onPressEnter={(event) => {
@@ -548,7 +555,7 @@ const MessagesPage = () => {
                     event.currentTarget.form?.requestSubmit();
                   }
                 }}
-                placeholder="Write a message…"
+                placeholder={t("messages.messagePlaceholder")}
                 autoSize={{ minRows: 1, maxRows: 5 }}
                 maxLength={MAX_MESSAGE_LENGTH}
                 disabled={sendMutation.isPending}
@@ -556,7 +563,7 @@ const MessagesPage = () => {
               <Button
                 type="primary"
                 htmlType="submit"
-                aria-label="Send message"
+                aria-label={t("messages.sendAria")}
                 icon={<SendOutlined />}
                 loading={sendMutation.isPending}
                 disabled={!draft.trim()}
@@ -567,7 +574,7 @@ const MessagesPage = () => {
       </Card>
 
       <Modal
-        title="Start a conversation"
+        title={t("messages.startConversation")}
         open={newChatOpen}
         onCancel={() => {
           setNewChatOpen(false);
@@ -577,7 +584,7 @@ const MessagesPage = () => {
         destroyOnClose
       >
         <Input.Search
-          placeholder="Search students and faculty"
+          placeholder={t("messages.searchContacts")}
           value={contactSearch}
           onChange={(event) => setContactSearch(event.target.value)}
           className="mb-3"
@@ -591,7 +598,7 @@ const MessagesPage = () => {
             <List
               size="small"
               dataSource={contacts}
-              locale={{ emptyText: "No available contacts found" }}
+              locale={{ emptyText: t("messages.noContacts") }}
               renderItem={(contact) => (
                 <List.Item
                   actions={[
@@ -601,7 +608,7 @@ const MessagesPage = () => {
                       loading={directMutation.isPending}
                       onClick={() => selectContact(contact)}
                     >
-                      Message
+                      {t("messages.messageButton")}
                     </Button>,
                   ]}
                 >
@@ -618,20 +625,20 @@ const MessagesPage = () => {
         <Divider />
         <div className="space-y-3">
           <div className="flex items-center gap-2 font-medium">
-            <TeamOutlined /> Create group
+            <TeamOutlined /> {t("messages.createGroupTitle")}
           </div>
           <Input
-            aria-label="Group name"
-            placeholder="Group name"
+            aria-label={t("messages.groupNamePlaceholder")}
+            placeholder={t("messages.groupNamePlaceholder")}
             maxLength={80}
             value={groupName}
             onChange={(event) => setGroupName(event.target.value)}
           />
           <Select
-            aria-label="Group members"
+            aria-label={t("messages.groupMembersPlaceholder")}
             mode="multiple"
             className="w-full"
-            placeholder="Select at least two other members"
+            placeholder={t("messages.groupMembersPlaceholder")}
             value={groupMembers}
             options={contactOptions}
             onSearch={setContactSearch}
@@ -648,16 +655,16 @@ const MessagesPage = () => {
             disabled={!groupName.trim() || groupMembers.length < 2}
             onClick={() => groupMutation.mutate()}
           >
-            Create group
+            {t("messages.createGroupButton")}
           </Button>
           <Text type="secondary" className="block text-xs">
-            Group members can read the group’s messages and see who has read each one.
+            {t("messages.groupHint")}
           </Text>
         </div>
       </Modal>
 
       <Modal
-        title={<span><InfoCircleOutlined /> Message info</span>}
+        title={<span><InfoCircleOutlined /> {t("messages.messageInfo")}</span>}
         open={messageInfo.loading || Boolean(messageInfo.data)}
         onCancel={() => setMessageInfo({ data: null, loading: false })}
         footer={null}
@@ -667,12 +674,12 @@ const MessagesPage = () => {
         ) : messageInfo.data ? (
           <div className="space-y-3">
             <Text type="secondary">
-              Sent at {new Date(messageInfo.data.createdAt).toLocaleString()}
+              {t("messages.sentAt", { time: new Date(messageInfo.data.createdAt).toLocaleString() })}
             </Text>
             <Divider className="my-2" />
-            <p className="font-medium">Read by</p>
+            <p className="font-medium">{t("messages.readBy")}</p>
             {messageInfo.data.readReceipts.length === 0 ? (
-              <Text type="secondary">No one has read this message yet.</Text>
+              <Text type="secondary">{t("messages.noneRead")}</Text>
             ) : (
               <List
                 size="small"
@@ -682,7 +689,7 @@ const MessagesPage = () => {
                     <List.Item.Meta
                       avatar={<Avatar>{receipt.user.name.slice(0, 1)}</Avatar>}
                       title={receipt.user.name}
-                      description={`Seen ${new Date(receipt.readAt).toLocaleString()}`}
+                      description={t("messages.seenAt", { time: new Date(receipt.readAt).toLocaleString() })}
                     />
                   </List.Item>
                 )}

@@ -10,6 +10,7 @@ import {
 import { Spin } from 'antd';
 import * as faceapi from 'face-api.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -34,31 +35,29 @@ const SCAN_TIMEOUT_MS = 30_000; // stop scanning after 30 seconds
 const REQUIRED_SAMPLES = 3;
 const SAMPLE_GAP_MS = 450;
 
-const features = [
-  {
-    title: 'A second step, not a shortcut',
-    description:
-      'Your password has already been checked. This confirms it is you.',
-  },
-  {
-    title: 'Matched against your account only',
-    description:
-      'Compared with your own enrolled face, never searched across users.',
-  },
-  {
-    title: 'Designed for campus use',
-    description: 'Authentication flow for students, faculty, and admins.',
-  },
-];
-
 const FaceLoginPage = () => {
+  const { t } = useTranslation();
+  const features = [
+    {
+      title: t('faceLogin.feature1Title'),
+      description: t('faceLogin.feature1Desc'),
+    },
+    {
+      title: t('faceLogin.feature2Title'),
+      description: t('faceLogin.feature2Desc'),
+    },
+    {
+      title: t('faceLogin.feature3Title'),
+      description: t('faceLogin.feature3Desc'),
+    },
+  ];
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const scanningRef = useRef(false);
 
   const [status, setStatus] = useState<Status>('loading-models');
-  const [statusMsg, setStatusMsg] = useState('Loading face recognition models…');
+  const [statusMsg, setStatusMsg] = useState(() => t('faceLogin.loadingModels'));
   const [faceWarning, setFaceWarning] = useState<string | null>(null);
   const scanStartRef = useRef<number>(0);
   const samplesRef = useRef<number[][]>([]);
@@ -106,7 +105,7 @@ const FaceLoginPage = () => {
     const init = async () => {
       try {
         setStatus('loading-models');
-        setStatusMsg('Loading face recognition models…');
+        setStatusMsg(t('faceLogin.loadingModels'));
         const MODEL_URL = '/models';
         await Promise.all([
           faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
@@ -116,7 +115,7 @@ const FaceLoginPage = () => {
         if (cancelled) return;
 
         setStatus('starting-camera');
-        setStatusMsg('Starting webcam…');
+        setStatusMsg(t('faceLogin.startingCamera'));
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
         if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return; }
         streamRef.current = stream;
@@ -125,7 +124,7 @@ const FaceLoginPage = () => {
           await videoRef.current.play();
         }
         setStatus('camera-ready');
-        setStatusMsg('Hold your face steady — scanning…');
+        setStatusMsg(t('faceLogin.cameraReady'));
         scanStartRef.current = Date.now();
         startAutoScan();
       } catch (err) {
@@ -133,8 +132,8 @@ const FaceLoginPage = () => {
         const msg = err instanceof Error ? err.message : 'Initialization failed.';
         setStatus('error');
         setStatusMsg(msg.includes('camera') || msg.includes('Permission')
-          ? 'Camera access denied. Please allow camera permission and reload.'
-          : 'Failed to load face recognition models. Please reload the page.'
+          ? t('faceLogin.cameraDenied')
+          : t('faceLogin.modelLoadFailed')
         );
       }
     };
@@ -160,8 +159,8 @@ const FaceLoginPage = () => {
         scanningRef.current = false;
         setFaceWarning(null);
         setStatus('error');
-        setStatusMsg('No face detected within 30 seconds. Please try again.');
-        toast.error('Scanning timed out — no face detected.');
+        setStatusMsg(t('faceLogin.timeoutMsg'));
+        toast.error(t('faceLogin.timeoutToast'));
         stopCamera();
         return;
       }
@@ -184,9 +183,9 @@ const FaceLoginPage = () => {
         }
 
         if (detections.length === 0) {
-          setFaceWarning('No face detected — please look directly at the camera.');
+          setFaceWarning(t('faceLogin.noFace'));
         } else if (detections.length > 1) {
-          setFaceWarning('Multiple faces detected — only one face should be visible.');
+          setFaceWarning(t('faceLogin.multiFace'));
         } else {
           // Exactly one face. CC-60: collect several samples spaced apart
           // rather than authenticating on the first frame - a still photo
@@ -199,7 +198,10 @@ const FaceLoginPage = () => {
 
           if (samplesRef.current.length < REQUIRED_SAMPLES) {
             setStatusMsg(
-              `Hold still — ${samplesRef.current.length} of ${REQUIRED_SAMPLES} captured`,
+              t('faceLogin.capturedProgress', {
+                current: samplesRef.current.length,
+                total: REQUIRED_SAMPLES,
+              }),
             );
             setTimeout(scan, SAMPLE_GAP_MS);
             return;
@@ -207,7 +209,7 @@ const FaceLoginPage = () => {
 
           scanningRef.current = false;
           setStatus('verifying');
-          setStatusMsg('Verifying…');
+          setStatusMsg(t('faceLogin.verifying'));
 
           if (!challenge) {
             navigate('/login', { replace: true });
@@ -218,19 +220,17 @@ const FaceLoginPage = () => {
           try {
             response = await verifyFace(challenge, samplesRef.current);
           } catch (err) {
-            const msg = err instanceof Error ? err.message : 'Face verification failed.';
+            const msg = err instanceof Error ? err.message : t('faceLogin.verifyFailedShort');
             setStatus('error');
-            setStatusMsg(
-              'Face verification could not be completed. Please sign in again to retry.',
-            );
+            setStatusMsg(t('faceLogin.verifyFailed'));
             toast.error(msg);
             stopCamera();
             return;
           }
 
           setStatus('success');
-          setStatusMsg(`Welcome, ${response.user.name}!`);
-          toast.success(`Welcome back, ${response.user.name}!`);
+          setStatusMsg(t('faceLogin.welcome', { name: response.user.name }));
+          toast.success(t('faceLogin.welcomeBack', { name: response.user.name }));
           stopCamera();
           login(response.token, response.user, response.refreshToken);
           navigate(getRoleRedirect(response.user.role));
@@ -247,9 +247,7 @@ const FaceLoginPage = () => {
           scanningRef.current = false;
           setFaceWarning(null);
           setStatus('error');
-          setStatusMsg(
-            'We could not verify your face. Sign in again to retry.',
-          );
+          setStatusMsg(t('faceLogin.verifyFailedShort'));
           toast.error(msg);
           stopCamera();
           return;
@@ -293,23 +291,23 @@ const FaceLoginPage = () => {
           <span className="cc-gradient-text--onDark">Face ID</span>
         </>
       }
-      showcaseDescription="Look at your camera and sign in instantly with a biometric flow built for campus operations."
+      showcaseDescription={t('faceLogin.showcaseDesc')}
       highlights={features}
-      formEyebrow="Face Login"
-      formTitle="Authenticate with your face"
-      formDescription="Center your face in the frame and hold steady while we verify your identity."
+      formEyebrow={t('faceLogin.formEyebrow')}
+      formTitle={t('faceLogin.formTitle')}
+      formDescription={t('faceLogin.formDesc')}
       footer={
         <div className="flex flex-col items-center gap-1 text-sm">
           <span className="text-muted-foreground">
-            Use password instead?{' '}
+            {t('faceLogin.usePasswordPrompt')}{' '}
             <Link to="/login" className="font-semibold text-brand-700 transition-colors hover:text-brand-800">
-              Password Login
+              {t('faceLogin.passwordLogin')}
             </Link>
           </span>
           <span className="text-muted-foreground">
-            No account?{' '}
+            {t('faceLogin.noAccount')}{' '}
             <Link to="/register" className="font-semibold text-brand-700 transition-colors hover:text-brand-800">
-              Register
+              {t('faceLogin.register')}
             </Link>
           </span>
         </div>
@@ -388,7 +386,7 @@ const FaceLoginPage = () => {
               onClick={handleRetry}
               className="cc-btn cc-btn-primary w-full"
             >
-              Try Again
+              {t('faceLogin.tryAgain')}
             </button>
           </div>
         )}

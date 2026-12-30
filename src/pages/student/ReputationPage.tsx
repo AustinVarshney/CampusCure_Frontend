@@ -5,6 +5,7 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Card, Empty, Progress, Spin, Table, Tabs, Tag, Tooltip } from "antd";
 import { motion } from "framer-motion";
 import { Award, Info, TrendingUp } from "lucide-react";
@@ -31,6 +32,7 @@ const formatDate = (value: string) =>
 
 /** Score, rank, and how far the next one is. */
 const SummaryCard = () => {
+  const { t } = useTranslation();
   const { data, isLoading } = useQuery({
     queryKey: ["reputation-summary"],
     queryFn: getReputationSummary,
@@ -61,7 +63,7 @@ const SummaryCard = () => {
     <Card className="rounded-2xl">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-muted-foreground">Your reputation</p>
+          <p className="text-sm text-muted-foreground">{t("reputation.yourReputation")}</p>
           <div className="mt-1 flex items-center gap-3">
             <span className="text-3xl font-bold text-foreground">
               {data.reputation}
@@ -78,27 +80,25 @@ const SummaryCard = () => {
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>{data.rank}</span>
             <span>
-              {data.next.needed} more to {data.next.name}
+              {t("reputation.moreTo", { count: data.next.needed, rank: data.next.name })}
             </span>
           </div>
           <Progress percent={percent} showInfo={false} strokeColor="#0785B0" />
         </div>
       ) : (
         <p className="mt-4 text-sm text-muted-foreground">
-          You are at the highest rank.
+          {t("reputation.highestRank")}
         </p>
       )}
 
       <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
         <span>
-          Earned today: {data.earnedToday} of {data.dailyCap}
+          {t("reputation.earnedToday", { earned: data.earnedToday, cap: data.dailyCap })}
         </span>
-        <Tooltip
-          title="The cap limits points earned per day, not votes. An upvote past the cap still counts on the answer — it just stops paying."
-        >
+        <Tooltip title={t("reputation.capTooltip")}>
           <Info className="h-3.5 w-3.5 cursor-help" />
         </Tooltip>
-        {cappedOut && <Tag color="orange">Daily cap reached</Tag>}
+        {cappedOut && <Tag color="orange">{t("reputation.capReached")}</Tag>}
       </div>
     </Card>
   );
@@ -106,6 +106,7 @@ const SummaryCard = () => {
 
 /** The ledger — why the score is what it is. */
 const HistoryTab = () => {
+  const { t } = useTranslation();
   const { data = [], isLoading } = useQuery({
     queryKey: ["reputation-history"],
     queryFn: () => getReputationHistory(50),
@@ -127,11 +128,10 @@ const HistoryTab = () => {
         description={
           <div className="space-y-1">
             <p className="text-base font-medium text-foreground">
-              Nothing earned yet
+              {t("reputation.emptyHistoryTitle")}
             </p>
             <p className="text-sm text-muted-foreground">
-              Answer someone&apos;s doubt — an upvote is worth 10 points and an
-              accepted answer 15.
+              {t("reputation.emptyHistoryDesc")}
             </p>
           </div>
         }
@@ -175,6 +175,7 @@ const HistoryTab = () => {
 };
 
 const LeaderboardTab = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { data = [], isLoading } = useQuery({
     queryKey: ["reputation-leaderboard", user?.role],
@@ -191,7 +192,7 @@ const LeaderboardTab = () => {
       ),
     },
     {
-      title: "Member",
+      title: t("reputation.colMember"),
       dataIndex: "name",
       render: (_: unknown, row: LeaderboardEntry) => (
         <div className="min-w-0">
@@ -199,25 +200,25 @@ const LeaderboardTab = () => {
             {row.name || row.userID}
             {row.id === user?.id && (
               <Tag className="ml-2 rounded-full" color="blue">
-                You
+                {t("reputation.you")}
               </Tag>
             )}
           </p>
           {row.studentProfile && (
             <p className="text-xs text-muted-foreground">
-              {row.studentProfile.branch} · Sem {row.studentProfile.semester}
+              {row.studentProfile.branch} · {t("reputation.sem", { semester: row.studentProfile.semester })}
             </p>
           )}
         </div>
       ),
     },
     {
-      title: "Rank",
+      title: t("reputation.colRank"),
       dataIndex: "rank",
       render: (rank: string) => <RankBadge rank={rank} />,
     },
     {
-      title: "Points",
+      title: t("reputation.colPoints"),
       dataIndex: "reputation",
       align: "right" as const,
       render: (reputation: number) => (
@@ -236,7 +237,7 @@ const LeaderboardTab = () => {
 
   if (data.length === 0) {
     return (
-      <Empty description="Nobody has earned reputation yet. Be the first to answer a doubt." />
+      <Empty description={t("reputation.emptyLeaderboard")} />
     );
   }
 
@@ -252,17 +253,17 @@ const LeaderboardTab = () => {
 };
 
 export const ReputationPage = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const leaderboardLabel =
-    user?.role === "FACULTY" ? "Faculty leaderboard" : "Student leaderboard";
+    user?.role === "FACULTY" ? t("reputation.facultyLeaderboard") : t("reputation.studentLeaderboard");
 
   return (
     <div className="p-4 md:p-6 space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Reputation</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("reputation.title")}</h1>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          Earned by helping other students. Answering is worth about five times
-          asking.
+          {t("reputation.subtitle")}
         </p>
       </div>
 
@@ -276,7 +277,7 @@ export const ReputationPage = () => {
       <Card className="rounded-2xl">
         <Tabs
           items={[
-            { key: "history", label: "How you earned it", children: <HistoryTab /> },
+            { key: "history", label: t("reputation.historyTab"), children: <HistoryTab /> },
             {
               key: "leaderboard",
               label: leaderboardLabel,

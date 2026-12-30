@@ -19,6 +19,7 @@ import {
 import { Button, Progress, Spin, Tag } from 'antd';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
   Area,
@@ -58,6 +59,7 @@ const CountUp = ({ end, delay = 0 }: { end: number; delay?: number }) => {
 };
 
 const SuperAdminDashboard = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const isMobile = useIsMobile();
@@ -75,7 +77,7 @@ const SuperAdminDashboard = () => {
         setDashStats(d);
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load dashboard');
+        setError(err instanceof Error ? err.message : t('superAdminDashboard.loadError'));
       } finally {
         setLoading(false);
       }
@@ -97,7 +99,7 @@ const SuperAdminDashboard = () => {
     return (
       <PageTransition>
         <div className="space-y-6">
-          <h1 className="text-2xl font-bold text-foreground">Super Admin Dashboard</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('superAdminDashboard.title')}</h1>
           <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-red-600">{error}</div>
         </div>
       </PageTransition>
@@ -112,12 +114,12 @@ const SuperAdminDashboard = () => {
   const hasDepartmentData = analytics.complaintsByDept.some((item) => (item.count ?? 0) > 0);
 
   const topStats = [
-    { label: 'Total Students', value: s.totalStudents, pending: s.pendingStudents, icon: <UserOutlined />, iconColor: 'text-primary dark:text-primary', lightBg: 'bg-accent dark:bg-cyan-900/30' },
-    { label: 'Total Faculty', value: s.totalFaculty, pending: s.pendingFaculty, icon: <TeamOutlined />, iconColor: 'text-green-600 dark:text-green-400', lightBg: 'bg-green-50 dark:bg-green-900/30' },
-    { label: 'Total Admins', value: s.totalAdmins, pending: s.pendingAdmins, icon: <SafetyCertificateOutlined />, iconColor: 'text-violet-600 dark:text-violet-400', lightBg: 'bg-violet-50 dark:bg-violet-900/30' },
-    { label: 'Total Doubts', value: s.totalDoubts, pending: 0, icon: <QuestionCircleOutlined />, iconColor: 'text-orange-600 dark:text-orange-400', lightBg: 'bg-orange-50 dark:bg-orange-900/30' },
-    { label: 'Total Complaints', value: s.totalComplaints, pending: 0, icon: <FileTextOutlined />, iconColor: 'text-red-600 dark:text-red-400', lightBg: 'bg-red-50 dark:bg-red-900/30' },
-    { label: 'Resolved', value: s.resolvedComplaints, pending: 0, icon: <CheckCircleOutlined />, iconColor: 'text-teal-600 dark:text-teal-400', lightBg: 'bg-teal-50 dark:bg-teal-900/30' },
+    { label: t('superAdminDashboard.totalStudents'), value: s.totalStudents, pending: s.pendingStudents, icon: <UserOutlined />, iconColor: 'text-primary dark:text-primary', lightBg: 'bg-accent dark:bg-cyan-900/30' },
+    { label: t('superAdminDashboard.totalFaculty'), value: s.totalFaculty, pending: s.pendingFaculty, icon: <TeamOutlined />, iconColor: 'text-green-600 dark:text-green-400', lightBg: 'bg-green-50 dark:bg-green-900/30' },
+    { label: t('superAdminDashboard.totalAdmins'), value: s.totalAdmins, pending: s.pendingAdmins, icon: <SafetyCertificateOutlined />, iconColor: 'text-violet-600 dark:text-violet-400', lightBg: 'bg-violet-50 dark:bg-violet-900/30' },
+    { label: t('superAdminDashboard.totalDoubts'), value: s.totalDoubts, pending: 0, icon: <QuestionCircleOutlined />, iconColor: 'text-orange-600 dark:text-orange-400', lightBg: 'bg-orange-50 dark:bg-orange-900/30' },
+    { label: t('superAdminDashboard.totalComplaints'), value: s.totalComplaints, pending: 0, icon: <FileTextOutlined />, iconColor: 'text-red-600 dark:text-red-400', lightBg: 'bg-red-50 dark:bg-red-900/30' },
+    { label: t('superAdminDashboard.resolved'), value: s.resolvedComplaints, pending: 0, icon: <CheckCircleOutlined />, iconColor: 'text-teal-600 dark:text-teal-400', lightBg: 'bg-teal-50 dark:bg-teal-900/30' },
   ];
 
   return (
@@ -134,22 +136,22 @@ const SuperAdminDashboard = () => {
           <div className="dashboard-hero__glow dashboard-hero__glow--secondary" aria-hidden="true" />
           <div className="relative z-10">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl font-bold">Super Admin Control Center</h1>
-              <Tag color="gold" className="font-semibold">SUPER ADMIN</Tag>
+              <h1 className="text-2xl font-bold">{t('superAdminDashboard.controlCenter')}</h1>
+              <Tag color="gold" className="font-semibold">{t('superAdminDashboard.badge')}</Tag>
             </div>
-            <p className="text-brand-100/75 mt-1 text-sm">Welcome, {user?.name} · Full system access</p>
+            <p className="text-brand-100/75 mt-1 text-sm">{t('superAdminDashboard.welcome', { name: user?.name ?? '' })}</p>
             <div className="grid grid-cols-1 min-[460px]:grid-cols-2 gap-3 mt-4">
               <button
                 onClick={() => navigate('/superadmin/settings')}
                 className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-brand-900 shadow-lg shadow-brand-950/25 transition-colors hover:bg-brand-50 w-full"
               >
-                <SettingOutlined /> System Config
+                <SettingOutlined /> {t('superAdminDashboard.systemConfig')}
               </button>
               <button
                 onClick={() => navigate('/admin/users')}
                 className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-white/20 bg-white/10 backdrop-blur-sm text-white text-sm font-medium hover:bg-white/20 transition-colors cursor-pointer w-full"
               >
-                <TeamOutlined /> Manage Users
+                <TeamOutlined /> {t('superAdminDashboard.manageUsers')}
               </button>
             </div>
           </div>
@@ -165,14 +167,18 @@ const SuperAdminDashboard = () => {
             <div className="flex items-center gap-3">
               <ClockCircleOutlined className="text-orange-500 text-lg" />
               <div>
-                <p className="font-semibold text-orange-800 dark:text-orange-300">Pending Approvals</p>
+                <p className="font-semibold text-orange-800 dark:text-orange-300">{t('superAdminDashboard.pendingApprovals')}</p>
                 <p className="text-xs text-orange-600 dark:text-orange-300">
-                  {s.pendingStudents} students · {s.pendingFaculty} faculty · {s.pendingAdmins} admins
+                  {t('superAdminDashboard.pendingBreakdown', {
+                    students: s.pendingStudents,
+                    faculty: s.pendingFaculty,
+                    admins: s.pendingAdmins,
+                  })}
                 </p>
               </div>
             </div>
             <Button size="small" className="rounded-xl" onClick={() => navigate('/admin/users')}>
-              Review Now
+              {t('superAdminDashboard.reviewNow')}
             </Button>
           </motion.div>
         )}
@@ -197,7 +203,7 @@ const SuperAdminDashboard = () => {
                 </div>
                 <div className="text-xs text-muted-foreground mt-0.5">{stat.label}</div>
                 {stat.pending > 0 && (
-                  <Tag color="orange" className="mt-1 text-[10px]">{stat.pending} pending</Tag>
+                  <Tag color="orange" className="mt-1 text-[10px]">{t('superAdminDashboard.pendingCount', { count: stat.pending })}</Tag>
                 )}
               </div>
             </motion.div>
@@ -222,15 +228,15 @@ const SuperAdminDashboard = () => {
                   format={(p) => <span className="text-2xl font-bold text-foreground">{p}%</span>}
                   size={140}
                 />
-                <p className="text-sm font-medium text-foreground mt-3">System Resolution Rate</p>
-                <p className="text-xs text-muted-foreground">{s.resolvedComplaints} of {s.totalComplaints} complaints resolved</p>
+                <p className="text-sm font-medium text-foreground mt-3">{t('superAdminDashboard.resolutionRate')}</p>
+                <p className="text-xs text-muted-foreground">{t('superAdminDashboard.resolvedRatio', { resolved: s.resolvedComplaints, total: s.totalComplaints })}</p>
               </>
             ) : (
               <div className="text-center py-8">
                 <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
                   <BarChartOutlined className="text-xl" aria-hidden="true" />
                 </div>
-                <p className="text-sm font-medium text-foreground">No Complaints Yet</p>
+                <p className="text-sm font-medium text-foreground">{t('superAdminDashboard.noComplaintsYet')}</p>
               </div>
             )}
           </motion.div>
@@ -242,7 +248,7 @@ const SuperAdminDashboard = () => {
             transition={{ delay: 0.85 }}
             className="dashboard-card lg:col-span-2"
           >
-            <h3 className="font-semibold text-foreground mb-4">Monthly Trends</h3>
+            <h3 className="font-semibold text-foreground mb-4">{t('superAdminDashboard.monthlyTrends')}</h3>
             {hasMonthlyTrendData ? (
               <ResponsiveContainer width="100%" height={isMobile ? 200 : 220}>
                 <AreaChart data={analytics.complaintsByMonth}>
@@ -260,8 +266,8 @@ const SuperAdminDashboard = () => {
                   <XAxis dataKey="month" tick={{ fontSize: isMobile ? 11 : 12 }} interval="preserveStartEnd" />
                   <YAxis tick={{ fontSize: isMobile ? 11 : 12 }} width={isMobile ? 28 : 36} />
                   <Tooltip />
-                  <Area type="monotone" dataKey="complaints" stroke="#0785B0" fillOpacity={1} fill="url(#saColorTotal)" strokeWidth={2} name="Total" />
-                  <Area type="monotone" dataKey="resolved" stroke="#25A179" fillOpacity={1} fill="url(#saColorResolved)" strokeWidth={2} name="Resolved" />
+                  <Area type="monotone" dataKey="complaints" stroke="#0785B0" fillOpacity={1} fill="url(#saColorTotal)" strokeWidth={2} name={t('superAdminDashboard.trendTotal')} />
+                  <Area type="monotone" dataKey="resolved" stroke="#25A179" fillOpacity={1} fill="url(#saColorResolved)" strokeWidth={2} name={t('superAdminDashboard.trendResolved')} />
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
@@ -269,7 +275,7 @@ const SuperAdminDashboard = () => {
                 <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
                   <LineChartOutlined className="text-xl" aria-hidden="true" />
                 </div>
-                <p className="text-sm font-medium text-foreground">No Trend Data Yet</p>
+                <p className="text-sm font-medium text-foreground">{t('superAdminDashboard.noTrendData')}</p>
               </div>
             )}
           </motion.div>
@@ -283,7 +289,7 @@ const SuperAdminDashboard = () => {
             transition={{ delay: 0.9 }}
             className="dashboard-card"
           >
-            <h3 className="font-semibold text-foreground mb-4">By Category</h3>
+            <h3 className="font-semibold text-foreground mb-4">{t('superAdminDashboard.byCategory')}</h3>
             {hasCategoryData ? (
               <ResponsiveContainer width="100%" height={isMobile ? 230 : 300}>
                 <PieChart>
@@ -308,7 +314,7 @@ const SuperAdminDashboard = () => {
                 <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-violet-50 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400">
                   <TagsOutlined className="text-xl" aria-hidden="true" />
                 </div>
-                <p className="text-sm font-medium text-foreground">No Category Data</p>
+                <p className="text-sm font-medium text-foreground">{t('superAdminDashboard.noCategoryData')}</p>
               </div>
             )}
           </motion.div>
@@ -319,7 +325,7 @@ const SuperAdminDashboard = () => {
             transition={{ delay: 0.95 }}
             className="dashboard-card"
           >
-            <h3 className="font-semibold text-foreground mb-4">By Department</h3>
+            <h3 className="font-semibold text-foreground mb-4">{t('superAdminDashboard.byDepartment')}</h3>
             {hasDepartmentData ? (
               <ResponsiveContainer width="100%" height={isMobile ? 230 : 260}>
                 <BarChart
@@ -328,7 +334,7 @@ const SuperAdminDashboard = () => {
                   margin={isMobile ? { top: 0, right: 12, left: 12, bottom: 24 } : { top: 0, right: 30, left: 30, bottom: 30 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(214 20% 91%)" />
-                  <XAxis type="number" label={{ value: 'Count', position: 'insideBottom', offset: -15, fontSize: 15 }} tick={{ fontSize: isMobile ? 11 : 12 }} />
+                  <XAxis type="number" label={{ value: t('superAdminDashboard.countAxis'), position: 'insideBottom', offset: -15, fontSize: 15 }} tick={{ fontSize: isMobile ? 11 : 12 }} />
                   <YAxis type="category" dataKey="dept" width={1} tick={false} />
                   <Tooltip />
                   <Bar dataKey="count" fill="#7B55E0" radius={[0, 6, 6, 0]}>
@@ -341,7 +347,7 @@ const SuperAdminDashboard = () => {
                 <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-violet-50 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400">
                   <ApartmentOutlined className="text-xl" aria-hidden="true" />
                 </div>
-                <p className="text-sm font-medium text-foreground">No Department Data</p>
+                <p className="text-sm font-medium text-foreground">{t('superAdminDashboard.noDeptData')}</p>
               </div>
             )}
           </motion.div>
@@ -355,7 +361,7 @@ const SuperAdminDashboard = () => {
           className="dashboard-card"
         >
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-foreground">Admin Overview</h3>
+            <h3 className="font-semibold text-foreground">{t('superAdminDashboard.adminOverview')}</h3>
             {/* Inline admin management not shown here */}
           </div>
           {superStats!.adminProfiles.length === 0 ? (
@@ -363,7 +369,7 @@ const SuperAdminDashboard = () => {
               <div className="mx-auto mb-2 flex size-10 items-center justify-center rounded-full bg-accent text-primary">
                 <UserOutlined className="text-lg" aria-hidden="true" />
               </div>
-              <p className="text-sm text-muted-foreground">No admin profiles found</p>
+              <p className="text-sm text-muted-foreground">{t('superAdminDashboard.noAdmins')}</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -380,7 +386,7 @@ const SuperAdminDashboard = () => {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <Tag color={admin.adminLevel === 'SUPER' ? 'gold' : 'blue'} className="text-xs">{admin.adminLevel}</Tag>
-                    <Tag color={admin.user.isActive ? 'green' : 'red'} className="text-xs">{admin.user.isActive ? 'Active' : 'Inactive'}</Tag>
+                    <Tag color={admin.user.isActive ? 'green' : 'red'} className="text-xs">{admin.user.isActive ? t('superAdminDashboard.active') : t('superAdminDashboard.inactive')}</Tag>
                   </div>
                 </div>
               ))}

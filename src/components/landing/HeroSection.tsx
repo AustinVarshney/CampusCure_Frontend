@@ -1,226 +1,269 @@
 import {
   ArrowRightOutlined,
   CheckCircleFilled,
-  ClockCircleFilled,
-  MessageFilled,
+  PauseCircleOutlined,
+  PlayCircleOutlined,
   SafetyCertificateFilled,
   ThunderboltFilled,
 } from "@ant-design/icons";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
+import CampusSceneFallback from "@/components/landing/CampusSceneFallback";
+import {
+  HERO_DEMOS,
+  HeroDemoPanelContent,
+} from "@/components/landing/heroDemoConfig";
+
+const StudentHeroCanvas = lazy(
+  () => import("@/components/landing/StudentHeroExperience"),
+);
 
 const CHIPS = [
-  { label: "Multi-role dashboards", icon: <SafetyCertificateFilled /> },
-  { label: "Face-verified sign-in", icon: <CheckCircleFilled /> },
-  { label: "Live analytics", icon: <ThunderboltFilled /> },
-];
-
-/** Rows of the preview panel. Illustrative, not live data. */
-const PREVIEW_ROWS = [
-  {
-    title: "Projector not working — Lab C-204",
-    meta: "Raised 2h ago",
-    status: "In progress",
-    tone: "warning" as const,
-  },
-  {
-    title: "How does indexing affect JOIN cost?",
-    meta: "3 answers · faculty verified",
-    status: "Answered",
-    tone: "success" as const,
-  },
-  {
-    title: "Broken seating — Lecture Hall B",
-    meta: "Assigned to Facilities",
-    status: "Resolved",
-    tone: "success" as const,
-  },
-];
-
-const TONE: Record<"warning" | "success", string> = {
-  warning: "bg-warning/12 text-warning",
-  success: "bg-success/12 text-success",
-};
-
-const PREVIEW_STATS = [
-  { label: "Open", value: "3", icon: <ClockCircleFilled /> },
-  { label: "Answered", value: "12", icon: <MessageFilled /> },
-  { label: "Resolved", value: "27", icon: <CheckCircleFilled /> },
+  { key: "landing.chip1", icon: <ThunderboltFilled /> },
+  { key: "landing.chip2", icon: <SafetyCertificateFilled /> },
+  { key: "landing.chip3", icon: <CheckCircleFilled /> },
 ];
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 14 },
   show: { opacity: 1, y: 0 },
 };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const HeroSection = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
+
+  useEffect(() => {
+    const rmq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (rmq.matches) setIsPlaying(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((i) => (i + 1) % HERO_DEMOS.length);
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [isPlaying]);
+
+  const active = HERO_DEMOS[activeIndex];
 
   return (
-    <section className="relative flex min-h-[92vh] items-center overflow-hidden pb-20 pt-32 sm:pt-36">
-      {/* Backdrop: grid texture, then two slow-drifting colour washes. All of
-          it is decorative and sits behind the content. */}
-      <div className="cc-grid" aria-hidden="true" />
+    <section className="relative flex w-full flex-col justify-between overflow-x-clip pt-18 lg:h-screen lg:min-h-[640px] lg:max-h-[900px] lg:pt-20">
+      {/* ── Full-Width Studio 3D Background (Boy Student at Laptop) ── */}
+      <div className="pointer-events-none absolute inset-0 z-0 hidden lg:block">
+        <Suspense fallback={<CampusSceneFallback />}>
+          <StudentHeroCanvas activeIndex={activeIndex} isPlaying={isPlaying} />
+        </Suspense>
+      </div>
+
+      {/* Balanced left-side readability scrim */}
       <div
         aria-hidden="true"
-        className="cc-orb cc-animate-float-a -left-32 top-10 h-96 w-96 bg-brand-400/10"
+        className="pointer-events-none absolute inset-0 z-10 hidden bg-gradient-to-r from-background via-background/86 via-34% to-transparent lg:block"
       />
       <div
         aria-hidden="true"
-        className="cc-orb cc-animate-float-b -right-24 top-1/3 h-80 w-80 bg-brand-300/6"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden h-16 bg-gradient-to-t from-background/85 to-transparent lg:block"
       />
 
-      <div className="cc-container relative">
-        <motion.div
-          initial="hidden"
-          animate="show"
-          transition={{ staggerChildren: 0.09, delayChildren: 0.05 }}
-          className="grid min-w-0 items-center gap-14 lg:grid-cols-[1.05fr_1fr] lg:gap-16"
-        >
-          {/* ── Copy ─────────────────────────────────────────────────── */}
-          <div className="min-w-0 text-center lg:text-left">
-            <motion.div variants={fadeUp} transition={{ duration: 0.5, ease: EASE }}>
-              <span className="cc-eyebrow">
+      {/* ── Single-Screen Hero Content Container ────────────────────── */}
+      <div className="cc-container relative z-20 flex flex-1 flex-col justify-between py-4 sm:py-5 lg:py-6">
+        <div className="grid flex-1 items-center gap-6 lg:grid-cols-[minmax(360px,42%)_1fr] lg:gap-8">
+          {/* Left Copy Column — Tightened so ALL content & CTAs fit in one screen */}
+          <motion.div
+            initial="hidden"
+            animate="show"
+            transition={{ staggerChildren: 0.06, delayChildren: 0.02 }}
+            className="max-w-lg"
+          >
+            <motion.div variants={fadeUp} transition={{ duration: 0.4, ease: EASE }}>
+              <span className="cc-eyebrow bg-card/85 backdrop-blur-md">
                 <span className="relative flex h-1.5 w-1.5">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-brand-500 opacity-75 animation:cc-pulse-ring_2s_ease-out_infinite" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-600" />
+                  <span className="cc-animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-cyan-500 opacity-75" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-cyan-500" />
                 </span>
-                One platform for the whole campus
+                {t("landing.heroEyebrow")}
               </span>
             </motion.div>
 
             <motion.h1
               variants={fadeUp}
-              transition={{ duration: 0.6, ease: EASE }}
-              className="cc-display mt-6"
+              transition={{ duration: 0.48, ease: EASE }}
+              className="mt-3.5 font-display text-4xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-5xl lg:text-[3.35rem]"
             >
-              The smart way to run{" "}
-              <span className="cc-gradient-text">campus life</span>
+              {t("landing.heroTitleBefore")}{" "}
+              <span className="bg-gradient-to-r from-blue-600 via-cyan-500 to-teal-400 bg-clip-text text-transparent">
+                {t("landing.heroTitleAccent")}
+              </span>
             </motion.h1>
 
             <motion.p
               variants={fadeUp}
-              transition={{ duration: 0.5, ease: EASE }}
-              className="cc-lede mx-auto mt-6 max-w-xl lg:mx-0"
+              transition={{ duration: 0.42, ease: EASE }}
+              className="mt-2.5 font-display text-sm font-semibold tracking-wide text-primary sm:text-base"
             >
-              Route complaints to the right desk, let students answer each other
-              under faculty supervision, and give administrators the numbers
-              behind both — in a single workspace.
+              {t("landing.heroSubtitle")}
             </motion.p>
 
+            <motion.p
+              variants={fadeUp}
+              transition={{ duration: 0.42, ease: EASE }}
+              className="mt-2.5 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-[15px]"
+            >
+              {t("landing.heroDesc")}
+            </motion.p>
+
+            {/* Both CTAs side-by-side on one clean row above the fold */}
             <motion.div
               variants={fadeUp}
-              transition={{ duration: 0.5, ease: EASE }}
-              className="mt-9 flex flex-wrap justify-center gap-3 lg:justify-start"
+              transition={{ duration: 0.42, ease: EASE }}
+              className="mt-5 flex flex-wrap items-center gap-2.5"
             >
               <button
                 onClick={() => navigate("/register")}
-                className="cc-btn cc-btn-primary cc-btn--lg group"
+                className="cc-btn cc-btn-primary group h-11 px-5 text-sm shadow-md"
               >
-                Get started free
+                {t("landing.heroCtaPrimary")}
                 <ArrowRightOutlined className="transition-transform duration-300 group-hover:translate-x-1" />
               </button>
               <button
                 onClick={() =>
                   document
-                    .getElementById("features")
+                    .getElementById("ai-intelligence")
                     ?.scrollIntoView({ behavior: "smooth" })
                 }
-                className="cc-btn cc-btn-secondary cc-btn--lg"
+                className="cc-btn cc-btn-secondary h-11 bg-card/90 px-5 text-sm backdrop-blur-md"
               >
-                Explore features
+                {t("landing.heroCtaSecondary")}
               </button>
             </motion.div>
 
             <motion.ul
               variants={fadeUp}
-              transition={{ duration: 0.5, ease: EASE }}
-              className="mt-8 flex flex-wrap justify-center gap-2.5 lg:justify-start"
+              transition={{ duration: 0.42, ease: EASE }}
+              className="mt-4 flex flex-wrap gap-2"
             >
               {CHIPS.map((chip) => (
-                <li key={chip.label} className="cc-chip">
-                  <span className="text-brand-600">{chip.icon}</span>
-                  {chip.label}
+                <li key={chip.key} className="cc-chip bg-card/85 backdrop-blur-md">
+                  <span className="text-cyan-500">{chip.icon}</span>
+                  {t(chip.key)}
                 </li>
               ))}
             </motion.ul>
-          </div>
 
-          {/* ── Product preview ──────────────────────────────────────── */}
-          <motion.div
-            variants={fadeUp}
-            transition={{ duration: 0.7, ease: EASE }}
-            className="relative mx-auto w-full min-w-0 max-w-lg lg:max-w-none"
-          >
-            {/* Glow pooled under the panel so it lifts off the page. */}
-            <div
-              aria-hidden="true"
-              className="absolute inset-x-6 bottom-2 h-24 rounded-full bg-brand-600/25 blur-3xl"
-            />
+            <motion.p
+              variants={fadeUp}
+              transition={{ duration: 0.42, ease: EASE }}
+              className="mt-3 text-[11px] font-medium text-muted-foreground"
+            >
+              {t("landing.heroAmuNote")}
+            </motion.p>
+          </motion.div>
 
-            <div className="cc-card relative overflow-hidden shadow-var(--shadow-xl)">
-              {/* Title bar */}
-              <div className="flex items-center gap-2 border-b border-border bg-surface px-4 py-3">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-400/70" />
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/70" />
-                <span className="ml-3 text-xs font-medium text-muted-foreground">
-                  Student dashboard
-                </span>
-              </div>
+          {/* Right Visual Area: Floating card sits cleanly above & right of the laptop, clear of student's head */}
+          <div className="relative flex flex-col gap-3 lg:h-full lg:items-end lg:justify-start lg:pt-0">
+            {/* Mobile / Tablet 3D canvas stacked cleanly below headline */}
+            <div className="relative h-[280px] w-full overflow-hidden rounded-3xl border border-border/70 sm:h-[340px] lg:hidden">
+              <Suspense fallback={<CampusSceneFallback />}>
+                <StudentHeroCanvas activeIndex={activeIndex} isPlaying={isPlaying} />
+              </Suspense>
+            </div>
 
-              <div className="space-y-4 p-4 sm:p-5">
-                <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3">
-                  {PREVIEW_STATS.map((stat) => (
-                    <div
-                      key={stat.label}
-                      className="min-w-0 rounded-xl border border-border bg-surface p-2.5 sm:p-3"
-                    >
-                      <span className="text-sm text-brand-600">{stat.icon}</span>
-                      <div className="mt-1.5 font-display text-xl font-bold tracking-tight sm:text-2xl">
-                        {stat.value}
-                      </div>
-                      <div className="truncate text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
-                        {stat.label}
+            <div className="relative flex w-full justify-end lg:mr-[-1.5rem] lg:mt-4 lg:w-[272px] lg:translate-x-8">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={active.id}
+                  initial={{ opacity: 0, y: 34, scale: 0.65 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 34, scale: 0.65 }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 340,
+                    damping: 26,
+                    mass: 0.85,
+                  }}
+                  style={{ transformOrigin: "bottom left" }}
+                  className="w-full rounded-2xl border border-border/80 bg-card/94 p-3 shadow-[0_18px_46px_rgba(15,23,42,0.13)] backdrop-blur-md will-change-transform"
+                >
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm ${active.accent}`}
+                      >
+                        {active.icon}
+                      </span>
+                      <div>
+                        <p className="text-xs font-bold leading-tight text-foreground">
+                          {active.label}
+                        </p>
+                        <p className="text-[10px] leading-tight text-muted-foreground">
+                          {active.shortDesc}
+                        </p>
                       </div>
                     </div>
-                  ))}
-                </div>
-
-                <ul className="space-y-2">
-                  {PREVIEW_ROWS.map((row, i) => (
-                    <motion.li
-                      key={row.title}
-                      initial={{ opacity: 0, x: 12 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.45, delay: 0.5 + i * 0.12, ease: EASE }}
-                      className="flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-[13px] font-semibold">
-                          {row.title}
-                        </div>
-                        <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                          {row.meta}
-                        </div>
-                      </div>
-                      <span
-                        className={
-                          "shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide " +
-                          TONE[row.tone]
-                        }
-                      >
-                        {row.status}
-                      </span>
-                    </motion.li>
-                  ))}
-                </ul>
-              </div>
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Demo
+                    </span>
+                  </div>
+                  <HeroDemoPanelContent id={active.id} />
+                  {/* Subtle downward glow pointer connecting card cleanly down to the laptop screen */}
+                  <span
+                    aria-hidden="true"
+                    className="ml-8 mt-2 hidden h-6 w-px bg-gradient-to-b from-cyan-500/80 to-transparent lg:block"
+                  />
+                </motion.div>
+              </AnimatePresence>
             </div>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
+
+        {/* ── Single-Row Bottom Feature Controls (Hover OR Click Emerges Panel) ── */}
+        <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1 pt-2 sm:overflow-visible lg:justify-end">
+          <div className="flex flex-nowrap items-center gap-1.5 sm:flex-wrap lg:justify-end">
+            <button
+              type="button"
+              onClick={() => setIsPlaying((p) => !p)}
+              aria-label={isPlaying ? "Pause demo sequence" : "Play demo sequence"}
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-card/92 px-3 text-[11px] font-semibold text-foreground shadow-sm backdrop-blur-md transition-colors hover:border-primary/50 cursor-pointer"
+            >
+              {isPlaying ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
+              <span>{isPlaying ? "Pause" : "Play"}</span>
+            </button>
+
+            {HERO_DEMOS.map((demo, idx) => {
+              const isSelected = idx === activeIndex;
+              return (
+                <button
+                  key={demo.id}
+                  type="button"
+                  onMouseEnter={() => {
+                    setActiveIndex(idx);
+                    setIsPlaying(false);
+                  }}
+                  onClick={() => {
+                    setActiveIndex(idx);
+                    setIsPlaying(false);
+                  }}
+                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11px] font-semibold shadow-sm backdrop-blur-md transition-colors cursor-pointer ${
+                    isSelected
+                      ? "border-primary bg-primary text-primary-foreground shadow-md"
+                      : "border-border/80 bg-card/92 text-foreground hover:border-primary/50 hover:bg-card"
+                  }`}
+                >
+                  <span className="inline-flex text-xs">{demo.icon}</span>
+                  <span>{demo.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -6,6 +6,7 @@
  */
 
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { DOUBT_STATUS } from "@/lib/statusStyles";
 import { Badge, PageHeader, PageShell } from "@/components/app/PageShell";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,6 +31,7 @@ const formatDate = (value: string) =>
   });
 
 export const SavedDoubts = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -54,8 +56,8 @@ export const SavedDoubts = () => {
     <PageShell>
       <PageHeader
         icon={<BookOutlined />}
-        title="Saved Doubts"
-        description="Your private shelf — nobody else can see this list"
+        title={t("saved.title")}
+        description={t("saved.description")}
       />
 
       {isLoading ? (
@@ -71,11 +73,10 @@ export const SavedDoubts = () => {
             description={
               <div className="space-y-1">
                 <p className="text-base font-medium text-foreground">
-                  Nothing saved yet
+                  {t("saved.emptyTitle")}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Tap the bookmark on any doubt to keep it here — useful for the
-                  good explanation you will want again before an exam.
+                  {t("saved.emptyDesc")}
                 </p>
               </div>
             }
@@ -102,7 +103,7 @@ export const SavedDoubts = () => {
                   </p>
                   <div className="flex gap-1.5 mt-2 flex-wrap">
                     <Badge tone="escalate">{doubt.subject}</Badge>
-                    <Tag>Sem {doubt.semester}</Tag>
+                    <Tag>{t("saved.sem", { semester: doubt.semester })}</Tag>
                     <TagChipList
                       labels={doubt.labels}
                       labelsNormalized={doubt.labelsNormalized}
@@ -121,13 +122,13 @@ export const SavedDoubts = () => {
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <MessageOutlined /> {doubt.answerCount} answers
+                  <MessageOutlined /> {t("saved.answers", { count: doubt.answerCount })}
                 </span>
                 <span className="flex items-center gap-1">
-                  <EyeOutlined /> {doubt.views} views
+                  <EyeOutlined /> {t("saved.views", { count: doubt.views })}
                 </span>
-                <span>by {doubt.postedBy.name || doubt.postedBy.userID}</span>
-                {doubt.savedAt && <span>saved {formatDate(doubt.savedAt)}</span>}
+                <span>{t("saved.by", { name: doubt.postedBy.name || doubt.postedBy.userID })}</span>
+                {doubt.savedAt && <span>{t("saved.savedOn", { date: formatDate(doubt.savedAt) })}</span>}
               </div>
             </motion.div>
           ))}

@@ -2,9 +2,11 @@ import Wordmark from "@/components/brand/Wordmark";
 import { ArrowLeftOutlined, CompassOutlined } from "@ant-design/icons";
 import { motion } from "framer-motion";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 
 const NotFound = () => {
+  const { t } = useTranslation();
   const location = useLocation();
 
   useEffect(() => {
@@ -41,29 +43,28 @@ const NotFound = () => {
         </p>
 
         <h1 className="mt-4 font-display text-2xl font-bold tracking-tight">
-          This page took a wrong turn
+          {t("notFound.title")}
         </h1>
 
         <p className="cc-lede mx-auto mt-3 max-w-md">
-          We could not find{" "}
+          {t("notFound.descriptionBefore")}{" "}
           <code className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[0.8em] text-brand-700">
             {location.pathname}
           </code>
-          . It may have moved, or the link that brought you here may be out of
-          date.
+          {t("notFound.descriptionAfter")}
         </p>
 
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <Link to="/" className="cc-btn cc-btn-primary cc-btn--lg">
             <ArrowLeftOutlined />
-            Back to home
+            {t("notFound.backHome")}
           </Link>
           <button
             onClick={() => window.history.back()}
             className="cc-btn cc-btn-secondary cc-btn--lg"
           >
             <CompassOutlined />
-            Go back
+            {t("notFound.goBack")}
           </button>
         </div>
       </motion.div>

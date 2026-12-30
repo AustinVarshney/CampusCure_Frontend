@@ -19,7 +19,9 @@ import {
 import { Progress, Spin, message } from 'antd';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useLabels } from '@/i18n';
 
 const CountUp = ({ end, delay = 0 }: { end: number; delay?: number }) => {
   const [count, setCount] = useState(0);
@@ -42,6 +44,8 @@ const CountUp = ({ end, delay = 0 }: { end: number; delay?: number }) => {
 
 
 const FacultyDashboard = () => {
+  const { t } = useTranslation();
+  const labels = useLabels();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [assignedComplaintsData, setAssignedComplaintsData] = useState<Complaint[]>([]);  
@@ -53,10 +57,10 @@ const FacultyDashboard = () => {
   const resolveRate = assignedComplaintsData.length > 0 ? Math.round((resolvedCount / assignedComplaintsData.length) * 100) : 0;
 
   const stats = [
-    { label: 'Assigned', value: assignedComplaintsData.length, icon: <FileTextOutlined />, iconColor: 'text-primary dark:text-primary', lightBg: 'bg-accent dark:bg-cyan-900/30' },
-    { label: 'Resolved', value: resolvedCount, icon: <CheckCircleOutlined />, iconColor: 'text-green-600 dark:text-green-400', lightBg: 'bg-green-50 dark:bg-green-900/30' },
-    { label: 'Pending Verification', value: pendingConfirmationCount, icon: <ClockCircleOutlined />, iconColor: 'text-primary dark:text-primary', lightBg: 'bg-accent dark:bg-blue-900/30' },
-    { label: 'Pending Doubts', value: unresolvedDoubts.length, icon: <QuestionCircleOutlined />, iconColor: 'text-orange-600 dark:text-orange-400', lightBg: 'bg-orange-50 dark:bg-orange-900/30' },
+    { label: t('facultyDashboard.assigned'), value: assignedComplaintsData.length, icon: <FileTextOutlined />, iconColor: 'text-primary dark:text-primary', lightBg: 'bg-accent dark:bg-cyan-900/30' },
+    { label: t('facultyDashboard.resolved'), value: resolvedCount, icon: <CheckCircleOutlined />, iconColor: 'text-green-600 dark:text-green-400', lightBg: 'bg-green-50 dark:bg-green-900/30' },
+    { label: t('facultyDashboard.pendingVerification'), value: pendingConfirmationCount, icon: <ClockCircleOutlined />, iconColor: 'text-primary dark:text-primary', lightBg: 'bg-accent dark:bg-blue-900/30' },
+    { label: t('facultyDashboard.pendingDoubts'), value: unresolvedDoubts.length, icon: <QuestionCircleOutlined />, iconColor: 'text-orange-600 dark:text-orange-400', lightBg: 'bg-orange-50 dark:bg-orange-900/30' },
   ];
 
   useEffect(() => {
@@ -77,7 +81,7 @@ const FacultyDashboard = () => {
         setUnresolvedDoubts(data || []);
       } catch (e: unknown) {
         console.error('Error fetching recent doubts:', e);
-        message.error(e instanceof Error ? e.message : 'Failed to fetch recent doubts');
+        message.error(e instanceof Error ? e.message : t('facultyDashboard.fetchDoubtsError'));
       } finally {
         setIsLoadingDoubts(false);
       }
@@ -100,22 +104,22 @@ const FacultyDashboard = () => {
           <div className="dashboard-hero__glow dashboard-hero__glow--primary" aria-hidden="true" />
           <div className="dashboard-hero__glow dashboard-hero__glow--secondary" aria-hidden="true" />
           <div className="relative z-10">
-            <h1 className="text-2xl font-bold">Hello, {user?.name}!</h1>
+            <h1 className="text-2xl font-bold">{t('facultyDashboard.hello', { name: user?.name ?? '' })}</h1>
             <p className="text-brand-100/75 mt-1 text-sm">
-              Faculty Dashboard
+              {t('facultyDashboard.subtitle')}
             </p>
             <div className="mt-4 grid grid-cols-1 min-[460px]:grid-cols-2 gap-3">
               <button
                 onClick={() => navigate('/faculty/complaints')}
                 className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand-900 shadow-lg shadow-brand-950/25 transition-colors hover:bg-brand-50"
               >
-                <FileTextOutlined /> View Complaints
+                <FileTextOutlined /> {t('facultyDashboard.viewComplaints')}
               </button>
               <button
                 onClick={() => navigate('/faculty/doubts')}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition-colors cursor-pointer hover:bg-white/20 disabled:bg-white/6 disabled:border-white/15 disabled:text-white/55 disabled:cursor-not-allowed disabled:hover:bg-white/6"
               >
-                <QuestionCircleOutlined /> Answer Doubts
+                <QuestionCircleOutlined /> {t('facultyDashboard.answerDoubts')}
               </button>
             </div>
           </div>
@@ -163,16 +167,16 @@ const FacultyDashboard = () => {
                   format={(p) => <span className="text-2xl font-bold text-foreground">{p}%</span>}
                   size={140}
                 />
-                <p className="text-sm font-medium text-foreground mt-3">Complaint Resolution</p>
-                <p className="text-xs text-muted-foreground">{resolvedCount} of {assignedComplaintsData.length} resolved</p>
+                <p className="text-sm font-medium text-foreground mt-3">{t('facultyDashboard.resolutionTitle')}</p>
+                <p className="text-xs text-muted-foreground">{t('facultyDashboard.resolutionRatio', { resolved: resolvedCount, total: assignedComplaintsData.length })}</p>
               </>
             ) : (
               <div className="text-center py-8">
                 <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
                   <BarChartOutlined className="text-xl" aria-hidden="true" />
                 </div>
-                <p className="text-sm font-medium text-foreground">No Complaints Assigned</p>
-                <p className="text-xs text-muted-foreground mt-1">Resolution rate will appear once complaints are assigned</p>
+                <p className="text-sm font-medium text-foreground">{t('facultyDashboard.noComplaintsAssigned')}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t('facultyDashboard.resolutionHint')}</p>
               </div>
             )}
           </motion.div>
@@ -186,11 +190,11 @@ const FacultyDashboard = () => {
           >
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold text-foreground flex items-center gap-2">
-                <ClockCircleOutlined className="text-primary" /> Assigned Complaints
+                <ClockCircleOutlined className="text-primary" /> {t('facultyDashboard.assignedComplaints')}
               </h3>
               {assignedComplaintsData.length > 0 && (
                 <button onClick={() => navigate('/faculty/complaints')} className="text-xs text-primary hover:text-primary transition-colors cursor-pointer">
-                  View All <ArrowRightOutlined />
+                  {t('facultyDashboard.viewAll')} <ArrowRightOutlined />
                 </button>
               )}
             </div>
@@ -200,15 +204,15 @@ const FacultyDashboard = () => {
                   <div key={c.id} className="flex items-center justify-between p-3 rounded-xl bg-muted/10 border /50 hover:border-primary/30 transition">
                     <div className="flex-1">
                       <p className="text-sm font-medium text-foreground">{c.title}</p>
-                      <p className="text-xs text-muted-foreground">Room {c.classroomNumber} · Block {c.block}</p>
+                      <p className="text-xs text-muted-foreground">{t('common.roomBlock', { room: c.classroomNumber, block: c.block })}</p>
                       {c.status === 'PENDING_CONFIRMATION' && c.resolutionDate && (
                         <p className="text-xs text-primary dark:text-primary mt-1">
                           <ClockCircleOutlined className="mr-1" aria-hidden="true" />
-                          Awaiting student confirmation since {new Date(c.resolutionDate).toLocaleDateString()}
+                          {t('facultyDashboard.awaitingSince', { date: new Date(c.resolutionDate).toLocaleDateString() })}
                         </p>
                       )}
                     </div>
-                    <Badge tone={(COMPLAINT_STATUS[c.status] ?? COMPLAINT_STATUS.RESOLVED).tone}>{(COMPLAINT_STATUS[c.status] ?? COMPLAINT_STATUS.RESOLVED).label}</Badge>
+                    <Badge tone={(COMPLAINT_STATUS[c.status] ?? COMPLAINT_STATUS.RESOLVED).tone}>{labels.status(c.status, (COMPLAINT_STATUS[c.status] ?? COMPLAINT_STATUS.RESOLVED).label)}</Badge>
                   </div>
                 ))}
               </div>
@@ -217,8 +221,8 @@ const FacultyDashboard = () => {
                 <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
                   <FileTextOutlined className="text-xl" aria-hidden="true" />
                 </div>
-                <p className="text-sm font-medium text-foreground">No Complaints Assigned Yet</p>
-                <p className="text-xs text-muted-foreground mt-1">Your assigned complaints will appear here</p>
+                <p className="text-sm font-medium text-foreground">{t('facultyDashboard.noAssignedYet')}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t('facultyDashboard.noAssignedHint')}</p>
               </div>
             )}
           </motion.div>
@@ -233,11 +237,11 @@ const FacultyDashboard = () => {
         >
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold text-foreground flex items-center gap-2">
-              <BookOutlined className="text-violet-500" /> Recent Doubts
+              <BookOutlined className="text-violet-500" /> {t('facultyDashboard.recentDoubts')}
             </h3>
             {unresolvedDoubts.length > 0 && (
               <button onClick={() => navigate('/faculty/doubts')} className="text-xs text-primary hover:text-primary transition-colors cursor-pointer">
-                View All <ArrowRightOutlined />
+                {t('facultyDashboard.viewAll')} <ArrowRightOutlined />
               </button>
             )}
           </div>
@@ -245,11 +249,15 @@ const FacultyDashboard = () => {
             <div className="text-center py-8"><Spin /></div>
           ) : unresolvedDoubts.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {unresolvedDoubts.map((d) => (
-                <div
+              {unresolvedDoubts.map((d, i) => (
+                <motion.div
                   key={d.id}
                   role="button"
                   tabIndex={0}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.28, delay: Math.min(i, 5) * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                  whileHover={{ y: -2 }}
                   onClick={() => navigate(`/faculty/doubts/${d.id}`)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
@@ -257,11 +265,11 @@ const FacultyDashboard = () => {
                       navigate(`/faculty/doubts/${d.id}`);
                     }
                   }}
-                  className="p-4 rounded-xl border bg-muted/5 hover:border-primary/30 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  className="p-4 rounded-xl border bg-muted/5 hover:border-primary/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <Badge tone="escalate">{d.subject}</Badge>
-                    <Badge tone={(DOUBT_STATUS[d.status] ?? DOUBT_STATUS.OPEN).tone}>{(DOUBT_STATUS[d.status] ?? DOUBT_STATUS.OPEN).label}</Badge>
+                    <Badge tone={(DOUBT_STATUS[d.status] ?? DOUBT_STATUS.OPEN).tone}>{t(`doubtStatus.${d.status}`, { defaultValue: (DOUBT_STATUS[d.status] ?? DOUBT_STATUS.OPEN).label })}</Badge>
                   </div>
                   <p className="text-sm font-medium text-foreground line-clamp-2">{d.title}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -275,7 +283,7 @@ const FacultyDashboard = () => {
                       <EyeOutlined /> {d.views}
                     </span>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
           ) : (
@@ -283,8 +291,8 @@ const FacultyDashboard = () => {
               <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-orange-50 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400">
                 <QuestionCircleOutlined className="text-xl" aria-hidden="true" />
               </div>
-              <p className="text-sm font-medium text-foreground">No Doubts Posted Yet</p>
-              <p className="text-xs text-muted-foreground mt-1">Student doubts will appear here for you to answer</p>
+              <p className="text-sm font-medium text-foreground">{t('facultyDashboard.noDoubtsYet')}</p>
+              <p className="text-xs text-muted-foreground mt-1">{t('facultyDashboard.noDoubtsHint')}</p>
             </div>
           )}
         </motion.div>

@@ -681,7 +681,7 @@
   }
 
   .cc-btn:active {
-    transform: translateY(1px);
+    transform: translateY(1px) scale(0.98);
   }
 
   .cc-btn:disabled {
@@ -967,6 +967,9 @@
   }
   .cc-animate-float-c {
     animation: cc-float-c 9s ease-in-out infinite;
+  }
+  .cc-animate-pulse-ring {
+    animation: cc-pulse-ring 2s ease-out infinite;
   }
 
   /* Edge-to-edge scrolling row. The track holds two copies of its children,

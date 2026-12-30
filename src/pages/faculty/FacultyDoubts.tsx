@@ -17,6 +17,7 @@ import { CheckCircleOutlined, QuestionCircleOutlined, EyeOutlined, MessageOutlin
 import { Button, Empty, Input, Tag, message } from 'antd';
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { stripCodeBlocks } from '@/lib/codeBlocks';
 import { TagChipList } from '@/components/tags/TagChip';
@@ -26,6 +27,7 @@ import { useClientPagination } from '@/hooks/useClientPagination';
 const fallbackDoubtSubjects = ['DSA', 'DBMS', 'OS', 'NETWORKS'];
 
 const FacultyDoubts = () => {
+  const { t } = useTranslation();
   useAuth();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
@@ -52,7 +54,7 @@ const FacultyDoubts = () => {
           : fallbackDoubtSubjects,
       );
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to load subjects');
+      message.error(error instanceof Error ? error.message : t('facultyDoubts.loadSubjectsError'));
     } finally {
       setSubjectsLoading(false);
     }
@@ -64,7 +66,7 @@ const FacultyDoubts = () => {
       const data = await getDoubts(answeredByMe ? { myAnswered: true } : undefined);
       setDoubts(Array.isArray(data) ? data : []);
     } catch {
-      message.error('Failed to fetch doubts');
+      message.error(t('facultyDoubts.fetchError'));
       setDoubts([]);
     } finally {
       setLoading(false);
@@ -97,9 +99,9 @@ const FacultyDoubts = () => {
     const diffMs = now.getTime() - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
     
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffMins < 1440) return `${Math.floor(diffMins / 60)}h ago`;
-    if (diffMins < 10080) return `${Math.floor(diffMins / 1440)}d ago`;
+    if (diffMins < 60) return t('facultyDoubts.minsAgo', { count: diffMins });
+    if (diffMins < 1440) return t('facultyDoubts.hoursAgo', { count: Math.floor(diffMins / 60) });
+    if (diffMins < 10080) return t('facultyDoubts.daysAgo', { count: Math.floor(diffMins / 1440) });
     return date.toLocaleDateString();
   };
 
@@ -108,13 +110,13 @@ const FacultyDoubts = () => {
       <PageShell>
         <PageHeader
           icon={<QuestionCircleOutlined />}
-          title="Doubt Management"
-          description="Answer and verify what students are asking"
+          title={t('facultyDoubts.title')}
+          description={t('facultyDoubts.description')}
         />
 
         <div className="flex gap-3 flex-wrap">
           <Input.Search 
-            placeholder="Search doubts..." 
+            placeholder={t('facultyDoubts.searchPlaceholder')} 
             className="w-full sm:max-w-xs" 
             onChange={(e) => setSearch(e.target.value)} 
             allowClear 
@@ -127,10 +129,10 @@ const FacultyDoubts = () => {
             disabled={subjectsLoading}
           >
             <SelectTrigger className="w-full sm:min-w-35 sm:w-auto">
-              <SelectValue placeholder="Filter by subject" />
+              <SelectValue placeholder={t('facultyDoubts.filterSubject')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all__">All subjects</SelectItem>
+              <SelectItem value="__all__">{t('facultyDoubts.allSubjects')}</SelectItem>
               {doubtSubjects.map((subject) => (
                 <SelectItem key={subject} value={subject}>
                   {subject}
@@ -145,13 +147,13 @@ const FacultyDoubts = () => {
             }
           >
             <SelectTrigger className="w-full sm:min-w-35 sm:w-auto">
-              <SelectValue placeholder="Filter by status" />
+              <SelectValue placeholder={t('facultyDoubts.filterStatus')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all__">All statuses</SelectItem>
-              <SelectItem value="OPEN">Open</SelectItem>
-              <SelectItem value="ANSWERED">Answered</SelectItem>
-              <SelectItem value="RESOLVED">Resolved</SelectItem>
+              <SelectItem value="__all__">{t('facultyDoubts.allStatuses')}</SelectItem>
+              <SelectItem value="OPEN">{t('doubtStatus.OPEN')}</SelectItem>
+              <SelectItem value="ANSWERED">{t('doubtStatus.ANSWERED')}</SelectItem>
+              <SelectItem value="RESOLVED">{t('doubtStatus.RESOLVED')}</SelectItem>
             </SelectContent>
           </Select>
           <Button
@@ -160,7 +162,7 @@ const FacultyDoubts = () => {
             onClick={handleMyAnsweredToggle}
             className="w-full sm:w-auto"
           >
-            My Answered
+            {t('facultyDoubts.myAnswered')}
           </Button>
         </div>
 
@@ -185,7 +187,7 @@ const FacultyDoubts = () => {
           </div>
         ) : (
           <div className="space-y-3">
-            {filtered.length === 0 && <Empty description="No doubts found" />}
+            {filtered.length === 0 && <Empty description={t('facultyDoubts.empty')} />}
             {pagination.items.map((doubt, i) => (
               <motion.div 
                 key={doubt.id} 
@@ -204,7 +206,7 @@ const FacultyDoubts = () => {
                     <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{stripCodeBlocks(doubt.description)}</p>
                     <div className="flex gap-1.5 mt-2 flex-wrap">
                       <Badge tone="escalate">{doubt.subject}</Badge>
-                      <Tag>Sem {doubt.semester}</Tag>
+                      <Tag>{t('facultyDoubts.sem', { semester: doubt.semester })}</Tag>
                       {/* CC-20: canonical casing, so faculty see the same
                           tag the students do. */}
                       <TagChipList
@@ -213,16 +215,16 @@ const FacultyDoubts = () => {
                       />
                     </div>
                   </div>
-                  <Badge tone={DOUBT_STATUS[doubt.status]?.tone ?? "neutral"}>{DOUBT_STATUS[doubt.status]?.label ?? doubt.status}</Badge>
+                  <Badge tone={DOUBT_STATUS[doubt.status]?.tone ?? "neutral"}>{t(`doubtStatus.${doubt.status}`, { defaultValue: DOUBT_STATUS[doubt.status]?.label ?? doubt.status })}</Badge>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">
-                    <MessageOutlined /> {doubt.answerCount} answers
+                    <MessageOutlined /> {t('facultyDoubts.answers', { count: doubt.answerCount })}
                   </span>
                   <span className="flex items-center gap-1">
-                    <EyeOutlined /> {doubt.views} views
+                    <EyeOutlined /> {t('facultyDoubts.views', { count: doubt.views })}
                   </span>
-                  <span>by {doubt.postedBy.name || doubt.postedBy.userID}</span>
+                  <span>{t('facultyDoubts.by', { name: doubt.postedBy.name || doubt.postedBy.userID })}</span>
                   <span>{formatDate(doubt.createdAt)}</span>
                 </div>
               </motion.div>

@@ -56,7 +56,8 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import { Avatar, Badge, Button, Drawer, Layout, Tooltip } from "antd";
-import { useCallback, useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 const { Sider, Content } = Layout;
@@ -365,7 +366,17 @@ const AppLayout = () => {
   const [mobileDrawer, setMobileDrawer] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [badgePulseKey, setBadgePulseKey] = useState(0);
+  const prevUnreadCountRef = useRef(0);
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
+
+  // Trigger a gentle micro-bounce only when new unread notifications arrive.
+  useEffect(() => {
+    if (unreadCount > prevUnreadCountRef.current) {
+      setBadgePulseKey((k) => k + 1);
+    }
+    prevUnreadCountRef.current = unreadCount;
+  }, [unreadCount]);
   const [showAllNotifications, setShowAllNotifications] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { user, logout } = useAuth();
@@ -582,10 +593,18 @@ const AppLayout = () => {
                         : "text-sidebar-foreground hover:bg-accent/60 hover:text-accent-foreground",
                     )}
                   >
-                    {/* Indicator bar rather than a filled row, so the active
-                        item stays legible against the tinted background. */}
+                    {/* Sliding indicator bar so navigating between sections
+                        feels fluid rather than snapping. */}
                     {active && (
-                      <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-sidebar-primary" />
+                      <motion.span
+                        layoutId="sidebar-active-indicator"
+                        className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-sidebar-primary"
+                        transition={{
+                          type: "spring",
+                          stiffness: 460,
+                          damping: 36,
+                        }}
+                      />
                     )}
                     <span
                       className={cn(
@@ -755,9 +774,17 @@ const AppLayout = () => {
                   type="text"
                   aria-label="Notifications"
                   icon={
-                    <Badge count={unreadCount} size="small" offset={[-2, 4]}>
-                      <BellOutlined style={{ fontSize: 18 }} />
-                    </Badge>
+                    <motion.span
+                      key={badgePulseKey}
+                      initial={badgePulseKey > 0 ? { scale: 1 } : false}
+                      animate={badgePulseKey > 0 ? { scale: [1, 1.24, 0.96, 1] } : undefined}
+                      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                      className="inline-flex will-change-transform"
+                    >
+                      <Badge count={unreadCount} size="small" offset={[-2, 4]}>
+                        <BellOutlined style={{ fontSize: 18 }} />
+                      </Badge>
+                    </motion.span>
                   }
                 />
               </PopoverTrigger>

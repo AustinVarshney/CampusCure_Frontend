@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Progress, Spin } from 'antd';
@@ -15,6 +16,7 @@ import { Badge } from '@/components/app/PageShell';
 import { assignedStaffComplaints } from '@/api/staff';
 import { useAuth } from '@/context/AuthContext';
 import { COMPLAINT_STATUS } from '@/lib/statusStyles';
+import { useLabels } from '@/i18n';
 import type { Complaint } from '@/types';
 
 const CountUp = ({ end }: { end: number }) => {
@@ -41,6 +43,8 @@ const CountUp = ({ end }: { end: number }) => {
 };
 
 const StaffDashboard = () => {
+  const { t } = useTranslation();
+  const labels = useLabels();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [complaints, setComplaints] = useState<Complaint[]>([]);
@@ -80,28 +84,28 @@ const StaffDashboard = () => {
 
   const stats = [
     {
-      label: 'Assigned',
+      label: t('staffDashboard.assigned'),
       value: complaints.length,
       icon: <UnorderedListOutlined />,
       iconColor: 'text-primary',
       lightBg: 'bg-accent',
     },
     {
-      label: 'Open',
+      label: t('staffDashboard.open'),
       value: open,
       icon: <ClockCircleOutlined />,
       iconColor: 'text-orange-600',
       lightBg: 'bg-orange-50',
     },
     {
-      label: 'In Progress',
+      label: t('staffDashboard.inProgress'),
       value: inProgress,
       icon: <ToolOutlined />,
       iconColor: 'text-violet-600',
       lightBg: 'bg-violet-50',
     },
     {
-      label: 'Resolved',
+      label: t('staffDashboard.resolved'),
       value: resolved,
       icon: <CheckCircleOutlined />,
       iconColor: 'text-green-600',
@@ -121,13 +125,13 @@ const StaffDashboard = () => {
           <div className="dashboard-hero__glow dashboard-hero__glow--primary" aria-hidden="true" />
           <div className="dashboard-hero__glow dashboard-hero__glow--secondary" aria-hidden="true" />
           <div className="relative z-10">
-            <h1 className="text-2xl font-bold">Hello, {user?.name}!</h1>
-            <p className="mt-1 text-sm text-brand-100/75">Staff Complaint Dashboard</p>
+            <h1 className="text-2xl font-bold">{t('staffDashboard.hello', { name: user?.name ?? '' })}</h1>
+            <p className="mt-1 text-sm text-brand-100/75">{t('staffDashboard.subtitle')}</p>
             <button
               onClick={() => navigate('/staff/complaints')}
               className="mt-4 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand-900 shadow-lg shadow-brand-950/25 transition-colors hover:bg-brand-50"
             >
-              <FileTextOutlined /> View My Complaints
+              <FileTextOutlined /> {t('staffDashboard.viewMyComplaints')}
             </button>
           </div>
         </motion.div>
@@ -179,13 +183,13 @@ const StaffDashboard = () => {
                       )}
                       size={140}
                     />
-                    <p className="mt-3 text-sm font-medium text-foreground">Complaint Resolution</p>
+                    <p className="mt-3 text-sm font-medium text-foreground">{t('staffDashboard.resolutionTitle')}</p>
                     <p className="text-xs text-muted-foreground">
-                      {resolved} of {complaints.length} resolved
+                      {t('staffDashboard.resolutionRatio', { resolved, total: complaints.length })}
                     </p>
                     {pendingConfirmation > 0 && (
                       <p className="mt-2 text-xs text-primary">
-                        {pendingConfirmation} awaiting student confirmation
+                        {t('staffDashboard.awaitingConfirmation', { count: pendingConfirmation })}
                       </p>
                     )}
                   </>
@@ -194,9 +198,9 @@ const StaffDashboard = () => {
                     <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
                       <ToolOutlined className="text-xl" />
                     </div>
-                    <p className="text-sm font-medium text-foreground">No Complaints Assigned</p>
+                    <p className="text-sm font-medium text-foreground">{t('staffDashboard.noneAssignedTitle')}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      New assignments will appear here.
+                      {t('staffDashboard.noneAssignedDesc')}
                     </p>
                   </div>
                 )}
@@ -210,14 +214,14 @@ const StaffDashboard = () => {
               >
                 <div className="mb-4 flex items-center justify-between">
                   <h3 className="flex items-center gap-2 font-semibold text-foreground">
-                    <ClockCircleOutlined className="text-primary" /> Recent Complaints
+                    <ClockCircleOutlined className="text-primary" /> {t('staffDashboard.recentTitle')}
                   </h3>
                   {complaints.length > 0 && (
                     <button
                       onClick={() => navigate('/staff/complaints')}
                       className="cursor-pointer text-xs text-primary transition-colors hover:text-primary"
                     >
-                      View All <ArrowRightOutlined />
+                      {t('staffDashboard.viewAll')} <ArrowRightOutlined />
                     </button>
                   )}
                 </div>
@@ -236,19 +240,19 @@ const StaffDashboard = () => {
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium text-foreground">{complaint.title}</p>
                             <p className="text-xs text-muted-foreground">
-                              Room {complaint.classroomNumber} · Block {complaint.block}
+                              {t('common.roomBlock', { room: complaint.classroomNumber, block: complaint.block })}
                             </p>
                           </div>
-                          <Badge tone={status.tone}>{status.label}</Badge>
+                          <Badge tone={status.tone}>{labels.status(complaint.status, status.label)}</Badge>
                         </button>
                       );
                     })}
                   </div>
                 ) : (
                   <div className="py-10 text-center">
-                    <p className="text-sm font-medium text-foreground">No recent complaints</p>
+                    <p className="text-sm font-medium text-foreground">{t('staffDashboard.noRecentTitle')}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Complaints assigned to you will be listed here.
+                      {t('staffDashboard.noRecentDesc')}
                     </p>
                   </div>
                 )}

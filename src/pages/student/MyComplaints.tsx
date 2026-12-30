@@ -233,6 +233,42 @@ const MyComplaints = () => {
           })}
         </StatGrid>
 
+        {/* Animated status filter pills synced with the stat cards and dropdown */}
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
+          <div className="isolate inline-flex items-center gap-1 rounded-2xl border border-border bg-muted/40 p-1">
+            {([
+              { value: null, label: t('my.allStatuses') },
+              ...(['RAISED', 'ASSIGNED', 'IN_PROGRESS', 'PENDING_CONFIRMATION', 'RESOLVED'] as ComplaintStatus[]).map((st) => ({
+                value: st,
+                label: labels.status(st, COMPLAINT_STATUS[st].label),
+              })),
+            ]).map((tab) => {
+              const isActive = statusFilter === tab.value;
+              return (
+                <button
+                  key={tab.value ?? '__all__'}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.value)}
+                  className={`relative whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-200 cursor-pointer ${
+                    isActive
+                      ? 'text-white'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="complaint-status-pill"
+                      className="absolute inset-0 z-0 rounded-xl cc-fill-brand shadow-sm"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Search + filter */}
         <div className="flex gap-3 flex-wrap">
           <div className="relative w-full sm:w-auto">

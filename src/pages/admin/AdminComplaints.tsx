@@ -35,8 +35,10 @@ import {
 import { Input, Modal, message } from "antd";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import PaginationControls from "@/components/app/PaginationControls";
 import { useClientPagination } from "@/hooks/useClientPagination";
+import { useLabels } from "@/i18n";
 
 
 const ALL_STATUSES: ComplaintStatus[] = [
@@ -57,6 +59,8 @@ const wasRejectedByStudent = (complaint: Complaint): boolean =>
   (complaint.rejectionHistory?.length ?? 0) > 0;
 
 const AdminComplaints = () => {
+  const { t } = useTranslation();
+  const labels = useLabels();
   const [selected, setSelected] = useState<Complaint | null>(null);
   // CC-27: ranked for THIS complaint's category, so the electrician is not
   // buried among eighty lecturers in name order.
@@ -93,7 +97,7 @@ const AdminComplaints = () => {
       setComplaints(data);
     } catch (e: unknown) {
       const errorMsg =
-        e instanceof Error ? e.message : "Failed to fetch complaints";
+        e instanceof Error ? e.message : t("adminComplaints.fetchError");
       message.error(errorMsg);
     } finally {
       setLoading(false);
@@ -134,7 +138,7 @@ const AdminComplaints = () => {
     } catch (e: unknown) {
       console.error("Error fetching faculty:", e);
       const errorMsg =
-        e instanceof Error ? e.message : "Failed to fetch faculty";
+        e instanceof Error ? e.message : t("adminComplaints.fetchFacultyError");
       message.error(errorMsg);
       setFaculty([]);
     }
@@ -150,7 +154,7 @@ const AdminComplaints = () => {
 
   const handleAssign = async () => {
     if (!assignedFaculty) {
-      message.error("Please select a faculty member");
+      message.error(t("adminComplaints.selectFacultyError"));
       return;
     }
     if (!assignModal) return;
@@ -158,13 +162,13 @@ const AdminComplaints = () => {
     try {
       setAssigning(true);
       await assignComplaint(assignModal.id, assignedFaculty);
-      message.success("Complaint assigned successfully!");
+      message.success(t("adminComplaints.assignSuccess"));
       setAssignModal(null);
       setAssignedFaculty(null);
       await fetchComplaints();
     } catch (e: unknown) {
       const errorMsg =
-        e instanceof Error ? e.message : "Failed to assign complaint";
+        e instanceof Error ? e.message : t("adminComplaints.assignError");
       message.error(errorMsg);
     } finally {
       setAssigning(false);
@@ -173,18 +177,18 @@ const AdminComplaints = () => {
 
   const handleStatusUpdate = async () => {
     if (!selected || !newStatus) {
-      message.error("Please select a status");
+      message.error(t("adminComplaints.selectStatusError"));
       return;
     }
 
     if (selected.status === "RESOLVED") {
-      message.error("Resolved complaints cannot be updated");
+      message.error(t("adminComplaints.resolvedCannotUpdate"));
       return;
     }
 
     // Validate resolution note for RESOLVED status
     if (newStatus === "RESOLVED" && !resolutionNote.trim()) {
-      message.error("Please provide a resolution note");
+      message.error(t("adminComplaints.resolutionNoteRequired"));
       return;
     }
 
@@ -196,7 +200,7 @@ const AdminComplaints = () => {
         resolutionNote.trim() || undefined,
         resolutionFiles,
       );
-      message.success("Complaint status updated successfully!");
+      message.success(t("adminComplaints.statusUpdated"));
       setStatusModalOpen(false);
       setNewStatus(null);
       setResolutionNote("");
@@ -207,7 +211,7 @@ const AdminComplaints = () => {
       await fetchComplaints();
     } catch (e: unknown) {
       const errorMsg =
-        e instanceof Error ? e.message : "Failed to update status";
+        e instanceof Error ? e.message : t("adminComplaints.statusError");
       message.error(errorMsg);
     } finally {
       setUpdatingStatus(false);
@@ -243,8 +247,8 @@ const AdminComplaints = () => {
         <PageHeader
           variant="hero"
           icon={<FileTextOutlined />}
-          title="Complaint Management"
-          description={`${complaints.length} complaints across campus`}
+          title={t("adminComplaints.title")}
+          description={t("adminComplaints.subtitle", { count: complaints.length })}
         />
 
         {/* CC-13: possible duplicate reports of the same fault. Advisory and
@@ -262,19 +266,22 @@ const AdminComplaints = () => {
             >
               <div>
                 <h2 className="text-sm font-semibold text-amber-900">
-                  {duplicateClusters.length} possible duplicate{" "}
-                  {duplicateClusters.length === 1 ? "group" : "groups"}
+                  {duplicateClusters.length === 1
+                    ? t("adminComplaints.dupTitleOne", { count: duplicateClusters.length })
+                    : t("adminComplaints.dupTitleMany", { count: duplicateClusters.length })}
                 </h2>
                 <p className="text-xs text-amber-700/80 mt-0.5">
-                  {duplicateClusters.reduce((sum, c) => sum + c.size, 0)} open
-                  complaints may describe{" "}
-                  {duplicateClusters.length === 1 ? "one fault" : "fewer faults"}{" "}
-                  than the queue suggests. Assign the oldest and close the rest
-                  as you see fit.
+                  {duplicateClusters.length === 1
+                    ? t("adminComplaints.dupSubtitleOne", {
+                        complaints: duplicateClusters.reduce((sum, c) => sum + c.size, 0),
+                      })
+                    : t("adminComplaints.dupSubtitleMany", {
+                        complaints: duplicateClusters.reduce((sum, c) => sum + c.size, 0),
+                      })}
                 </p>
               </div>
               <span className="text-xs font-medium text-amber-800 shrink-0">
-                {clustersOpen ? "Hide" : "Review"}
+                {clustersOpen ? t("adminComplaints.hide") : t("adminComplaints.review")}
               </span>
             </button>
 
@@ -290,21 +297,23 @@ const AdminComplaints = () => {
                         {cluster.block} / {cluster.classroomNumber}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {cluster.size} reports · closest match{" "}
-                        {(cluster.topSimilarity * 100).toFixed(0)}%
+                        {t("adminComplaints.dupMeta", {
+                          count: cluster.size,
+                          percent: (cluster.topSimilarity * 100).toFixed(0),
+                        })}
                       </span>
                     </div>
                     <ol className="space-y-1">
                       {cluster.complaints.map((member, index) => (
                         <li key={member.id} className="text-sm flex gap-2">
                           <span className="text-muted-foreground shrink-0">
-                            {index === 0 ? "first" : `#${index + 1}`}
+                            {index === 0 ? t("adminComplaints.first") : `#${index + 1}`}
                           </span>
                           <span className="text-foreground">{member.title}</span>
                           <span className="text-muted-foreground text-xs self-center">
-                            {member.raisedBy ?? "unknown"} ·{" "}
+                            {member.raisedBy ?? t("adminComplaints.unknown")} ·{" "}
                             {new Date(member.createdAt).toLocaleDateString()} ·{" "}
-                            {member.status.replace(/_/g, " ").toLowerCase()}
+                            {labels.status(member.status)}
                           </span>
                         </li>
                       ))}
@@ -317,9 +326,7 @@ const AdminComplaints = () => {
                   onChange={duplicatePagination.setPage}
                 />
                 <p className="text-xs text-amber-700/70">
-                  These are suggestions based on wording and location. Check each
-                  one before acting — two students can report genuinely different
-                  problems in the same room.
+                  {t("adminComplaints.dupHint")}
                 </p>
               </div>
             )}
@@ -336,7 +343,7 @@ const AdminComplaints = () => {
                 : "bg-card text-muted-foreground border-border hover:border-foreground/30"
             }`}
           >
-            All ({complaints.length})
+            {t("adminComplaints.allCount", { count: complaints.length })}
           </button>
           {ALL_STATUSES.map((s) => {
             const st = (COMPLAINT_STATUS[s] ?? COMPLAINT_STATUS.RESOLVED);
@@ -352,7 +359,7 @@ const AdminComplaints = () => {
                 }`}
               >
                 <span className={dotClass(st.tone)} />
-                {st.label} ({statusCounts[s]})
+                {labels.status(s, st.label)} ({statusCounts[s]})
               </button>
             );
           })}
@@ -364,7 +371,7 @@ const AdminComplaints = () => {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search complaints..."
+            placeholder={t("adminComplaints.searchPlaceholder")}
             className="w-full rounded-xl border-2 bg-card pl-9 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-3 focus:ring-brand-500/16 focus:border-brand-500"
           />
         </div>
@@ -394,10 +401,10 @@ const AdminComplaints = () => {
               <FileTextOutlined className="text-2xl text-muted-foreground" />
             </div>
             <p className="text-sm font-semibold text-foreground mb-1">
-              No complaints found
+              {t("adminComplaints.emptyTitle")}
             </p>
             <p className="text-xs text-muted-foreground">
-              Try adjusting your filters
+              {t("adminComplaints.emptyDesc")}
             </p>
           </div>
         ) : (
@@ -424,34 +431,34 @@ const AdminComplaints = () => {
                       </p>
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                      Room {c.classroomNumber} · Block {c.block}
-                      {c.category && ` · ${c.category.replace("_", " ")}`}
+                      {t("common.roomBlock", { room: c.classroomNumber, block: c.block })}
+                      {c.category && ` · ${labels.category(c.category)}`}
                     </p>
                     {c.assignedTo && (
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Assigned to: {c.assignedTo.name}
+                        {t("adminComplaints.assignedTo", { name: c.assignedTo.name })}
                       </p>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto sm:justify-end">
                     {wasRejectedByStudent(c) && c.status !== "RESOLVED" && (
                       <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
-                        Rejected by student · Super Admin review
+                        {t("adminComplaints.rejectedSuperAdmin")}
                       </span>
                     )}
                     {c.status === "ESCALATED_TO_SUPERADMIN" ? (
                       <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-800">
-                        Awaiting Super Admin reassignment
+                        {t("adminComplaints.awaitingSuperAdmin")}
                       </span>
                     ) : c.handledBySuperAdmin ? (
                       <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
-                        Handled by Super Admin
+                        {t("adminComplaints.handledBySuperAdmin")}
                       </span>
                     ) : null}
                     <span
                       className={badgeClass(st.tone)}
                     >
-                      {st.label}
+                      {labels.status(c.status, st.label)}
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {new Date(c.createdAt).toLocaleDateString()}
@@ -508,25 +515,25 @@ const AdminComplaints = () => {
                         <span
                           className={badgeClass(st.tone)}
                         >
-                          {st.label}
+                          {labels.status(selected.status, st.label)}
                         </span>
                       );
                     })()}
                     <span className="rounded-full px-3 py-1 text-xs font-semibold bg-muted text-muted-foreground">
-                      Room {selected.classroomNumber}
+                      {t("common.room")} {selected.classroomNumber}
                     </span>
                     <span className="rounded-full px-3 py-1 text-xs font-semibold bg-muted text-muted-foreground">
-                      Block {selected.block}
+                      {t("common.blockName", { block: selected.block })}
                     </span>
                     {selected.category && (
                       <span className="rounded-full px-3 py-1 text-xs font-semibold bg-cyan-100 text-primary dark:bg-cyan-900/20 dark:text-primary">
-                        {selected.category.replace("_", " ")}
+                        {labels.category(selected.category)}
                       </span>
                     )}
                     {Number(selected.escalationCount ?? 0) > 0 &&
                       selected.status !== "RESOLVED" && (
                         <span className="rounded-full px-3 py-1 text-[11px] font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40/40 dark:text-indigo-900">
-                          Escalated {selected.escalationCount}x
+                          {t("adminComplaints.escalatedCount", { count: selected.escalationCount })}
                         </span>
                       )}
                   </div>
@@ -535,7 +542,7 @@ const AdminComplaints = () => {
                     selected.status !== "RESOLVED" && (
                       <div className="rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
                         <p className="text-sm font-semibold text-red-800 dark:text-red-200">
-                          Rejected by student
+                          {t("adminComplaints.rejectedByStudent")}
                         </p>
                         {selected.studentRejectionMessage && (
                           <p className="mt-1 text-sm text-foreground">
@@ -543,7 +550,7 @@ const AdminComplaints = () => {
                           </p>
                         )}
                         <p className="mt-2 text-xs text-red-700 dark:text-red-300">
-                          This complaint has been escalated to a Super Admin. Only a Super Admin can reassign it.
+                          {t("adminComplaints.escalatedInfo")}
                         </p>
                       </div>
                     )}
@@ -551,7 +558,7 @@ const AdminComplaints = () => {
                   {/* Description */}
                   <div>
                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">
-                      Description
+                      {t("adminComplaints.description")}
                     </p>
                     <p className="text-sm text-foreground leading-relaxed">
                       {selected.description}
@@ -561,7 +568,7 @@ const AdminComplaints = () => {
                   {/* Raised by */}
                   <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1">
                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                      Raised By
+                      {t("adminComplaints.raisedBy")}
                     </p>
                     <p className="text-sm font-medium text-foreground">
                       {selected.raisedBy.name}
@@ -581,7 +588,7 @@ const AdminComplaints = () => {
                   {selected.assignedTo ? (
                     <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1">
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Assigned To
+                        {t("adminComplaints.assignedToLabel")}
                       </p>
                       <p className="text-sm font-medium text-foreground">
                         {selected.assignedTo.name}
@@ -598,7 +605,7 @@ const AdminComplaints = () => {
                   ) : selected.status === "ESCALATED_TO_SUPERADMIN" ? (
                     <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 p-4">
                       <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
-                        Unassigned · awaiting Super Admin reassignment
+                        {t("adminComplaints.unassignedSuperAdmin")}
                       </p>
                     </div>
                   ) : null}
@@ -608,11 +615,11 @@ const AdminComplaints = () => {
                       need the same evidence the faculty member will get. */}
                   <AttachmentList
                     attachments={selected.attachments}
-                    label="Photos from the student"
+                    label={t("adminComplaints.studentPhotos")}
                   />
                   <AttachmentList
                     attachments={selected.resolutionAttachments}
-                    label="Resolution photos"
+                    label={t("adminComplaints.resolutionPhotos")}
                   />
 
                   <ComplaintHistory
@@ -626,13 +633,13 @@ const AdminComplaints = () => {
                   ) : selected.resolutionNote ? (
                     <ResolutionNoteBlock
                       note={selected.resolutionNote}
-                      title="Resolution Note"
+                      title={t("adminComplaints.resolutionNote")}
                       variant="success"
                     />
                   ) : null}
 
                   <p className="text-xs text-muted-foreground">
-                    Created: {new Date(selected.createdAt).toLocaleDateString()}
+                    {t("adminComplaints.created", { date: new Date(selected.createdAt).toLocaleDateString() })}
                   </p>
 
                   {/* Actions */}
@@ -654,8 +661,8 @@ const AdminComplaints = () => {
                         >
                           <UserSwitchOutlined />{" "}
                           {selected.assignedTo
-                            ? "Reassign to Faculty"
-                            : "Assign to Faculty"}
+                            ? t("adminComplaints.reassignToFaculty")
+                            : t("adminComplaints.assignToFaculty")}
                         </button>
                       )}
                   </div>
@@ -672,9 +679,9 @@ const AdminComplaints = () => {
             setAssignModal(null);
             setAssignedFaculty(null);
           }}
-          title={assignModal?.assignedTo ? "Reassign Faculty" : "Assign Faculty"}
+          title={assignModal?.assignedTo ? t("adminComplaints.reassignModalTitle") : t("adminComplaints.assignModalTitle")}
           onOk={handleAssign}
-          okText={assignModal?.assignedTo ? "Reassign" : "Assign"}
+          okText={assignModal?.assignedTo ? t("adminComplaints.reassignOk") : t("adminComplaints.assignOk")}
           confirmLoading={assigning}
           okButtonProps={{
             className: "rounded-lg",
@@ -687,12 +694,12 @@ const AdminComplaints = () => {
           }}
         >
           <p className="mb-3">
-            {assignModal?.assignedTo ? "Reassign" : "Assign"} a faculty member
-            to: <strong>{assignModal?.title}</strong>
+            {assignModal?.assignedTo ? t("adminComplaints.assignIntroReassign") : t("adminComplaints.assignIntroAssign")}{" "}
+            <strong>{assignModal?.title}</strong>
           </p>
           {candidatesLoading && (
             <p className="mb-2 text-xs text-muted-foreground">
-              Loading recommended faculty...
+              {t("adminComplaints.loadingRecommended")}
             </p>
           )}
           <Select
@@ -700,7 +707,7 @@ const AdminComplaints = () => {
             onValueChange={setAssignedFaculty}
           >
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select Faculty" />
+              <SelectValue placeholder={t("adminComplaints.selectFacultyPlaceholder")} />
             </SelectTrigger>
             <SelectContent className="z-[1100]">
               {candidates !== null
@@ -711,7 +718,7 @@ const AdminComplaints = () => {
                       </span>
                       <span className="ml-2 text-xs text-muted-foreground">
                         {MATCH_REASON_LABEL[candidate.reason]} ·{" "}
-                        {candidate.openLoad} open
+                        {t("adminComplaints.openLoad", { count: candidate.openLoad })}
                       </span>
                     </SelectItem>
                   ))
@@ -725,7 +732,7 @@ const AdminComplaints = () => {
           {!candidatesLoading &&
             (assignableCandidates?.length ?? assignableFaculty.length) === 0 && (
               <p className="mt-2 text-xs text-muted-foreground">
-                No other approved faculty members are available.
+                {t("adminComplaints.noOtherFaculty")}
               </p>
             )}
         </Modal>
@@ -738,9 +745,9 @@ const AdminComplaints = () => {
             setNewStatus(null);
             setResolutionNote("");
           }}
-          title="Update Complaint Status"
+          title={t("adminComplaints.statusModalTitle")}
           onOk={handleStatusUpdate}
-          okText="Update Status"
+          okText={t("adminComplaints.updateStatusOk")}
           confirmLoading={updatingStatus}
           okButtonProps={{ className: "rounded-lg" }}
           width={500}
@@ -748,19 +755,19 @@ const AdminComplaints = () => {
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium mb-2">
-                New Status <span className="text-red-500">*</span>
+                {t("adminComplaints.newStatusLabel")} <span className="text-red-500">*</span>
               </label>
               <Select
                 value={newStatus ?? undefined}
                 onValueChange={(value) => setNewStatus(value as ComplaintStatus)}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select a status" />
+                  <SelectValue placeholder={t("adminComplaints.selectStatusPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
                   {ADMIN_UPDATABLE_STATUSES.map((status) => (
                     <SelectItem key={status} value={status}>
-                      {status.replace("_", " ")}
+                      {labels.status(status)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -769,13 +776,13 @@ const AdminComplaints = () => {
             {newStatus === "RESOLVED" && (
               <div>
                 <label className="block text-sm font-medium mb-2">
-                  Resolution Note <span className="text-red-500">*</span>
+                  {t("adminComplaints.resolutionNoteLabel")} <span className="text-red-500">*</span>
                 </label>
                 <Input.TextArea
                   rows={4}
                   value={resolutionNote}
                   onChange={(e) => setResolutionNote(e.target.value)}
-                  placeholder="Describe how the complaint was resolved..."
+                  placeholder={t("adminComplaints.resolutionNotePlaceholder")}
                 />
               </div>
             )}
@@ -787,7 +794,7 @@ const AdminComplaints = () => {
               newStatus === "PENDING_CONFIRMATION") && (
               <div>
                 <label className="block text-sm font-medium mb-2">
-                  Photo of the repair (optional)
+                  {t("adminComplaints.repairPhotoLabel")}
                 </label>
                 <AttachmentUploader
                   key={uploaderKey}

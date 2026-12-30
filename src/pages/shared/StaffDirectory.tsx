@@ -9,6 +9,7 @@
  * opt-in is no longer required. Home addresses are never returned or rendered.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Empty, Input, Segmented, Select, Tag, message } from 'antd';
 import { TeamOutlined } from '@ant-design/icons';
 import PageTransition from '@/components/animated/PageTransition';
@@ -16,9 +17,10 @@ import { PageHeader, PageShell } from '@/components/app/PageShell';
 import PaginationControls from '@/components/app/PaginationControls';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getStaffDirectory, type StaffDirectoryEntry } from '@/api/staff';
-import { CATEGORY_LABEL, COMPLAINT_CATEGORIES } from '@/lib/complaintCategories';
+import { COMPLAINT_CATEGORIES } from '@/lib/complaintCategories';
 import { filterStaffDirectory } from '@/lib/staffDirectoryFilters';
 import { useClientPagination } from '@/hooks/useClientPagination';
+import { useLabels } from '@/i18n';
 
 type TeachingFilter = 'all' | 'teaching' | 'support';
 
@@ -29,6 +31,8 @@ const toWhatsAppNumber = (phoneNumber: string) => {
 };
 
 const StaffDirectory = () => {
+  const { t } = useTranslation();
+  const labels = useLabels();
   const [staff, setStaff] = useState<StaffDirectoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
@@ -48,7 +52,7 @@ const StaffDirectory = () => {
         // and repainting the list with stale filters.
         if (!cancelled) setStaff(rows);
       } catch {
-        if (!cancelled) message.error('Could not load the staff directory.');
+        if (!cancelled) message.error(t('directory.loadError'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -76,15 +80,15 @@ const StaffDirectory = () => {
     <PageTransition>
       <PageShell>
         <PageHeader
-          title="Staff directory"
-          description="Teaching and support staff across the institution."
+          title={t('directory.title')}
+          description={t('directory.description')}
           icon={<TeamOutlined />}
         />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Input.Search
             allowClear
-            placeholder="Search by name, role or department"
+            placeholder={t('directory.searchPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="sm:max-w-xs"
@@ -92,12 +96,12 @@ const StaffDirectory = () => {
 
           <Select
             allowClear
-            placeholder="Handles…"
+            placeholder={t('directory.handlesPlaceholder')}
             className="sm:w-56"
             value={category}
             onChange={setCategory}
             options={COMPLAINT_CATEGORIES.map((c) => ({
-              label: CATEGORY_LABEL[c],
+              label: labels.category(c),
               value: c,
             }))}
           />
@@ -106,9 +110,9 @@ const StaffDirectory = () => {
             value={teaching}
             onChange={(v) => setTeaching(v as TeachingFilter)}
             options={[
-              { label: 'Everyone', value: 'all' },
-              { label: 'Teaching', value: 'teaching' },
-              { label: 'Support', value: 'support' },
+              { label: t('directory.everyone'), value: 'all' },
+              { label: t('directory.teaching'), value: 'teaching' },
+              { label: t('directory.support'), value: 'support' },
             ]}
           />
         </div>
@@ -123,8 +127,8 @@ const StaffDirectory = () => {
           <Empty
             description={
               staff.length === 0
-                ? 'No approved, active faculty or staff are available.'
-                : 'Nobody matches that search.'
+                ? t('directory.emptyNone')
+                : t('directory.emptyMatch')
             }
           />
         ) : (
@@ -140,13 +144,13 @@ const StaffDirectory = () => {
                       {person.name}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {person.staffRole ?? (person.isTeaching ? 'Teaching staff' : 'Support staff')}
+                      {person.staffRole ?? (person.isTeaching ? t('directory.teachingStaff') : t('directory.supportStaff'))}
                       {' · '}
                       {person.department}
                     </p>
                   </div>
                   <Tag color={person.isTeaching ? 'blue' : 'green'}>
-                    {person.isTeaching ? 'Teaching' : 'Support'}
+                    {person.isTeaching ? t('directory.teaching') : t('directory.support')}
                   </Tag>
                 </div>
 
@@ -154,7 +158,7 @@ const StaffDirectory = () => {
                   <div className="flex flex-wrap gap-1">
                     {person.handlesCategories.map((c) => (
                       <Tag key={c} className="text-[11px]">
-                        {CATEGORY_LABEL[c] ?? c}
+                        {labels.category(c)}
                       </Tag>
                     ))}
                   </div>
@@ -184,7 +188,7 @@ const StaffDirectory = () => {
                           rel="noopener noreferrer"
                           className="mt-2 inline-flex items-center rounded-md px-3 py-1.5 text-xs font-semibold"
                         >
-                          Chat on WhatsApp
+                          {t('directory.chatWhatsApp')}
                         </a>
                       )}
                     </>

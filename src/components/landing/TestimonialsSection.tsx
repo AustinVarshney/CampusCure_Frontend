@@ -1,57 +1,52 @@
 import { StarFilled } from "@ant-design/icons";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
 const TESTIMONIALS = [
   {
     name: "Ankit Sharma",
-    role: "B.Tech CSE, 3rd year",
-    quote:
-      "I reported the broken projector in our lab on a Monday and it was fixed by Wednesday. I never had to ask anyone where it had got to.",
+    roleKey: "landing.quote1Role",
+    quoteKey: "landing.quote1Text",
     initials: "AS",
     tile: "",
     rating: 5,
   },
   {
     name: "Dr. Priya Mehta",
-    role: "Associate Professor, CS",
-    quote:
-      "The doubt community changed how students ask for help. I can verify an answer, and the whole class benefits instead of one student in my office hours.",
+    roleKey: "landing.quote2Role",
+    quoteKey: "landing.quote2Text",
     initials: "PM",
     tile: "cc-icon-tile--violet",
     rating: 5,
   },
   {
     name: "Rahul Verma",
-    role: "B.Tech ECE, 2nd year",
-    quote:
-      "Real-time tracking is the part I actually use. I always know the status without chasing anybody down a corridor.",
+    roleKey: "landing.quote3Role",
+    quoteKey: "landing.quote3Text",
     initials: "RV",
     tile: "cc-icon-tile--emerald",
     rating: 4,
   },
   {
     name: "Prof. Suresh Iyer",
-    role: "Head of Department, ME",
-    quote:
-      "The dashboard shows us which issues keep recurring. We cut our average resolution time by roughly 40% in two terms.",
+    roleKey: "landing.quote4Role",
+    quoteKey: "landing.quote4Text",
     initials: "SI",
     tile: "cc-icon-tile--amber",
     rating: 5,
   },
   {
     name: "Sneha Patel",
-    role: "M.Tech IT, 1st year",
-    quote:
-      "During exam season the community is a lifesaver. Peer answers with faculty verification is the combination that makes it trustworthy.",
+    roleKey: "landing.quote5Role",
+    quoteKey: "landing.quote5Text",
     initials: "SP",
     tile: "cc-icon-tile--rose",
     rating: 5,
   },
   {
     name: "Rajesh Kumar",
-    role: "Campus administrator",
-    quote:
-      "Hundreds of complaints across departments used to live in email. Now there is one queue, and assignment actually sticks.",
+    roleKey: "landing.quote6Role",
+    quoteKey: "landing.quote6Text",
     initials: "RK",
     tile: "",
     rating: 4,
@@ -60,10 +55,12 @@ const TESTIMONIALS = [
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-const Stars = ({ rating }: { rating: number }) => (
+const Stars = ({ rating }: { rating: number }) => {
+  const { t } = useTranslation();
+  return (
   <div
     className="flex shrink-0 gap-0.5"
-    aria-label={`Rated ${rating} out of 5`}
+    aria-label={t("landing.ratedAria", { rating })}
   >
     {Array.from({ length: 5 }).map((_, i) => (
       <StarFilled
@@ -73,9 +70,12 @@ const Stars = ({ rating }: { rating: number }) => (
       />
     ))}
   </div>
-);
+  );
+};
 
-const TestimonialsSection = () => (
+const TestimonialsSection = () => {
+  const { t } = useTranslation();
+  return (
   <section id="testimonials" className="cc-section cc-section--muted">
     <div className="cc-container">
       <motion.div
@@ -85,22 +85,22 @@ const TestimonialsSection = () => (
         transition={{ duration: 0.55, ease: EASE }}
         className="cc-section-head"
       >
-        <span className="cc-eyebrow">Testimonials</span>
+        <span className="cc-eyebrow">{t("landing.testimonialsEyebrow")}</span>
         <h2 className="cc-h2">
-          Loved by the <span className="cc-gradient-text">campus community</span>
+          {t("landing.testimonialsTitleBefore")}{" "}
+          <span className="cc-gradient-text">{t("landing.testimonialsTitleAccent")}</span>
         </h2>
         <p className="cc-lede">
-          What students, faculty and administrators say after living with it for
-          a term.
+          {t("landing.testimonialsDesc")}
         </p>
       </motion.div>
 
       {/* Masonry-ish columns: quotes vary in length, and equal-height grid
           cells would leave a ragged band of whitespace under the short ones. */}
       <div className="columns-1 gap-5 sm:columns-2 lg:columns-3">
-        {TESTIMONIALS.map((t, i) => (
+        {TESTIMONIALS.map((item, i) => (
           <motion.figure
-            key={t.name}
+            key={item.name}
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-50px" }}
@@ -116,32 +116,33 @@ const TestimonialsSection = () => (
             </svg>
 
             <blockquote className="mt-3 text-[15px] leading-relaxed text-foreground">
-              {t.quote}
+              {t(item.quoteKey)}
             </blockquote>
 
             <figcaption className="mt-5 flex items-center gap-3 border-t border-border pt-4">
               <span
                 className={
-                  "cc-icon-tile cc-icon-tile--sm text-xs font-bold " + t.tile
+                  "cc-icon-tile cc-icon-tile--sm text-xs font-bold " + item.tile
                 }
               >
-                {t.initials}
+                {item.initials}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">
-                  {t.name}
+                  {item.name}
                 </span>
                 <span className="block truncate text-xs text-muted-foreground">
-                  {t.role}
+                  {t(item.roleKey)}
                 </span>
               </span>
-              <Stars rating={t.rating} />
+              <Stars rating={item.rating} />
             </figcaption>
           </motion.figure>
         ))}
       </div>
     </div>
   </section>
-);
+  );
+};
 
 export default TestimonialsSection;

@@ -26,6 +26,7 @@ import { ClockCircleOutlined, QuestionCircleOutlined, EyeOutlined, MessageOutlin
 import { Alert, Button, Checkbox, Empty, Input, message, Modal, Tag } from 'antd';
 import { motion } from 'framer-motion';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { stripCodeBlocks, plainTextLength, htmlToPlainText } from '@/lib/codeBlocks';
@@ -75,6 +76,7 @@ const parseTab = (tabValue: string | null): DoubtTab => {
 const SUGGESTION_DEBOUNCE_MS = 600;
 
 const DoubtCommunity = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const isApproved = user?.approvalStatus === 'APPROVED';
   const navigate = useNavigate();
@@ -214,7 +216,7 @@ const DoubtCommunity = () => {
           : fallbackDoubtSubjects,
       );
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to load subjects');
+      message.error(error instanceof Error ? error.message : t('doubtCommunity.loadSubjectsError'));
     } finally {
       setSubjectsLoading(false);
     }
@@ -226,7 +228,7 @@ const DoubtCommunity = () => {
       const data = await getDoubts(tags.length > 0 ? { tags } : undefined);
       setDoubts(Array.isArray(data) ? data : []);
     } catch {
-      message.error('Failed to fetch doubts');
+      message.error(t('doubtCommunity.fetchError'));
       setDoubts([]);
     } finally {
       setLoading(false);
@@ -239,7 +241,7 @@ const DoubtCommunity = () => {
       const data = await getCommonAcademicDoubts(window);
       setCommonTopics(data.topics);
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Failed to fetch SubjectWise doubts');
+      message.error(error instanceof Error ? error.message : t('doubtCommunity.fetchCommonError'));
     } finally {
       setCommonLoading(false);
     }
@@ -317,11 +319,11 @@ const DoubtCommunity = () => {
     }
 
     Modal.confirm({
-      title: 'Discard your doubt?',
-      content: 'You have unsaved values in the form. Closing will reset all fields.',
-      okText: 'Discard & Close',
+      title: t('doubtCommunity.discardTitle'),
+      content: t('doubtCommunity.discardContent'),
+      okText: t('doubtCommunity.discardOk'),
       okButtonProps: { danger: true },
-      cancelText: 'Keep Editing',
+      cancelText: t('doubtCommunity.discardCancel'),
       centered: true,
       onOk: () => {
         resetAskDoubtForm();
@@ -334,13 +336,26 @@ const DoubtCommunity = () => {
     const result = doubtSchema.safeParse({ ...newDoubt, semester: Number(newDoubt.semester) || 0 });
     if (!result.success) {
       const e: Record<string, string> = {};
-      result.error.errors.forEach((err) => { e[err.path[0] as string] = err.message; });
+      result.error.errors.forEach((err) => {
+        const key = err.path[0] as string;
+        if (key === 'title') {
+          e[key] = err.code === 'too_small' ? t('doubtCommunity.errTitleShort') : t('doubtCommunity.errTitleLong');
+        } else if (key === 'description') {
+          e[key] = plainTextLength(newDoubt.description) < 20 ? t('doubtCommunity.errDescShort') : t('doubtCommunity.errDescLong');
+        } else if (key === 'subject') {
+          e[key] = t('doubtCommunity.errSubject');
+        } else if (key === 'semester') {
+          e[key] = t('doubtCommunity.errSemester');
+        } else {
+          e[key] = err.message;
+        }
+      });
       setFormErrors(e);
       return;
     }
 
     if (!doubtSubjects.includes(result.data.subject)) {
-      setFormErrors((prev) => ({ ...prev, subject: 'Selected subject is not allowed' }));
+      setFormErrors((prev) => ({ ...prev, subject: t('doubtCommunity.subjectNotAllowed') }));
       return;
     }
 
@@ -369,12 +384,12 @@ const DoubtCommunity = () => {
         transcribedFromImage: transcription !== null,
         transcriptionModel: transcription?.model,
       });
-      message.success('Your doubt has been posted!');
+      message.success(t('doubtCommunity.posted'));
       resetAskDoubtForm();
       setAskModal(false);
       fetchDoubts(); // Refresh the list
     } catch {
-      message.error('Failed to post doubt. Please try again.');
+      message.error(t('doubtCommunity.postError'));
     } finally {
       setSubmitting(false);
     }
@@ -412,9 +427,9 @@ const DoubtCommunity = () => {
       }));
       setTranscription({ model: fields.model });
       setFormErrors({});
-      message.success('Question read from the image. Please check it before posting.');
+      message.success(t('doubtCommunity.imageReadSuccess'));
     } catch (e) {
-      message.error(e instanceof Error ? e.message : 'Could not read the image.');
+      message.error(e instanceof Error ? e.message : t('doubtCommunity.imageReadError'));
     } finally {
       setReadingImage(false);
     }
@@ -431,9 +446,9 @@ const DoubtCommunity = () => {
     const diffMs = now.getTime() - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
     
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffMins < 1440) return `${Math.floor(diffMins / 60)}h ago`;
-    if (diffMins < 10080) return `${Math.floor(diffMins / 1440)}d ago`;
+    if (diffMins < 60) return t('doubtCommunity.minsAgo', { count: diffMins });
+    if (diffMins < 1440) return t('doubtCommunity.hoursAgo', { count: Math.floor(diffMins / 60) });
+    if (diffMins < 10080) return t('doubtCommunity.daysAgo', { count: Math.floor(diffMins / 1440) });
     return date.toLocaleDateString();
   };
 
@@ -442,17 +457,17 @@ const DoubtCommunity = () => {
       <PageShell>
         <PageHeader
           icon={<QuestionCircleOutlined />}
-          title="Doubt Community"
-          description="Ask, answer, and learn together"
+          title={t('doubtCommunity.title')}
+          description={t('doubtCommunity.description')}
           actions={
             <Button
               type="primary"
               icon={<PlusOutlined />}
               disabled={!isApproved}
-              title={!isApproved ? 'Account approval required' : undefined}
+              title={!isApproved ? t('doubtCommunity.approvalRequired') : undefined}
               onClick={() => setAskModal(true)}
             >
-              Ask a Doubt
+              {t('doubtCommunity.askButton')}
             </Button>
           }
         />
@@ -462,51 +477,46 @@ const DoubtCommunity = () => {
             type="warning"
             icon={<ClockCircleOutlined />}
             showIcon
-            message="Account Pending Approval"
-            description="You can browse doubts, but posting new doubts is disabled until your account is approved."
+            message={t('common.pendingApprovalTitle')}
+            description={t('doubtCommunity.pendingDesc')}
             className="rounded-xl mb-4"
           />
         )}
 
-        <div className="flex flex-wrap gap-2 mt-4">
-          <button
-            type="button"
-            onClick={() => changeTab('doubts')}
-            className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-all cursor-pointer ${
-              activeTab === 'doubts'
-                ? 'cc-fill-brand text-white border-transparent'
-                : 'bg-card border-border text-muted-foreground hover:border-foreground/30'
-            }`}
-          >
-            Doubts
-          </button>
-          <button
-            type="button"
-            onClick={() => changeTab('my-doubts')}
-            className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-all cursor-pointer ${
-              activeTab === 'my-doubts'
-                ? 'cc-fill-brand text-white border-transparent'
-                : 'bg-card border-border text-muted-foreground hover:border-foreground/30'
-            }`}
-          >
-            My Doubts
-          </button>
-          <button
-            type="button"
-            onClick={() => changeTab('subjectwise-doubts')}
-            className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-all cursor-pointer ${
-              activeTab === 'subjectwise-doubts'
-                ? 'cc-fill-brand text-white border-transparent'
-                : 'bg-card border-border text-muted-foreground hover:border-foreground/30'
-            }`}
-          >
-            SubjectWise Doubts
-          </button>
+        <div className="isolate flex flex-wrap gap-1.5 mt-4 rounded-2xl border border-border bg-muted/40 p-1 w-fit max-w-full">
+          {([
+            { id: 'doubts' as const, label: t('doubtCommunity.tabDoubts') },
+            { id: 'my-doubts' as const, label: t('doubtCommunity.tabMyDoubts') },
+            { id: 'subjectwise-doubts' as const, label: t('doubtCommunity.tabSubjectwise') },
+          ]).map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => changeTab(tab.id)}
+                className={`relative rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-200 cursor-pointer ${
+                  isActive
+                    ? 'text-white'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="doubt-tab-pill"
+                    className="absolute inset-0 z-0 rounded-xl cc-fill-brand shadow-sm"
+                    transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {activeTab !== 'subjectwise-doubts' && (
           <div className="flex gap-3 flex-wrap mt-4">
-            <Input.Search placeholder="Search doubts..." value={search} className="w-full sm:max-w-xs placeholder-gray-800! placeholder:font-medium" onChange={(e) => setSearch(e.target.value)} allowClear />
+            <Input.Search placeholder={t('doubtCommunity.searchPlaceholder')} value={search} className="w-full sm:max-w-xs placeholder-gray-800! placeholder:font-medium" onChange={(e) => setSearch(e.target.value)} allowClear />
             <RadixSelect
               value={subjectFilter ?? '__all__'}
               onValueChange={(value) =>
@@ -515,10 +525,10 @@ const DoubtCommunity = () => {
               disabled={subjectsLoading}
             >
               <SelectTrigger className="w-full sm:min-w-35 sm:w-auto">
-                <SelectValue placeholder="Filter by subject" />
+                <SelectValue placeholder={t('doubtCommunity.filterSubject')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__all__">All subjects</SelectItem>
+                <SelectItem value="__all__">{t('doubtCommunity.allSubjects')}</SelectItem>
                 {doubtSubjects.map((subject) => (
                   <SelectItem key={subject} value={subject}>
                     {subject}
@@ -533,7 +543,7 @@ const DoubtCommunity = () => {
             is obvious why the list is short, and dismissible. */}
         {activeTags.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted-foreground">Filtered by</span>
+            <span className="text-xs text-muted-foreground">{t('doubtCommunity.filteredBy')}</span>
             {activeTags.map((tag) => (
               <Tag
                 key={tag}
@@ -554,7 +564,7 @@ const DoubtCommunity = () => {
                 onClick={clearTags}
                 className="text-xs text-muted-foreground underline hover:text-foreground"
               >
-                Clear all
+                {t('doubtCommunity.clearAll')}
               </button>
             )}
           </div>
@@ -565,28 +575,38 @@ const DoubtCommunity = () => {
             <div className="rounded-2xl border bg-card p-4 sm:p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="text-base font-bold text-foreground">Most Active Subjectwise Doubts</h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">Hybrid ranking: frequency first, engagement tie-breaker</p>
+                  <h2 className="text-base font-bold text-foreground">{t('doubtCommunity.subjectwiseTitle')}</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">{t('doubtCommunity.subjectwiseSubtitle')}</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="isolate flex flex-wrap gap-1 rounded-xl border border-border bg-muted/40 p-1">
                   {([
-                    { value: 'all', label: 'All Time' },
-                    { value: '30d', label: 'Last 30 Days' },
-                    { value: '90d', label: 'Last 90 Days' },
-                  ] as { value: CommonDoubtsWindow; label: string }[]).map((item) => (
-                    <button
-                      key={item.value}
-                      type="button"
-                      onClick={() => setCommonWindow(item.value)}
-                      className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                        commonWindow === item.value
-                          ? 'cc-fill-brand text-white border-transparent'
-                          : 'bg-card border-border text-muted-foreground hover:border-foreground/30'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
+                    { value: 'all', label: t('doubtCommunity.windowAll') },
+                    { value: '30d', label: t('doubtCommunity.window30d') },
+                    { value: '90d', label: t('doubtCommunity.window90d') },
+                  ] as { value: CommonDoubtsWindow; label: string }[]).map((item) => {
+                    const isActive = commonWindow === item.value;
+                    return (
+                      <button
+                        key={item.value}
+                        type="button"
+                        onClick={() => setCommonWindow(item.value)}
+                        className={`relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-200 cursor-pointer ${
+                          isActive
+                            ? 'text-white'
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="doubt-window-pill"
+                            className="absolute inset-0 z-0 rounded-lg cc-fill-brand"
+                            transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                          />
+                        )}
+                        <span className="relative z-10">{item.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -603,7 +623,7 @@ const DoubtCommunity = () => {
                 ))}
               </div>
             ) : commonTopics.length === 0 ? (
-              <Empty description="No SubjectWise doubts found for this window" />
+              <Empty description={t('doubtCommunity.subjectwiseEmpty')} />
             ) : (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -611,19 +631,20 @@ const DoubtCommunity = () => {
                     <motion.button
                       key={topic.key}
                       type="button"
-                      initial={{ opacity: 0, y: 16 }}
+                      initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: index * 0.04 }}
+                      transition={{ duration: 0.28, delay: Math.min(index, 6) * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                      whileHover={{ y: -2 }}
                       onClick={() => jumpToFilteredDoubts(topic)}
-                      className="text-left rounded-2xl border bg-card p-4 hover:border-blue-500/40 hover:shadow-md transition-all cursor-pointer"
+                      className="text-left rounded-2xl border bg-card p-4 hover:border-blue-500/40 hover:shadow-md transition-colors cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <h3 className="text-sm font-bold text-foreground truncate">{topic.label}</h3>
                         <span className="rounded-full bg-cyan-100 text-primary dark:bg-cyan-900/40 dark:text-primary px-2.5 py-0.5 text-xs font-semibold">
-                          {topic.count} doubts
+                          {t('doubtCommunity.doubtCount', { count: topic.count })}
                         </span>
                       </div>
-                      <p className="text-xs text-muted-foreground mt-1">Engagement score: {topic.engagementScore}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{t('doubtCommunity.engagementScore', { score: topic.engagementScore })}</p>
                       <div className="mt-3 space-y-1">
                         {topic.topDoubts.map((doubt) => (
                           <p key={doubt.id} className="text-xs text-foreground/90 truncate">
@@ -671,10 +692,18 @@ const DoubtCommunity = () => {
         ) : (
           <div className="space-y-3">
             {filtered.length === 0 && (
-              <Empty description={activeTab === 'my-doubts' ? 'You have not posted any doubts yet' : 'No doubts found'} />
+              <Empty description={activeTab === 'my-doubts' ? t('doubtCommunity.emptyMyDoubts') : t('doubtCommunity.emptyDoubts')} />
             )}
             {doubtPagination.items.map((doubt, i) => (
-              <motion.div key={doubt.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }} whileHover={{ scale: 1.01, boxShadow: '0 4px 20px rgba(22,119,255,0.08)' }} className="bg-card rounded-2xl border p-5 cursor-pointer transition" onClick={() => navigate(`/student/doubts/${doubt.id}`)}>
+              <motion.div
+                key={doubt.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.26, delay: Math.min(i, 6) * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                whileHover={{ y: -2 }}
+                className="bg-card rounded-2xl border p-5 cursor-pointer transition-[border-color,box-shadow] duration-200 hover:border-primary/35 hover:shadow-[var(--shadow-md)]"
+                onClick={() => navigate(`/student/doubts/${doubt.id}`)}
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1">
                     <h3 className="font-semibold text-foreground text-base">{doubt.title}</h3>
@@ -683,7 +712,7 @@ const DoubtCommunity = () => {
                     <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{stripCodeBlocks(doubt.description)}</p>
                     <div className="flex gap-1.5 mt-2 flex-wrap">
                       <Badge tone="escalate">{doubt.subject}</Badge>
-                      <Tag>Sem {doubt.semester}</Tag>
+                      <Tag>{t('doubtCommunity.sem', { semester: doubt.semester })}</Tag>
                       <TagChipList
                         labels={doubt.labels}
                         labelsNormalized={doubt.labelsNormalized}
@@ -693,7 +722,7 @@ const DoubtCommunity = () => {
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
-                    <Badge tone={DOUBT_STATUS[doubt.status]?.tone ?? "neutral"}>{DOUBT_STATUS[doubt.status]?.label ?? doubt.status}</Badge>
+                    <Badge tone={DOUBT_STATUS[doubt.status]?.tone ?? "neutral"}>{t(`doubtStatus.${doubt.status}`, { defaultValue: DOUBT_STATUS[doubt.status]?.label ?? doubt.status })}</Badge>
                     <BookmarkButton
                       doubtId={doubt.id}
                       bookmarked={Boolean(doubt.isBookmarkedByUser)}
@@ -708,9 +737,9 @@ const DoubtCommunity = () => {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><MessageOutlined /> {doubt.answerCount} answers</span>
-                  <span className="flex items-center gap-1"><EyeOutlined /> {doubt.views} views</span>
-                  <span>by {doubt.postedBy.name || doubt.postedBy.userID}</span>
+                  <span className="flex items-center gap-1"><MessageOutlined /> {t('doubtCommunity.answers', { count: doubt.answerCount })}</span>
+                  <span className="flex items-center gap-1"><EyeOutlined /> {t('doubtCommunity.views', { count: doubt.views })}</span>
+                  <span>{t('doubtCommunity.by', { name: doubt.postedBy.name || doubt.postedBy.userID })}</span>
                   <span>{formatDate(doubt.createdAt)}</span>
                 </div>
               </motion.div>
@@ -728,9 +757,9 @@ const DoubtCommunity = () => {
         <Modal
           open={askModal}
           onCancel={handleCloseAskModal}
-          title="Ask a Doubt"
+          title={t('doubtCommunity.modalTitle')}
           onOk={handleAsk}
-          okText="Post Doubt"
+          okText={t('doubtCommunity.postButton')}
           confirmLoading={submitting}
           okButtonProps={{ disabled: !isApproved, className: 'min-w-28' }}
           cancelButtonProps={{ className: 'min-w-24' }}
@@ -740,7 +769,7 @@ const DoubtCommunity = () => {
         >
           <div className="ask-doubt-scroll-area max-h-[calc(100vh-190px)] overflow-y-auto overscroll-contain pb-3 pr-1 sm:pr-2 space-y-4 sm:space-y-5">
             <div>
-              <label className="text-sm font-medium">Screenshots or notes (optional)</label>
+              <label className="text-sm font-medium">{t('doubtCommunity.attachmentsLabel')}</label>
               <AttachmentUploader
                 key={doubtUploaderKey}
                 entityType="DOUBT"
@@ -758,10 +787,10 @@ const DoubtCommunity = () => {
                     loading={readingImage}
                     disabled={submitting}
                   >
-                    Read my question from the image
+                    {t('doubtCommunity.readFromImage')}
                   </Button>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Works on JPG, PNG and WebP photos of a written question.
+                    {t('doubtCommunity.readFromImageHint')}
                   </p>
                 </div>
               )}
@@ -771,19 +800,15 @@ const DoubtCommunity = () => {
                   className="mt-2"
                   type="info"
                   showIcon
-                  message="Filled in from your image"
-                  description={
-                    `Read by ${transcription.model}. Check every number and symbol ` +
-                    `before posting - a transcription can be confidently wrong, and ` +
-                    `your original image stays attached either way.`
-                  }
+                  message={t('doubtCommunity.filledFromImage')}
+                  description={t('doubtCommunity.filledFromImageDesc', { model: transcription.model })}
                 />
               )}
             </div>
 
             <div>
-              <label className="text-sm font-medium text-foreground mb-1 block">Title *</label>
-              <Input placeholder="What's your question? (min 10 chars)" value={newDoubt.title} onChange={(e) => updateField('title', e.target.value)} status={formErrors.title ? 'error' : undefined} maxLength={200} />
+              <label className="text-sm font-medium text-foreground mb-1 block">{t('doubtCommunity.titleLabel')}</label>
+              <Input placeholder={t('doubtCommunity.titlePlaceholder')} value={newDoubt.title} onChange={(e) => updateField('title', e.target.value)} status={formErrors.title ? 'error' : undefined} maxLength={200} />
               {formErrors.title && <p className="text-xs text-destructive mt-1">{formErrors.title}</p>}
             </div>
             {similarSearching && (
@@ -796,12 +821,12 @@ const DoubtCommunity = () => {
                   className="h-4 w-4 shrink-0 rounded-full border-2 border-primary/25 border-t-primary animate-spin"
                   aria-hidden="true"
                 />
-                <span>Searching semantically for similar doubts…</span>
+                <span>{t('doubtCommunity.searchingSimilar')}</span>
               </div>
             )}
             {similarDoubts.length > 0 && (
               <div className="rounded-lg border border-dashed border-blue-300/70 bg-accent/40 p-3 sm:p-4 mt-8">
-                <p className="text-xs font-semibold text-primary">Similar doubts found</p>
+                <p className="text-xs font-semibold text-primary">{t('doubtCommunity.similarFound')}</p>
                 <div className="mt-2 space-y-2">
                   {similarDoubts.map((suggestion) => (
                     <div key={suggestion.id} className="rounded-md border bg-background p-2.5 sm:p-3">
@@ -809,15 +834,15 @@ const DoubtCommunity = () => {
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-foreground line-clamp-2">{suggestion.title}</p>
                           <p className="text-xs text-muted-foreground mt-0.5">
-                            {suggestion.subject} • Sem {suggestion.semester} • {suggestion.answerCount} answers • {suggestion.views} views
+                            {suggestion.subject} • {t('doubtCommunity.sem', { semester: suggestion.semester })} • {t('doubtCommunity.answers', { count: suggestion.answerCount })} • {t('doubtCommunity.views', { count: suggestion.views })}
                           </p>
                           {(suggestion.hasFacultyVerifiedAnswer || suggestion.hasFacultyApprovedAnswer || suggestion.hasFacultyResponse) && (
                             <p className="text-xs font-medium text-primary mt-1">
                               {suggestion.hasFacultyVerifiedAnswer
-                                ? 'Faculty verified'
+                                ? t('doubtCommunity.facultyVerified')
                                 : suggestion.hasFacultyApprovedAnswer
-                                  ? 'Faculty approved'
-                                  : 'Faculty answered'}
+                                  ? t('doubtCommunity.facultyApproved')
+                                  : t('doubtCommunity.facultyAnswered')}
                             </p>
                           )}
                         </div>
@@ -830,7 +855,7 @@ const DoubtCommunity = () => {
                             navigate(`/student/doubts/${suggestion.id}`);
                           }}
                         >
-                          View
+                          {t('doubtCommunity.view')}
                         </Button>
                       </div>
                     </div>
@@ -839,13 +864,13 @@ const DoubtCommunity = () => {
               </div>
             )}
             <div>
-              <label className="text-sm font-medium text-foreground mb-1 block">Description *</label>
+              <label className="text-sm font-medium text-foreground mb-1 block">{t('doubtCommunity.descriptionLabel')}</label>
               {/* CC-23: produces HTML; the SERVER sanitises it on write. */}
               <Suspense fallback={<Skeleton className="h-[220px] w-full rounded-md" />}>
                 <RichTextEditor
                   value={newDoubt.description}
                   onChange={(html) => setNewDoubt((p) => ({ ...p, description: html }))}
-                  placeholder="Provide more details — use the toolbar for lists, code, maths and images"
+                  placeholder={t('doubtCommunity.descriptionPlaceholder')}
                   disabled={submitting}
                   imageEntity="DOUBT"
                 />
@@ -854,10 +879,10 @@ const DoubtCommunity = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-sm font-medium text-foreground mb-1 block">Subject *</label>
+                <label className="text-sm font-medium text-foreground mb-1 block">{t('doubtCommunity.subjectLabel')}</label>
                 <RadixSelect value={newDoubt.subject || undefined} onValueChange={(value) => updateField('subject', value)} disabled={subjectsLoading}>
                   <SelectTrigger className={`w-full ${formErrors.subject ? 'border-destructive' : ''}`}>
-                    <SelectValue placeholder={subjectsLoading ? 'Loading subjects...' : 'Select Subject'} />
+                    <SelectValue placeholder={subjectsLoading ? t('doubtCommunity.loadingSubjects') : t('doubtCommunity.selectSubject')} />
                   </SelectTrigger>
                   <SelectContent className="z-[1100]">
                     {doubtSubjects.map((subject) => (
@@ -868,15 +893,15 @@ const DoubtCommunity = () => {
                 {formErrors.subject && <p className="text-xs text-destructive mt-1">{formErrors.subject}</p>}
               </div>
               <div>
-                <label className="text-sm font-medium text-foreground mb-1 block">Semester *</label>
+                <label className="text-sm font-medium text-foreground mb-1 block">{t('doubtCommunity.semesterLabel')}</label>
                 <RadixSelect value={newDoubt.semester || undefined} onValueChange={(value) => updateField('semester', value)}>
                   <SelectTrigger className={`w-full ${formErrors.semester ? 'border-destructive' : ''}`}>
-                    <SelectValue placeholder="Semester" />
+                    <SelectValue placeholder={t('doubtCommunity.semesterPlaceholder')} />
                   </SelectTrigger>
                   <SelectContent className="z-[1100]">
                     {[1, 2, 3, 4, 5, 6, 7, 8].map((semester) => (
                       <SelectItem key={semester} value={String(semester)}>
-                        Semester {semester}
+                        {t('doubtCommunity.semesterOption', { semester })}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -889,11 +914,11 @@ const DoubtCommunity = () => {
                 checked={filterSuggestionsBySubject}
                 onChange={(event) => setFilterSuggestionsBySubject(event.target.checked)}
               >
-                Limit similar-doubt suggestions to {newDoubt.subject}
+                {t('doubtCommunity.limitToSubject', { subject: newDoubt.subject })}
               </Checkbox>
             )}
             <div>
-              <label className="text-sm font-medium text-foreground mb-1 block">Labels (comma-separated)</label>
+              <label className="text-sm font-medium text-foreground mb-1 block">{t('doubtCommunity.labelsLabel')}</label>
               <TagInput
                 value={newDoubt.labels}
                 onChange={(tags) => setNewDoubt((p) => ({ ...p, labels: tags }))}
