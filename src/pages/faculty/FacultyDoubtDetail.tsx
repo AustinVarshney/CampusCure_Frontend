@@ -567,10 +567,20 @@ const FacultyDoubtDetail = () => {
                   <RobotOutlined /> AI-drafted answer
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Written from {draft.sources.length} previously approved{' '}
-                  {draft.sources.length === 1 ? 'answer' : 'answers'} on this
-                  campus. Nothing is published until you approve it, and it will
-                  be published under your name.
+                  {draft.sources.length > 0 ? (
+                    <>
+                      Written from {draft.sources.length} previously approved{' '}
+                      {draft.sources.length === 1 ? 'answer' : 'answers'} on this
+                      campus. Nothing is published until you approve it, and it will
+                      be published under your name.
+                    </>
+                  ) : (
+                    <>
+                      Generated directly by AI (no matching approved campus answers
+                      were found). Review carefully before approving — nothing is
+                      published until you approve it under your name.
+                    </>
+                  )}
                 </p>
               </div>
               <Tag color="orange">Not visible to students</Tag>
