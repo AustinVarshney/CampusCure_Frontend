@@ -372,7 +372,7 @@ const AdminComplaints = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("adminComplaints.searchPlaceholder")}
-            className="w-full rounded-xl border-2 bg-card pl-9 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-3 focus:ring-brand-500/16 focus:border-brand-500"
+            className="cc-search-input w-full"
           />
         </div>
 

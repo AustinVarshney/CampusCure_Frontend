@@ -20,6 +20,7 @@ import {
   MessageOutlined,
   MoreOutlined,
   PlusOutlined,
+  SearchOutlined,
   SendOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
@@ -583,11 +584,13 @@ const MessagesPage = () => {
         footer={null}
         destroyOnClose
       >
-        <Input.Search
+        <Input
+          prefix={<SearchOutlined />}
           placeholder={t("messages.searchContacts")}
           value={contactSearch}
           onChange={(event) => setContactSearch(event.target.value)}
-          className="mb-3"
+          className="cc-search mb-3"
+          allowClear
         />
         {contactsQuery.isLoading ? (
           <div className="py-4 text-center"><Spin /></div>

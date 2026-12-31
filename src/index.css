@@ -407,6 +407,85 @@
  * ========================================================================== */
 
 @layer components {
+  /* Search fields use the prefix icon as the only search affordance.
+     Input.Search may render a second action icon on the right; this removes
+     that redundant control while keeping allowClear and normal text input. */
+  .ant-input-search .ant-input-group-addon,
+  .ant-input-search .ant-input-search-button,
+  .ant-input-search .ant-input-suffix > .anticon-search,
+  .ant-input-search > .ant-input-suffix > .anticon-search {
+    display: none !important;
+  }
+
+  .cc-search.ant-input-search,
+  .cc-search.ant-input-affix-wrapper {
+    height: 2.5rem;
+    border-radius: 0.75rem;
+  }
+
+  .cc-search.ant-input-affix-wrapper {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow: var(--shadow-xs);
+  }
+
+  .cc-search .ant-input-affix-wrapper {
+    height: 2.5rem;
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.75rem;
+    box-shadow: var(--shadow-xs);
+  }
+
+  .cc-search.ant-input-affix-wrapper:hover {
+    border-color: hsl(var(--brand-400));
+  }
+
+  .cc-search .ant-input-affix-wrapper:hover {
+    border-color: hsl(var(--brand-400));
+  }
+
+  .cc-search.ant-input-affix-wrapper-focused {
+    border-color: hsl(var(--brand-500)) !important;
+    box-shadow: 0 0 0 3px hsl(var(--brand-500) / 0.16) !important;
+  }
+
+  .cc-search .ant-input-affix-wrapper-focused {
+    border-color: hsl(var(--brand-500)) !important;
+    box-shadow: 0 0 0 3px hsl(var(--brand-500) / 0.16) !important;
+  }
+
+  .cc-search .ant-input-prefix {
+    margin-inline-end: 0.625rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .cc-search-input {
+    height: 2.5rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.75rem;
+    background: hsl(var(--card));
+    padding: 0.5rem 1rem 0.5rem 2.25rem;
+    font-size: 0.875rem;
+    color: hsl(var(--foreground));
+    box-shadow: var(--shadow-xs);
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+
+  .cc-search-input::placeholder {
+    color: hsl(var(--muted-foreground));
+  }
+
+  .cc-search-input:hover {
+    border-color: hsl(var(--brand-400));
+  }
+
+  .cc-search-input:focus {
+    border-color: hsl(var(--brand-500));
+    outline: none;
+    box-shadow: 0 0 0 3px hsl(var(--brand-500) / 0.16);
+  }
+
   /* ── Layout ─────────────────────────────────────────────────────────── */
 
   .cc-container {

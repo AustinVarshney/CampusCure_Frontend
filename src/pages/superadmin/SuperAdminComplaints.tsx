@@ -161,7 +161,7 @@ const SuperAdminComplaints = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('superAdminComplaints.searchPlaceholder')}
-            className="w-full rounded-xl border-2 bg-card pl-9 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-purple-500"
+            className="cc-search-input w-full"
           />
         </div>
 

@@ -1,7 +1,7 @@
 import { getAuditLog, type AuditLogEntry } from "@/api/admin";
 import PageTransition from "@/components/animated/PageTransition";
 import { PageHeader, PageShell } from "@/components/app/PageShell";
-import { AuditOutlined, ReloadOutlined } from "@ant-design/icons";
+import { AuditOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import { Alert, Button, Input, Table, Tag, message } from "antd";
 import type { TableColumnsType } from "antd";
 import { useCallback, useEffect, useState } from "react";
@@ -107,7 +107,8 @@ const AuditLogPage = () => {
         />
 
         <div className="flex flex-wrap gap-3">
-          <Input.Search
+          <Input
+            prefix={<SearchOutlined />}
             aria-label={t("auditLog.searchAria")}
             placeholder={t("auditLog.searchPlaceholder")}
             value={searchInput}
@@ -116,9 +117,9 @@ const AuditLogPage = () => {
               setSearchInput(value);
               if (!value) applySearch("");
             }}
-            onSearch={applySearch}
+            onPressEnter={(event) => applySearch(event.currentTarget.value)}
             allowClear
-            className="w-full max-w-xl"
+            className="cc-search w-full max-w-xl"
           />
         </div>
 

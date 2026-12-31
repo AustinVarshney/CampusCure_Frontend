@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { CheckCircleOutlined, QuestionCircleOutlined, EyeOutlined, MessageOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, QuestionCircleOutlined, EyeOutlined, MessageOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Empty, Input, Tag, message } from 'antd';
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
@@ -115,11 +115,12 @@ const FacultyDoubts = () => {
         />
 
         <div className="flex gap-3 flex-wrap">
-          <Input.Search 
-            placeholder={t('facultyDoubts.searchPlaceholder')} 
-            className="w-full sm:max-w-xs" 
-            onChange={(e) => setSearch(e.target.value)} 
-            allowClear 
+          <Input
+            prefix={<SearchOutlined />}
+            placeholder={t('facultyDoubts.searchPlaceholder')}
+            className="cc-search w-full sm:max-w-xs"
+            onChange={(e) => setSearch(e.target.value)}
+            allowClear
           />
           <Select
             value={subjectFilter ?? '__all__'}

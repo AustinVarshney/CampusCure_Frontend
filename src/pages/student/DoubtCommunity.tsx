@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/select';
 import { useAuth } from '@/context/AuthContext';
 import { Doubt } from '@/types';
-import { ClockCircleOutlined, QuestionCircleOutlined, EyeOutlined, MessageOutlined, PlusOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, QuestionCircleOutlined, EyeOutlined, MessageOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { Alert, Button, Checkbox, Empty, Input, message, Modal, Tag } from 'antd';
 import { motion } from 'framer-motion';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -332,6 +332,24 @@ const DoubtCommunity = () => {
     });
   };
 
+  const focusFirstAskDoubtError = (errors: Record<string, string>) => {
+    const firstField = ['title', 'description', 'subject', 'semester'].find((field) => errors[field]);
+    if (!firstField) return;
+
+    window.setTimeout(() => {
+      const field = document.getElementById(`ask-doubt-${firstField}`);
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      if (firstField === 'title') {
+        field?.querySelector<HTMLInputElement>('input')?.focus();
+      } else if (firstField === 'description') {
+        field?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
+      } else {
+        field?.querySelector<HTMLButtonElement>('button')?.focus();
+      }
+    }, 50);
+  };
+
   const handleAsk = async () => {
     const result = doubtSchema.safeParse({ ...newDoubt, semester: Number(newDoubt.semester) || 0 });
     if (!result.success) {
@@ -351,11 +369,14 @@ const DoubtCommunity = () => {
         }
       });
       setFormErrors(e);
+      focusFirstAskDoubtError(e);
       return;
     }
 
     if (!doubtSubjects.includes(result.data.subject)) {
-      setFormErrors((prev) => ({ ...prev, subject: t('doubtCommunity.subjectNotAllowed') }));
+      const e = { subject: t('doubtCommunity.subjectNotAllowed') };
+      setFormErrors((prev) => ({ ...prev, ...e }));
+      focusFirstAskDoubtError(e);
       return;
     }
 
@@ -516,7 +537,14 @@ const DoubtCommunity = () => {
 
         {activeTab !== 'subjectwise-doubts' && (
           <div className="flex gap-3 flex-wrap mt-4">
-            <Input.Search placeholder={t('doubtCommunity.searchPlaceholder')} value={search} className="w-full sm:max-w-xs placeholder-gray-800! placeholder:font-medium" onChange={(e) => setSearch(e.target.value)} allowClear />
+            <Input
+              prefix={<SearchOutlined />}
+              placeholder={t('doubtCommunity.searchPlaceholder')}
+              value={search}
+              className="cc-search w-full sm:max-w-xs"
+              onChange={(e) => setSearch(e.target.value)}
+              allowClear
+            />
             <RadixSelect
               value={subjectFilter ?? '__all__'}
               onValueChange={(value) =>
@@ -806,7 +834,7 @@ const DoubtCommunity = () => {
               )}
             </div>
 
-            <div>
+            <div id="ask-doubt-title">
               <label className="text-sm font-medium text-foreground mb-1 block">{t('doubtCommunity.titleLabel')}</label>
               <Input placeholder={t('doubtCommunity.titlePlaceholder')} value={newDoubt.title} onChange={(e) => updateField('title', e.target.value)} status={formErrors.title ? 'error' : undefined} maxLength={200} />
               {formErrors.title && <p className="text-xs text-destructive mt-1">{formErrors.title}</p>}
@@ -863,13 +891,13 @@ const DoubtCommunity = () => {
                 </div>
               </div>
             )}
-            <div>
+            <div id="ask-doubt-description">
               <label className="text-sm font-medium text-foreground mb-1 block">{t('doubtCommunity.descriptionLabel')}</label>
               {/* CC-23: produces HTML; the SERVER sanitises it on write. */}
               <Suspense fallback={<Skeleton className="h-[220px] w-full rounded-md" />}>
                 <RichTextEditor
                   value={newDoubt.description}
-                  onChange={(html) => setNewDoubt((p) => ({ ...p, description: html }))}
+                  onChange={(html) => updateField('description', html)}
                   placeholder={t('doubtCommunity.descriptionPlaceholder')}
                   disabled={submitting}
                   imageEntity="DOUBT"
@@ -878,7 +906,7 @@ const DoubtCommunity = () => {
               {formErrors.description && <p className="text-xs text-destructive mt-1">{formErrors.description}</p>}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+              <div id="ask-doubt-subject">
                 <label className="text-sm font-medium text-foreground mb-1 block">{t('doubtCommunity.subjectLabel')}</label>
                 <RadixSelect value={newDoubt.subject || undefined} onValueChange={(value) => updateField('subject', value)} disabled={subjectsLoading}>
                   <SelectTrigger className={`w-full ${formErrors.subject ? 'border-destructive' : ''}`}>
@@ -892,7 +920,7 @@ const DoubtCommunity = () => {
                 </RadixSelect>
                 {formErrors.subject && <p className="text-xs text-destructive mt-1">{formErrors.subject}</p>}
               </div>
-              <div>
+              <div id="ask-doubt-semester">
                 <label className="text-sm font-medium text-foreground mb-1 block">{t('doubtCommunity.semesterLabel')}</label>
                 <RadixSelect value={newDoubt.semester || undefined} onValueChange={(value) => updateField('semester', value)}>
                   <SelectTrigger className={`w-full ${formErrors.semester ? 'border-destructive' : ''}`}>

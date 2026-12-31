@@ -278,7 +278,7 @@ const MyComplaints = () => {
               placeholder={t('my.search')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-10 w-full rounded-xl border border-border bg-card pl-9 pr-4 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-500/16 sm:w-64"
+              className="cc-search-input w-full sm:w-64"
             />
           </div>
           <RadixSelect

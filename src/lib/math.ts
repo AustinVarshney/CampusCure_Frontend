@@ -157,7 +157,11 @@ export const renderMathIn = async (root: HTMLElement): Promise<void> => {
   if (spans.length === 0) return;
   const katex = await loadKatex();
   for (const span of spans) {
-    const latex = normalizeLatexSource(span.textContent ?? "");
+    const latex = normalizeLatexSource(
+      span.dataset.latex
+        ? decodeMathEntities(span.dataset.latex)
+        : span.textContent ?? "",
+    );
 
     try {
       katex.render(latex, span, {

@@ -11,7 +11,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Empty, Input, Segmented, Select, Tag, message } from 'antd';
-import { TeamOutlined } from '@ant-design/icons';
+import {
+  MailOutlined,
+  PhoneOutlined,
+  SearchOutlined,
+  TeamOutlined,
+  WhatsAppOutlined,
+} from '@ant-design/icons';
 import PageTransition from '@/components/animated/PageTransition';
 import { PageHeader, PageShell } from '@/components/app/PageShell';
 import PaginationControls from '@/components/app/PaginationControls';
@@ -86,12 +92,13 @@ const StaffDirectory = () => {
         />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Input.Search
+          <Input
+            prefix={<SearchOutlined />}
             allowClear
             placeholder={t('directory.searchPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="sm:max-w-xs"
+            className="cc-search sm:max-w-xs"
           />
 
           <Select
@@ -167,9 +174,10 @@ const StaffDirectory = () => {
                 <div className="space-y-0.5 text-xs">
                   <a
                     href={`mailto:${person.email}`}
-                    className="block truncate text-primary hover:underline"
+                    className="flex min-w-0 items-center gap-1.5 text-primary hover:underline"
                   >
-                    {person.email}
+                    <MailOutlined className="shrink-0" />
+                    <span className="truncate">{person.email}</span>
                   </a>
                   {/* Absent rather than blank when unset: the API returns null
                       for the "Not Set" placeholder registration writes. */}
@@ -177,17 +185,19 @@ const StaffDirectory = () => {
                     <>
                       <a
                         href={`tel:${person.phoneNumber}`}
-                        className="block text-muted-foreground hover:underline"
+                        className="flex items-center gap-1.5 text-muted-foreground hover:underline"
                       >
-                        {person.phoneNumber}
+                        <PhoneOutlined className="shrink-0" />
+                        <span>{person.phoneNumber}</span>
                       </a>
                       {toWhatsAppNumber(person.phoneNumber) && (
                         <a
                           href={`https://wa.me/${toWhatsAppNumber(person.phoneNumber)}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-2 inline-flex items-center rounded-md px-3 py-1.5 text-xs font-semibold"
+                          className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-green-500/40 bg-green-500/10 px-3 py-1.5 text-xs font-semibold text-green-600 hover:bg-green-500/20 dark:text-green-400"
                         >
+                          <WhatsAppOutlined className="text-sm" />
                           {t('directory.chatWhatsApp')}
                         </a>
                       )}

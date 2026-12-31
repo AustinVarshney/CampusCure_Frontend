@@ -18,7 +18,10 @@ export const MathInline = Node.create({
       {
         tag: "span.math-inline",
         getAttrs: (element) => ({
-          latex: (element as HTMLElement).textContent ?? "",
+          latex:
+            (element as HTMLElement).dataset.latex
+            || (element as HTMLElement).textContent
+            || "",
         }),
       },
     ];
@@ -27,7 +30,10 @@ export const MathInline = Node.create({
   renderHTML({ node, HTMLAttributes }) {
     return [
       "span",
-      mergeAttributes(HTMLAttributes, { class: "math-inline" }),
+      mergeAttributes(HTMLAttributes, {
+        class: "math-inline",
+        "data-latex": String(node.attrs.latex ?? ""),
+      }),
       node.attrs.latex,
     ];
   },
